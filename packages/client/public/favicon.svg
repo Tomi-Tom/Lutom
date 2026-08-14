@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Lutom">
+  <!-- Le plateau vu de dessus : quatre camps autour d'un centre commun. À 16 px
+       il ne reste que ça, et c'est exactement ce qu'est le jeu. -->
+  <defs>
+    <radialGradient id="varnish" cx="34%" cy="26%" r="78%">
+      <stop offset="0" stop-color="#5a3820" />
+      <stop offset="1" stop-color="#1c1009" />
+    </radialGradient>
+    <radialGradient id="pip" cx="34%" cy="26%" r="80%">
+      <stop offset="0" stop-color="#fffaf0" />
+      <stop offset="1" stop-color="#d9c096" />
+    </radialGradient>
+  </defs>
+
+  <rect width="64" height="64" rx="14" fill="url(#varnish)" />
+
+  <g>
+    <path d="M32 32 L32 10 A22 22 0 0 1 54 32 Z" fill="#e0342b" />
+    <path d="M32 32 L54 32 A22 22 0 0 1 32 54 Z" fill="#2f74d8" />
+    <path d="M32 32 L32 54 A22 22 0 0 1 10 32 Z" fill="#2ea15a" />
+    <path d="M32 32 L10 32 A22 22 0 0 1 32 10 Z" fill="#efb417" />
+  </g>
+
+  <circle cx="32" cy="32" r="22" fill="none" stroke="#1c1009" stroke-opacity="0.55" stroke-width="2" />
+  <path d="M32 10 V54 M10 32 H54" stroke="#1c1009" stroke-opacity="0.45" stroke-width="2" />
+
+  <circle cx="32" cy="32" r="8.5" fill="#1c1009" fill-opacity="0.5" />
+  <circle cx="32" cy="31" r="7" fill="url(#pip)" />
+</svg>

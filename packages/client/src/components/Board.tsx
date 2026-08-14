@@ -1,0 +1,654 @@
+/**
+ * Le plateau : un seul SVG, une seule rotation.
+ *
+ * Toutes les coordonnées viennent de `board.ts` du moteur, testé de son côté ;
+ * ce fichier ne fait que les peindre. La seule liberté prise est la rotation
+ * d'ensemble qui amène le joueur local en bas — un `rotate` sur un groupe, pas
+ * un recalcul de cases, parce qu'un plateau qui se recalcule finit par ne plus
+ * coïncider avec le moteur au bout de la troisième variante.
+ *
+ * Le plateau doit respirer : les cases où l'on peut aller s'allument, le cheval
+ * jouable pulse, le survol dessine son trajet. Rien de tout cela ne décide quoi
+ * que ce soit — la seule source des coups reste `game.legalMoves`.
+ */
+
+import { motion } from 'motion/react';
+import { useMemo, useState } from 'react';
+
+import {
+  caseXY,
+  CELL,
+  centerXY,
+  exitCell,
+  HOME,
+  isOnLadder,
+  LADDER,
+  ladderXY,
+  positionXY,
+  QUARTER,
+  STABLE,
+  STABLE_SLOTS,
+  stableXY,
+  TRACK,
+  type GameView,
+  type LegalMove,
+  type Point,
+} from '@lutom/engine';
+
+import { campOf } from '../anim/tokens.js';
+import {
+  boardRotation,
+  HOME_SCALE,
+  occupancyKey,
+  pawnPoint,
+  PAWN_RADIUS,
+  stablePen,
+} from '../lib/layout.js';
+import type { BeatView } from '../lib/store.js';
+import { Pawn, type PawnAccent } from './Pawn.js';
+
+export interface BoardProps {
+  game: GameView;
+  /** Positions **affichées**, en retard sur le serveur : la seule source du dessin. */
+  pawns: readonly (readonly number[])[];
+  /** Coups jouables ici et maintenant ; vide si ce n'est pas à nous. */
+  moves: readonly LegalMove[];
+  beat: BeatView | null;
+  /** La table nous attend : le plateau entier prend la couleur du camp local. */
+  awaiting: boolean;
+  onPick: (pawn: number) => void;
+}
+
+interface Placement {
+  seat: number;
+  pawn: number;
+  quadrant: number;
+  position: number;
+  point: Point;
+}
+
+/** Côté d'une case dessinée : un peu moins que la maille, pour voir le joint. */
+const TILE = CELL * 0.84;
+
+export function Board({ game, pawns, moves, beat, awaiting, onPick }: BoardProps) {
+  const [aimed, setAimed] = useState<number | null>(null);
+
+  const quadrantOf = (seat: number): number => game.quadrants[seat] ?? 0;
+  const mySeat = game.seat;
+  const myQuadrant = quadrantOf(mySeat);
+  const rotation = boardRotation(myQuadrant);
+
+  const seats = useMemo(
+    () => Array.from({ length: game.playerCount }, (_, seat) => seat),
+    [game.playerCount],
+  );
+  const quadrantsInPlay = seats.map(quadrantOf);
+
+  const placements = useMemo(
+    () => layoutPawns(pawns, (seat) => game.quadrants[seat] ?? 0),
+    [pawns, game.quadrants],
+  );
+
+  // Le coup désigné : celui que la souris ou le clavier vise. Il n'engage rien,
+  // il montre seulement où le cheval irait et ce qu'il écraserait au passage.
+  const aimedMove = moves.find((move) => move.pawn === aimed) ?? null;
+  const captured = aimedMove?.captures ?? null;
+  const capturedPoint =
+    captured === null
+      ? null
+      : pawnPoint(
+          quadrantOf(captured.seat),
+          pawns[captured.seat]?.[captured.pawn] ?? STABLE,
+          captured.pawn,
+        );
+
+  return (
+    <svg
+      viewBox="-7 -7 114 114"
+      className="h-full w-full"
+      role="img"
+      aria-label="Plateau des petits chevaux"
+    >
+      <defs>
+        <linearGradient id="lutom-frame" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#9c6539" />
+          <stop offset="42%" stopColor="#5a3820" />
+          <stop offset="100%" stopColor="#241408" />
+        </linearGradient>
+        <radialGradient id="lutom-plate" cx="0.3" cy="0.12" r="1">
+          <stop offset="0%" stopColor="#fdf6e8" />
+          <stop offset="52%" stopColor="#f0e0c2" />
+          <stop offset="100%" stopColor="#d3b98d" />
+        </radialGradient>
+        <radialGradient id="lutom-center" cx="0.34" cy="0.28" r="0.85">
+          <stop offset="0%" stopColor="#f5d68f" />
+          <stop offset="70%" stopColor="#c8912f" />
+          <stop offset="100%" stopColor="#7d5416" />
+        </radialGradient>
+      </defs>
+
+      {/* Le cadre et le carton ne tournent pas : leur lumière vient d'en haut,
+          la faire pivoter avec le plateau donnerait un objet éclairé par le bas. */}
+      <rect x={-7} y={-7} width={114} height={114} rx={7} fill="url(#lutom-frame)" />
+      <rect
+        x={-7}
+        y={-7}
+        width={114}
+        height={114}
+        rx={7}
+        fill="none"
+        stroke="rgb(0 0 0 / 0.45)"
+        strokeWidth={0.7}
+      />
+      <rect x={-2.6} y={-2.6} width={105.2} height={105.2} rx={4} fill="url(#lutom-plate)" />
+      <rect
+        x={-2.6}
+        y={-2.6}
+        width={105.2}
+        height={105.2}
+        rx={4}
+        fill="none"
+        stroke="rgb(44 26 12 / 0.22)"
+        strokeWidth={0.5}
+      />
+
+      {/* Quand la table nous attend, c'est le plateau entier qui respire dans
+          notre couleur : on sait que c'est à soi sans lire une seule ligne. */}
+      {awaiting && (
+        <motion.rect
+          x={-4.6}
+          y={-4.6}
+          width={109.2}
+          height={109.2}
+          rx={5.5}
+          fill="none"
+          stroke={campOf(myQuadrant).color}
+          strokeWidth={2.4}
+          animate={{ opacity: [0.3, 0.95, 0.3] }}
+          transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+        />
+      )}
+
+      <g transform={`rotate(${String(rotation)} 50 50)`}>
+        <TrackCells options={game.options} quadrantsInPlay={quadrantsInPlay} />
+        {quadrantsInPlay.map((quadrant) => (
+          <Ladder key={`ladder-${String(quadrant)}`} quadrant={quadrant} />
+        ))}
+        <Center quadrantsInPlay={quadrantsInPlay} />
+        {quadrantsInPlay.map((quadrant) => (
+          <Stable key={`stable-${String(quadrant)}`} quadrant={quadrant} rotation={rotation} />
+        ))}
+
+        {/* Trajet en aperçu : il se dessine tout seul de la case de départ à
+            l'arrivée, ce qui rend lisible d'un coup d'oeil un chemin qui passe
+            un coin ou bifurque dans l'échelle. */}
+        {aimedMove !== null && (
+          <AimPath key={`aim-${String(aimedMove.pawn)}`} move={aimedMove} quadrant={myQuadrant} />
+        )}
+
+        {capturedPoint !== null && (
+          <motion.g
+            key={`capture-${String(captured?.seat ?? 0)}-${String(captured?.pawn ?? 0)}`}
+            animate={{ opacity: [0.4, 1, 0.4], scale: [0.9, 1.12, 0.9] }}
+            transition={{ duration: 1, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+          >
+            <circle
+              cx={capturedPoint.x}
+              cy={capturedPoint.y}
+              r={PAWN_RADIUS * 1.9}
+              fill="none"
+              stroke="var(--danger)"
+              strokeWidth={0.6}
+              strokeDasharray="1.6 1.2"
+            />
+          </motion.g>
+        )}
+
+        {/* Les destinations offertes s'allument. C'est la seule chose qui dit
+            au joueur que la partie attend un geste de lui. */}
+        {moves.map((move) => (
+          <Destination
+            key={`dest-${String(move.pawn)}`}
+            move={move}
+            quadrant={myQuadrant}
+            aimed={aimed === move.pawn}
+            onPick={() => onPick(move.pawn)}
+            onAim={(value) => setAimed(value ? move.pawn : null)}
+          />
+        ))}
+
+        {sortPawns(placements, beat).map((placement) => {
+          const playable = moves.some(
+            (move) => placement.seat === mySeat && move.pawn === placement.pawn,
+          );
+          return (
+            <Pawn
+              key={`${String(placement.seat)}-${String(placement.pawn)}`}
+              camp={campOf(placement.quadrant)}
+              point={placement.point}
+              // Un cheval rentré ne joue plus : il se range, plus petit, dans
+              // le quartier de sa couleur, où quatre camps doivent tenir.
+              radius={placement.position === HOME ? PAWN_RADIUS * HOME_SCALE : PAWN_RADIUS}
+              boardRotation={rotation}
+              accent={accentFor(beat, placement.seat, placement.pawn)}
+              playable={playable}
+              aimed={playable && aimed === placement.pawn}
+              home={placement.position === HOME}
+              label={describePawn(placement, placement.seat === mySeat)}
+              onPick={playable ? () => onPick(placement.pawn) : undefined}
+              onAim={playable ? (value) => setAimed(value ? placement.pawn : null) : undefined}
+            />
+          );
+        })}
+      </g>
+    </svg>
+  );
+}
+
+/** Les 56 cases du circuit, teintées par quart de couleur. */
+function TrackCells({
+  options,
+  quadrantsInPlay,
+}: {
+  options: GameView['options'];
+  quadrantsInPlay: readonly number[];
+}) {
+  const exits = new Map(quadrantsInPlay.map((quadrant) => [exitCell(quadrant), quadrant]));
+  return (
+    <g>
+      {Array.from({ length: TRACK }, (_, index) => {
+        const point = caseXY(index);
+        const owner = Math.floor(index / QUARTER);
+        const inPlay = quadrantsInPlay.includes(owner);
+        const camp = campOf(owner);
+        const exitOf = exits.get(index);
+        return (
+          <g key={`case-${String(index)}`}>
+            <rect
+              x={point.x - TILE / 2}
+              y={point.y - TILE / 2}
+              width={TILE}
+              height={TILE}
+              rx={CELL * 0.22}
+              fill={inPlay ? camp.color : '#c9ae83'}
+              fillOpacity={inPlay ? 0.16 : 0.14}
+              stroke="rgb(44 26 12 / 0.24)"
+              strokeWidth={0.28}
+            />
+            {exitOf !== undefined && <ExitMark point={point} quadrant={exitOf} options={options} />}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+/** Case de sortie : c'est de là que jaillissent les chevaux d'une couleur. */
+function ExitMark({
+  point,
+  quadrant,
+  options,
+}: {
+  point: Point;
+  quadrant: number;
+  options: GameView['options'];
+}) {
+  const camp = campOf(quadrant);
+  return (
+    <g>
+      <rect
+        x={point.x - TILE / 2}
+        y={point.y - TILE / 2}
+        width={TILE}
+        height={TILE}
+        rx={CELL * 0.22}
+        fill={camp.color}
+        fillOpacity={0.72}
+      />
+      <circle cx={point.x} cy={point.y} r={TILE * 0.2} fill={camp.ink} fillOpacity={0.85} />
+      {/* Le refuge (R132) change la façon de jouer : il doit se voir sur la case,
+          pas seulement dans la liste des variantes du salon. */}
+      {options.sortieProtegee && (
+        <rect
+          x={point.x - TILE / 2}
+          y={point.y - TILE / 2}
+          width={TILE}
+          height={TILE}
+          rx={CELL * 0.22}
+          fill="none"
+          stroke="var(--brass-lit)"
+          strokeWidth={0.55}
+          strokeDasharray="1.1 0.9"
+        />
+      )}
+    </g>
+  );
+}
+
+/** L'échelle d'une couleur : six marches privées, de plus en plus lumineuses. */
+function Ladder({ quadrant }: { quadrant: number }) {
+  const camp = campOf(quadrant);
+  return (
+    <g>
+      {Array.from({ length: LADDER }, (_, offset) => {
+        const step = offset + 1;
+        const point = ladderXY(quadrant, step);
+        return (
+          <rect
+            key={`step-${String(step)}`}
+            x={point.x - TILE / 2}
+            y={point.y - TILE / 2}
+            width={TILE}
+            height={TILE}
+            rx={CELL * 0.22}
+            fill={camp.color}
+            fillOpacity={0.3 + (step / LADDER) * 0.5}
+            stroke="rgb(44 26 12 / 0.2)"
+            strokeWidth={0.28}
+          />
+        );
+      })}
+    </g>
+  );
+}
+
+/** L'arrivée : quatre quartiers qui pointent vers les quatre échelles. */
+function Center({ quadrantsInPlay }: { quadrantsInPlay: readonly number[] }) {
+  const center = centerXY();
+  // Un peu plus large que la case centrale, pour loger les chevaux rentrés,
+  // mais assez court pour ne pas recouvrir la sixième marche des échelles.
+  const half = CELL * 0.72;
+  // Les quartiers suivent les côtés naturels du plateau : haut, droite, bas,
+  // gauche — c'est l'ordre dans lequel les échelles débouchent (voir layout.ts).
+  const wedges: readonly Point[][] = [
+    [
+      { x: -half, y: -half },
+      { x: half, y: -half },
+    ],
+    [
+      { x: half, y: -half },
+      { x: half, y: half },
+    ],
+    [
+      { x: half, y: half },
+      { x: -half, y: half },
+    ],
+    [
+      { x: -half, y: half },
+      { x: -half, y: -half },
+    ],
+  ];
+
+  return (
+    <g>
+      <circle cx={center.x} cy={center.y} r={half * 2.2} fill="url(#lutom-center)" opacity={0.2} />
+      {wedges.map((corners, quadrant) => {
+        const camp = campOf(quadrant);
+        const points = corners
+          .map((corner) => `${String(center.x + corner.x)},${String(center.y + corner.y)}`)
+          .join(' ');
+        return (
+          <polygon
+            key={`wedge-${String(quadrant)}`}
+            points={`${String(center.x)},${String(center.y)} ${points}`}
+            fill={camp.color}
+            fillOpacity={quadrantsInPlay.includes(quadrant) ? 0.85 : 0.22}
+            stroke="rgb(44 26 12 / 0.3)"
+            strokeWidth={0.3}
+          />
+        );
+      })}
+      <rect
+        x={center.x - half}
+        y={center.y - half}
+        width={half * 2}
+        height={half * 2}
+        rx={CELL * 0.16}
+        fill="none"
+        stroke="var(--brass-lit)"
+        strokeWidth={0.7}
+      />
+      {/* L'étoile de l'arrivée : le seul point du plateau où toutes les
+          couleurs finissent, il mérite une marque à lui. */}
+      <path
+        d={starPath(center, CELL * 0.3, CELL * 0.13)}
+        fill="var(--brass-lit)"
+        fillOpacity={0.9}
+      />
+    </g>
+  );
+}
+
+/** L'écurie : un enclos de feutrine et ses quatre logements creusés. */
+function Stable({ quadrant, rotation }: { quadrant: number; rotation: number }) {
+  const camp = campOf(quadrant);
+  const pen = stablePen(quadrant);
+  return (
+    <g>
+      <rect
+        x={pen.x}
+        y={pen.y}
+        width={pen.width}
+        height={pen.height}
+        rx={CELL * 0.45}
+        fill={camp.shade}
+        fillOpacity={0.28}
+        stroke={camp.color}
+        strokeWidth={0.55}
+      />
+      {Array.from({ length: STABLE_SLOTS }, (_, slot) => {
+        const point = stableXY(quadrant, slot);
+        return (
+          <circle
+            key={`slot-${String(slot)}`}
+            cx={point.x}
+            cy={point.y}
+            r={PAWN_RADIUS * 1.12}
+            fill="rgb(44 26 12 / 0.22)"
+            stroke="rgb(44 26 12 / 0.16)"
+            strokeWidth={0.3}
+          />
+        );
+      })}
+      {/* L'étiquette de l'enclos se relit droite quel que soit le camp regardé :
+          la rotation du plateau est annulée juste pour elle. */}
+      <text
+        x={pen.x + pen.width / 2}
+        y={pen.y + pen.height + CELL * 0.52}
+        textAnchor="middle"
+        fontSize={2.6}
+        fontWeight={700}
+        fill={camp.color}
+        fillOpacity={0.85}
+        transform={`rotate(${String(-rotation)} ${String(pen.x + pen.width / 2)} ${String(pen.y + pen.height / 2)})`}
+      >
+        {camp.label.toUpperCase()}
+      </text>
+    </g>
+  );
+}
+
+/** Étoile à cinq branches, centrée, pour marquer l'arrivée. */
+function starPath(center: Point, outer: number, inner: number): string {
+  const points = Array.from({ length: 10 }, (_, index) => {
+    const radius = index % 2 === 0 ? outer : inner;
+    const angle = (Math.PI * index) / 5 - Math.PI / 2;
+    return `${String(center.x + Math.cos(angle) * radius)},${String(center.y + Math.sin(angle) * radius)}`;
+  });
+  return `M${points.join('L')}Z`;
+}
+
+/** Case d'arrivée d'un coup offert : elle s'allume et se clique. */
+function Destination({
+  move,
+  quadrant,
+  aimed,
+  onPick,
+  onAim,
+}: {
+  move: LegalMove;
+  quadrant: number;
+  aimed: boolean;
+  onPick: () => void;
+  onAim: (aimed: boolean) => void;
+}) {
+  const camp = campOf(quadrant);
+  const point = positionXY(quadrant, move.to, move.pawn);
+  const size = TILE * (aimed ? 1.16 : 1.04);
+  const eats = move.captures !== null;
+
+  return (
+    <g
+      style={{ cursor: 'pointer' }}
+      role="button"
+      aria-label={`Jouer le cheval ${String(move.pawn + 1)}`}
+      onClick={onPick}
+      onPointerEnter={() => onAim(true)}
+      onPointerLeave={() => onAim(false)}
+    >
+      <motion.rect
+        x={point.x - size / 2}
+        y={point.y - size / 2}
+        width={size}
+        height={size}
+        rx={CELL * 0.22}
+        fill={eats ? 'var(--danger)' : camp.color}
+        stroke={eats ? 'var(--danger)' : 'var(--brass-lit)'}
+        strokeWidth={0.7}
+        animate={{ fillOpacity: aimed ? 0.78 : [0.4, 0.85, 0.4] }}
+        transition={
+          aimed ? { duration: 0.15 } : { duration: 1.2, repeat: Infinity, ease: 'easeInOut' }
+        }
+      />
+      {/* Un anneau qui s'ouvre depuis la case : le mouvement attire l'oeil là où
+          il faut cliquer, même quand quatre cases s'allument en même temps. */}
+      <motion.circle
+        cx={point.x}
+        cy={point.y}
+        fill="none"
+        stroke={eats ? 'var(--danger)' : 'var(--brass-lit)'}
+        strokeWidth={0.45}
+        // Rayon de départ explicite : sans lui, le premier rendu écrit
+        // r="undefined" dans le DOM avant que l'animation ne prenne la main.
+        r={TILE * 0.5}
+        initial={{ r: TILE * 0.5, opacity: 0.9 }}
+        animate={{ r: [TILE * 0.5, TILE * 1.05], opacity: [0.9, 0] }}
+        transition={{ duration: 1.2, repeat: Infinity, ease: 'easeOut' }}
+      />
+      {/* Cible de clic : la case seule est trop petite au doigt. */}
+      <circle cx={point.x} cy={point.y} r={CELL * 0.72} fill="transparent" />
+    </g>
+  );
+}
+
+/** Le trajet exact du coup visé, tel que le serveur l'a calculé (D12). */
+function AimPath({ move, quadrant }: { move: LegalMove; quadrant: number }) {
+  const camp = campOf(quadrant);
+  const points = [move.from, ...move.path]
+    .filter((position) => position !== STABLE)
+    .map((position) => positionXY(quadrant, position, move.pawn));
+  if (points.length < 2) return null;
+
+  return (
+    <g>
+      <motion.polyline
+        points={points.map((point) => `${String(point.x)},${String(point.y)}`).join(' ')}
+        fill="none"
+        stroke={camp.color}
+        strokeWidth={0.75}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeDasharray="1.8 1.4"
+        initial={{ pathLength: 0, opacity: 0 }}
+        animate={{ pathLength: 1, opacity: 0.9 }}
+        transition={{ duration: 0.32, ease: 'easeOut' }}
+      />
+      {points.slice(1).map((point, index) => (
+        <motion.circle
+          key={`dot-${String(index)}`}
+          cx={point.x}
+          cy={point.y}
+          r={PAWN_RADIUS * 0.34}
+          fill={camp.color}
+          initial={{ opacity: 0, scale: 0.4 }}
+          animate={{ opacity: 0.85, scale: 1 }}
+          transition={{ delay: 0.03 * index, duration: 0.18 }}
+          style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+        />
+      ))}
+    </g>
+  );
+}
+
+/**
+ * Place tous les chevaux, en écartant ceux qui partagent un point.
+ *
+ * Le barrage (R119) et surtout le centre réunissent plusieurs chevaux au même
+ * endroit : sans écartement, on croirait en avoir perdu.
+ */
+function layoutPawns(
+  pawns: readonly (readonly number[])[],
+  quadrantOf: (seat: number) => number,
+): Placement[] {
+  const entries = pawns.flatMap((row, seat) =>
+    row.map((position, pawn) => ({ seat, pawn, position, quadrant: quadrantOf(seat) })),
+  );
+
+  const totals = new Map<string, number>();
+  for (const entry of entries) {
+    const key = occupancyKey(entry.quadrant, entry.position, entry.pawn);
+    totals.set(key, (totals.get(key) ?? 0) + 1);
+  }
+
+  const ranks = new Map<string, number>();
+  const placed: Placement[] = [];
+  for (const entry of entries) {
+    const key = occupancyKey(entry.quadrant, entry.position, entry.pawn);
+    const rank = ranks.get(key) ?? 0;
+    ranks.set(key, rank + 1);
+    const point = pawnPoint(entry.quadrant, entry.position, entry.pawn, rank, totals.get(key) ?? 1);
+    if (point !== null) placed.push({ ...entry, point });
+  }
+  return placed;
+}
+
+/** Le cheval qui bouge passe devant les autres : on le suit des yeux. */
+function sortPawns(placements: readonly Placement[], beat: BeatView | null): Placement[] {
+  const event = beat?.event ?? null;
+  if (event === null || !('pawn' in event)) return [...placements];
+  return [...placements].sort((left, right) => {
+    const rank = (item: Placement) => (item.seat === event.seat && item.pawn === event.pawn ? 1 : 0);
+    return rank(left) - rank(right);
+  });
+}
+
+function accentFor(beat: BeatView | null, seat: number, pawn: number): PawnAccent | null {
+  if (beat === null) return null;
+  const event = beat.event;
+  switch (event.type) {
+    case 'pawn-out':
+    case 'pawn-moved':
+    case 'pawn-bounced':
+    case 'pawn-captured':
+    case 'pawn-home':
+      return event.seat === seat && event.pawn === pawn
+        ? { id: beat.id, type: event.type }
+        : null;
+    default:
+      return null;
+  }
+}
+
+function describePawn(placement: Placement, mine: boolean): string {
+  const camp = campOf(placement.quadrant);
+  const owner = mine ? 'Votre cheval' : `Cheval ${camp.label.toLowerCase()}`;
+  return `${owner} ${String(placement.pawn + 1)} — ${describePosition(placement.position)}`;
+}
+
+function describePosition(position: number): string {
+  if (position === STABLE) return 'à l’écurie';
+  if (position === HOME) return 'arrivé au centre';
+  if (isOnLadder(position)) return `marche ${String(position - TRACK + 1)} de l’échelle`;
+  return `case ${String(position + 1)} du parcours`;
+}

@@ -1,0 +1,113 @@
+/** Actions utilisateur : le seul endroit du client qui parle au serveur. */
+
+import type { JoinResult, RoomOptions } from '@lutom/engine';
+
+import { forgetToken, loadToken, saveName, saveToken } from './identity.js';
+import { goHome, goToTable } from './router.js';
+import { request } from './socket.js';
+import { useStore } from './store.js';
+
+/**
+ * Une seule action de jeu à la fois.
+ *
+ * Sans ce garde-fou, un double clic — ou la barre d'espace maintenue — part
+ * deux fois, et la seconde revient en « ce n'est pas à vous de jouer ». Le
+ * verrou porte une échéance plutôt qu'un simple drapeau : un drapeau resté
+ * bloqué interdirait de jouer pour le reste de la partie, sans rien dire.
+ */
+const ACTION_LOCK_MS = 8_000;
+let busyUntil = 0;
+
+function notify(error: unknown): void {
+  const message = error instanceof Error ? error.message : 'Action impossible';
+  useStore.getState().pushNotice(message, 'error');
+}
+
+/** Exécute une action et signale l'échec au joueur sans casser l'interface. */
+async function run<T>(task: () => Promise<T>): Promise<T | undefined> {
+  try {
+    return await task();
+  } catch (error) {
+    notify(error);
+    return undefined;
+  }
+}
+
+/** Comme `run`, mais ignore l'appel si une action de jeu est déjà en vol. */
+async function runOnce<T>(task: () => Promise<T>): Promise<T | undefined> {
+  if (Date.now() < busyUntil) return undefined;
+  busyUntil = Date.now() + ACTION_LOCK_MS;
+  try {
+    return await run(task);
+  } finally {
+    busyUntil = 0;
+  }
+}
+
+export async function createTable(
+  name: string,
+  options: RoomOptions,
+): Promise<string | undefined> {
+  saveName(name);
+  const result = await run(() =>
+    request<'room:create', JoinResult>('room:create', { name, options }),
+  );
+  if (result === undefined) return undefined;
+  saveToken(result.code, result.token);
+  useStore.getState().setPlayerId(result.playerId);
+  goToTable(result.code);
+  return result.code;
+}
+
+export async function joinTable(code: string, name: string): Promise<string | undefined> {
+  saveName(name);
+  const normalized = code.trim().toUpperCase();
+  const token = loadToken(normalized);
+  const result = await run(() =>
+    request<'room:join', JoinResult>('room:join', {
+      code: normalized,
+      name,
+      // `token` absent plutôt que `undefined` : le serveur distingue « je
+      // reviens » de « j'arrive », et une clé présente à vide brouillerait ça.
+      ...(token === undefined ? {} : { token }),
+    }),
+  );
+  if (result === undefined) return undefined;
+  saveToken(result.code, result.token);
+  useStore.getState().setPlayerId(result.playerId);
+  goToTable(result.code);
+  return result.code;
+}
+
+export const chooseSeat = (seat: number) =>
+  run(() => request<'room:seat', null>('room:seat', { seat }));
+
+export const addBot = (seat: number) =>
+  run(() => request<'room:add-bot', null>('room:add-bot', { seat }));
+
+export const removeBot = (seat: number) =>
+  run(() => request<'room:remove-bot', null>('room:remove-bot', { seat }));
+
+export const updateOptions = (options: RoomOptions) =>
+  run(() => request<'room:options', null>('room:options', { options }));
+
+export const startGame = () => run(() => request<'room:start', null>('room:start', {}));
+
+export const rematch = () => run(() => request<'room:rematch', null>('room:rematch', {}));
+
+/** Lancer le dé. Le serveur seul tire la valeur (R25, D18). */
+export const roll = () => runOnce(() => request<'game:roll', null>('game:roll', {}));
+
+/** Déplacer un cheval du nombre exact du dé déjà lancé. */
+export const move = (pawn: number) =>
+  runOnce(() => request<'game:move', null>('game:move', { pawn }));
+
+export async function leaveTable(): Promise<void> {
+  const code = useStore.getState().room?.code;
+  await run(() => request<'room:leave', null>('room:leave', {}));
+  // On part volontairement : garder le jeton ferait reprendre la place tout
+  // seul au prochain chargement du lien, ce qui n'est pas ce qu'on a demandé.
+  if (code !== undefined) forgetToken(code);
+  useStore.getState().reset();
+  goHome();
+}

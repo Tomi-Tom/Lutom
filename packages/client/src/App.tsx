@@ -1,0 +1,312 @@
+/**
+ * Racine du client : branchement du socket, choix de l'écran, tempo de la table.
+ *
+ * Le rythme du jeu vit ici plutôt que dans la table, et c'est délibéré. Le
+ * raccourci clavier, la relance automatique et le coup joué tout seul quand il
+ * n'y en a qu'un sont des règles de *fluidité* : elles doivent s'appliquer
+ * quelle que soit la façon dont l'écran de jeu est dessiné, et rester vraies si
+ * ce dernier change entièrement.
+ */
+
+import { AnimatePresence, motion } from 'motion/react';
+import { useEffect, useMemo, useState } from 'react';
+
+import type { NoticePayload, SyncPayload } from '@lutom/engine';
+
+import {
+  ANNOUNCEMENT_MS,
+  AUTO_MOVE_MS,
+  AUTO_ROLL_MS,
+  NOTICE_MS,
+  prefersReducedMotion,
+  REDUCED_TEMPO,
+  SPRING,
+} from './anim/tokens.js';
+import { BackToHub } from './components/BackToHub.js';
+import { DiceStage } from './dice/DiceStage.js';
+import { joinTable, move, roll } from './lib/actions.js';
+import { loadName, loadToken } from './lib/identity.js';
+import { createSyncQueue } from './lib/queue.js';
+import { useRoute } from './lib/router.js';
+import { campAtSeat, selectMe, useStore, type Announcement, type Notice } from './lib/store.js';
+import { socket } from './lib/socket.js';
+import { Home } from './screens/Home.js';
+import { Lobby } from './screens/Lobby.js';
+import { Table } from './screens/Table.js';
+
+export function App() {
+  const route = useRoute();
+  const room = useStore((state) => state.room);
+  const connected = useStore((state) => state.connected);
+  const game = useStore((state) => state.game);
+
+  // Une seule file pour toute la vie de l'application : elle porte l'horloge
+  // des animations, la recréer remettrait le plateau au présent d'un coup.
+  const queue = useMemo(() => {
+    const store = useStore.getState();
+    return createSyncQueue(
+      {
+        applyState: store.applyState,
+        playBeat: store.playBeat,
+        setSyncing: store.setSyncing,
+      },
+      { tempo: prefersReducedMotion() ? REDUCED_TEMPO : 1 },
+    );
+  }, []);
+
+  // Chaque reconnexion ouvre un socket neuf, que le serveur ne rattache à
+  // personne : il faut se réinscrire à la table, sinon on reste connecté sans
+  // plus rien recevoir. `epoch` déclenche cette reprise.
+  const [epoch, setEpoch] = useState(0);
+
+  useEffect(() => {
+    const store = useStore.getState();
+    const onSync = (payload: SyncPayload) => queue.push(payload);
+    const onNotice = ({ message, tone }: NoticePayload) => store.pushNotice(message, tone);
+    const onConnect = () => {
+      store.setConnected(true);
+      setEpoch((value) => value + 1);
+    };
+    const onDisconnect = () => store.setConnected(false);
+
+    socket.on('sync', onSync);
+    socket.on('notice', onNotice);
+    socket.on('connect', onConnect);
+    socket.on('disconnect', onDisconnect);
+    store.setConnected(socket.connected);
+    return () => {
+      socket.off('sync', onSync);
+      socket.off('notice', onNotice);
+      socket.off('connect', onConnect);
+      socket.off('disconnect', onDisconnect);
+    };
+  }, [queue]);
+
+  // Reprise automatique, au chargement comme après une coupure : on ne rejoint
+  // tout seul que si l'on a déjà une place à cette table et un pseudo connu.
+  const code = route.name === 'table' ? route.code : '';
+  useEffect(() => {
+    if (!connected || code === '') return;
+    const name = loadName();
+    if (name === '' || loadToken(code) === undefined) return;
+    void joinTable(code, name);
+  }, [connected, code, epoch]);
+
+  useAutoPace();
+
+  const screen =
+    room === null ? (
+      <Home initialCode={code} />
+    ) : room.status === 'lobby' ? (
+      <Lobby room={room} />
+    ) : (
+      <Table room={room} />
+    );
+
+  return (
+    <div className="relative h-full">
+      {screen}
+      <DiceStage />
+      <Announcements />
+      <Notices />
+
+      {/* Une partie finie doit pouvoir se quitter sans passer par la barre
+          d'adresse : le retour au hub apparaît au moment où l'on cherche la
+          sortie, et nulle part ailleurs pendant le jeu. */}
+      {game?.status === 'finished' && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-100 flex justify-center">
+          <div className="pointer-events-auto anim-rise">
+            <BackToHub />
+          </div>
+        </div>
+      )}
+
+      <AnimatePresence>
+        {!connected && (
+          <motion.div
+            initial={{ y: -30 }}
+            animate={{ y: 0 }}
+            exit={{ y: -30 }}
+            transition={SPRING.panel}
+            className="fixed inset-x-0 top-0 z-120 py-1.5 text-center text-xs font-bold"
+            style={{ background: 'var(--danger)', color: '#fff' }}
+          >
+            Connexion perdue — tentative de reconnexion…
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/**
+ * Tempo de la table : espace, relance automatique, coup unique joué tout seul.
+ *
+ * Rien ici ne décide d'un coup à la place du joueur au-delà du strict
+ * nécessaire : on ne joue automatiquement que lorsqu'il n'existe qu'un seul
+ * coup légal, c'est-à-dire lorsqu'il n'y avait rien à décider.
+ */
+function useAutoPace(): void {
+  const game = useStore((state) => state.game);
+  const room = useStore((state) => state.room);
+  const playerId = useStore((state) => state.playerId);
+  const syncing = useStore((state) => state.syncing);
+
+  const me = selectMe({ room, playerId });
+  // Un joueur remplacé par un robot n'agit plus : le serveur joue déjà pour lui.
+  const mine =
+    game !== null &&
+    game.status === 'playing' &&
+    game.current === game.seat &&
+    me !== undefined &&
+    !me.standIn;
+  const phase = game?.phase ?? null;
+  const moves = game?.legalMoves ?? [];
+  const onlyMove = moves.length === 1 ? moves[0] : undefined;
+  // Signature des coups offerts : elle change à chaque nouveau dé, ce qui
+  // réarme les minuteries sans les réarmer à chaque rendu.
+  const movesKey = moves.map((candidate) => candidate.pawn).join(',');
+
+  const active = mine && !syncing;
+
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.code !== 'Space' || event.repeat) return;
+      const target = event.target;
+      // Une barre d'espace tapée dans un champ reste une barre d'espace.
+      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return;
+      event.preventDefault();
+      if (phase === 'await-roll') void roll();
+      else if (onlyMove !== undefined) void move(onlyMove.pawn);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [active, phase, onlyMove]);
+
+  useEffect(() => {
+    if (!active || phase !== 'await-roll') return;
+    const timer = setTimeout(() => void roll(), AUTO_ROLL_MS);
+    return () => clearTimeout(timer);
+  }, [active, phase, movesKey]);
+
+  useEffect(() => {
+    // `syncing` retombe à la fin de l'animation du dé : le délai part de là,
+    // et le joueur voit donc la face avant que son cheval ne s'élance.
+    if (!active || phase !== 'await-move' || onlyMove === undefined) return;
+    const pawn = onlyMove.pawn;
+    const timer = setTimeout(() => void move(pawn), AUTO_MOVE_MS);
+    return () => clearTimeout(timer);
+  }, [active, phase, onlyMove]);
+}
+
+function Notices() {
+  const notices = useStore((state) => state.notices);
+  const dismiss = useStore((state) => state.dismissNotice);
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-110 flex flex-col items-center gap-2 px-4">
+      <AnimatePresence initial={false}>
+        {notices.map((notice) => (
+          <NoticeCard key={notice.id} notice={notice} onDone={() => dismiss(notice.id)} />
+        ))}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function NoticeCard({ notice, onDone }: { notice: Notice; onDone: () => void }) {
+  useEffect(() => {
+    const timer = setTimeout(onDone, NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [onDone]);
+
+  return (
+    <motion.div
+      layout
+      initial={{ y: 16, opacity: 0, scale: 0.96 }}
+      animate={{ y: 0, opacity: 1, scale: 1 }}
+      exit={{ y: 8, opacity: 0, scale: 0.96 }}
+      transition={SPRING.badge}
+      className="pointer-events-auto rounded-xl px-4 py-2.5 text-sm font-semibold"
+      style={{
+        background: notice.tone === 'error' ? 'var(--danger)' : 'var(--color-wood-700)',
+        color: notice.tone === 'error' ? '#fff' : 'var(--ink-hi)',
+        boxShadow: 'var(--lift-3)',
+      }}
+      role="status"
+    >
+      {notice.message}
+    </motion.div>
+  );
+}
+
+function Announcements() {
+  const announcements = useStore((state) => state.announcements);
+  const dismiss = useStore((state) => state.dismissAnnouncement);
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-4 z-110 flex flex-col items-center gap-2 px-4">
+      <AnimatePresence initial={false}>
+        {announcements.map((announcement) => (
+          <AnnouncementCard
+            key={announcement.id}
+            announcement={announcement}
+            onDone={() => dismiss(announcement.id)}
+          />
+        ))}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function AnnouncementCard({
+  announcement,
+  onDone,
+}: {
+  announcement: Announcement;
+  onDone: () => void;
+}) {
+  const game = useStore((state) => state.game);
+  useEffect(() => {
+    const timer = setTimeout(onDone, ANNOUNCEMENT_MS);
+    return () => clearTimeout(timer);
+  }, [onDone]);
+
+  const camp = announcement.seat === null ? null : campAtSeat(game, announcement.seat);
+  const accent =
+    announcement.tone === 'bad'
+      ? 'var(--danger)'
+      : announcement.tone === 'good'
+        ? 'var(--good)'
+        : 'var(--brass)';
+
+  return (
+    <motion.div
+      layout
+      initial={{ y: -18, opacity: 0, scale: 0.94 }}
+      animate={{ y: 0, opacity: 1, scale: 1 }}
+      exit={{ y: -12, opacity: 0, scale: 0.94 }}
+      transition={SPRING.badge}
+      className="flex items-center gap-3 rounded-2xl px-4 py-2.5"
+      style={{
+        background: 'var(--color-wood-800)',
+        boxShadow: `var(--lift-3), inset 0 0 0 1px ${camp?.color ?? accent}`,
+      }}
+      role="status"
+    >
+      {camp !== null && (
+        <span
+          className="lacquer size-4 shrink-0"
+          style={{ background: `radial-gradient(120% 120% at 32% 24%, ${camp.color}, ${camp.shade})` }}
+        />
+      )}
+      <span className="text-sm font-bold" style={{ color: accent }}>
+        {announcement.text}
+      </span>
+      {announcement.detail !== null && (
+        <span className="text-xs" style={{ color: 'var(--ink-lo)' }}>
+          {announcement.detail}
+        </span>
+      )}
+    </motion.div>
+  );
+}

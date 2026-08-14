@@ -1,0 +1,389 @@
+/**
+ * La scène du dé.
+ *
+ * Une lampe s'allume au-dessus de la table, le reste s'assombrit, un objet
+ * lourd roule sur le bois, puis le résultat s'imprime en très grand. Rien de
+ * néon : le voile est brun, la lumière chaude, l'ombre franche, comme si la
+ * pièce n'était éclairée que par la suspension au-dessus du plateau.
+ *
+ * La couleur du camp qui lance irrigue tout — halo, liseré, chiffre — pour que
+ * l'on sache à qui c'est sans lire un seul mot.
+ *
+ * Le décompte des durées vit dans `useDiceStage.ts` : ici, tout est exprimé en
+ * variables posées par le composant, afin qu'il n'existe qu'un seul minutage.
+ */
+
+.dice-stage {
+  position: fixed;
+  inset: 0;
+  /* Sous le lien de fin de partie (100), les annonces (110) et le bandeau (120). */
+  z-index: 90;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+
+  /* Repli tant qu'aucun camp n'a lancé : le laiton de la maison. */
+  --camp: var(--brass, #d59c33);
+  --camp-shade: #7d5416;
+  --camp-glow: rgb(213 156 51 / 0.4);
+  --camp-ink: #2b1a05;
+}
+
+/**
+ * Au repos, la scène reste montée et mesurable.
+ *
+ * Surtout pas `display: none` : la boîte 3D lit le `clientWidth` de son hôte à
+ * la construction *et* à chaque redimensionnement. Un hôte à zéro donne une
+ * caméra dégénérée et un dé invisible pour le reste de la session. On la masque
+ * donc en opacité, ce qui ne coûte rien puisqu'elle ne redessine plus rien.
+ */
+.dice-stage.is-idle {
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.dice-stage.is-throwing,
+.dice-stage.is-reading {
+  opacity: 1;
+  transition: opacity 160ms ease;
+}
+
+/* Le fondu de sortie dure exactement `LEAVE_MS` : un seul minutage, en TypeScript. */
+.dice-stage.is-leaving {
+  opacity: 0;
+  transition: opacity var(--leave-ms) ease;
+}
+
+/* --- Le voile ---------------------------------------------------------- */
+
+.dice-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      120% 90% at 50% 46%,
+      rgb(28 16 9 / 0.42) 0%,
+      rgb(20 11 5 / 0.74) 55%,
+      rgb(12 6 2 / 0.9) 100%
+    );
+  backdrop-filter: blur(2px) saturate(0.85);
+  -webkit-backdrop-filter: blur(2px) saturate(0.85);
+}
+
+/** Le halo du camp, posé derrière le dé : la lampe prend sa couleur. */
+.dice-halo {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(46% 40% at 50% 46%, var(--camp-glow) 0%, transparent 70%);
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.dice-stage.is-throwing .dice-halo {
+  opacity: 0.7;
+}
+
+.dice-stage.is-reading .dice-halo,
+.dice-stage.is-leaving .dice-halo {
+  opacity: 1;
+}
+
+/* --- Hôte du canevas 3D ------------------------------------------------ */
+
+.dice-host {
+  position: absolute;
+  inset: 0;
+}
+
+/* La boîte 3D dimensionne son canevas elle-même, à la construction comme au
+   redimensionnement : on ne fait que le sortir du flux en ligne. */
+.dice-host canvas {
+  display: block;
+}
+
+/**
+ * Une fois la valeur inscrite, le dé passe derrière : il a fini de raconter.
+ * Cela couvre aussi le cas où la physique traîne un peu — le chiffre domine,
+ * et l'on ne reste jamais suspendu à une simulation.
+ */
+.dice-stage.is-reading .dice-host,
+.dice-stage.is-leaving .dice-host,
+.dice-stage.is-reading .dice-css,
+.dice-stage.is-leaving .dice-css {
+  opacity: 0.4;
+  filter: blur(1.5px);
+  transition: opacity 220ms ease, filter 220ms ease;
+}
+
+/* --- Le résultat ------------------------------------------------------- */
+
+.dice-readout {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
+.dice-stage.is-reading .dice-readout,
+.dice-stage.is-leaving .dice-readout {
+  opacity: 1;
+}
+
+/**
+ * Le chiffre. Très grand, laqué de la couleur du camp, avec l'épaisseur d'un
+ * objet : un liseré clair en haut, une ombre portée franche en bas.
+ */
+.dice-numeral {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: clamp(6rem, 30vmin, 18rem);
+  line-height: 0.86;
+  letter-spacing: -0.04em;
+  color: var(--camp);
+  text-shadow:
+    0 2px 0 var(--camp-shade),
+    0 6px 0 rgb(0 0 0 / 0.4),
+    0 24px 44px rgb(10 5 2 / 0.85);
+  animation: lutom-die-stamp 380ms cubic-bezier(0.16, 1.2, 0.3, 1) both;
+}
+
+.dice-caption {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  animation: lutom-die-caption 320ms 90ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.dice-camp {
+  font-size: clamp(0.95rem, 2.4vmin, 1.25rem);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--camp);
+}
+
+.dice-attempt {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-lo);
+}
+
+@keyframes lutom-die-stamp {
+  0% {
+    transform: scale(1.9) rotate(-7deg);
+    opacity: 0;
+    filter: blur(10px);
+  }
+  55% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@keyframes lutom-die-caption {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* --- Le dé de repli ---------------------------------------------------- */
+
+.dice-css {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  perspective: 900px;
+  transition: opacity 220ms ease, filter 220ms ease;
+
+  --die: clamp(72px, 20vmin, 148px);
+  --half: calc(var(--die) / 2);
+}
+
+/** Le lancer proprement dit : le dé entre dans le champ et vient se poser. */
+.dice-toss {
+  animation: lutom-die-toss var(--spin-ms) cubic-bezier(0.15, 0.75, 0.25, 1) both;
+}
+
+/** Léger trois-quarts : un cube vu strictement de face n'est qu'un carré. */
+.dice-tilt {
+  transform: rotateX(-16deg) rotateY(-18deg);
+  transform-style: preserve-3d;
+}
+
+/**
+ * Le cube. Sa rotation finale est l'inverse exacte du placement de la face
+ * demandée : le résultat est imposé, pas obtenu. C'est toute la valeur du
+ * repli — aucune vérification n'est nécessaire.
+ */
+.dice-cube {
+  position: relative;
+  width: var(--die);
+  height: var(--die);
+  transform-style: preserve-3d;
+  animation: lutom-die-tumble var(--spin-ms) cubic-bezier(0.2, 0.7, 0.25, 1) both;
+  filter: drop-shadow(0 18px 26px rgb(10 5 2 / 0.75));
+}
+
+/** Coupé par le joueur, ou tempo réduit : le cube se pose sans culbuter. */
+.dice-css.is-settled .dice-toss,
+.dice-css.is-settled .dice-cube {
+  animation: none;
+}
+
+.dice-css.is-settled .dice-cube {
+  transform: rotateX(var(--spin-x)) rotateY(var(--spin-y)) rotateZ(var(--spin-z));
+}
+
+@keyframes lutom-die-toss {
+  0% {
+    transform: translate3d(var(--from-x), var(--from-y), 0) scale(0.72);
+  }
+  62% {
+    transform: translate3d(calc(var(--from-x) * -0.16), calc(var(--from-y) * -0.14), 0)
+      scale(1.08);
+  }
+  82% {
+    transform: translate3d(0, 4%, 0) scale(0.97);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes lutom-die-tumble {
+  from {
+    transform: rotateX(calc(var(--spin-x) + var(--turns) * 360deg))
+      rotateY(calc(var(--spin-y) - var(--turns) * 360deg))
+      rotateZ(calc(var(--spin-z) + 180deg));
+  }
+  to {
+    transform: rotateX(var(--spin-x)) rotateY(var(--spin-y)) rotateZ(var(--spin-z));
+  }
+}
+
+/**
+ * Les six faces.
+ *
+ * Chaque face est collée par une rotation d'un seul axe — c'est cette
+ * contrainte qui rend `faceSpin()` exact par simple négation de l'angle.
+ * Faces opposées à 7 : 1/6, 3/4, 5/2, comme un dé du commerce.
+ */
+.dice-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  padding: 12%;
+  gap: 6%;
+  border-radius: 16%;
+  background:
+    radial-gradient(120% 120% at 28% 20%, rgb(255 255 255 / 0.42) 0%, transparent 46%),
+    linear-gradient(160deg, var(--laque) 0%, var(--laque-ombre) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.18),
+    inset 0 -8px 14px rgb(0 0 0 / 0.4);
+  backface-visibility: hidden;
+}
+
+.dice-face-1 {
+  transform: translateZ(var(--half));
+}
+.dice-face-6 {
+  transform: rotateY(180deg) translateZ(var(--half));
+}
+.dice-face-3 {
+  transform: rotateY(90deg) translateZ(var(--half));
+}
+.dice-face-4 {
+  transform: rotateY(-90deg) translateZ(var(--half));
+}
+.dice-face-5 {
+  transform: rotateX(90deg) translateZ(var(--half));
+}
+.dice-face-2 {
+  transform: rotateX(-90deg) translateZ(var(--half));
+}
+
+.dice-pip {
+  border-radius: 9999px;
+  background: radial-gradient(120% 120% at 34% 28%, #fff 0%, var(--encre) 55%, #000 130%);
+  box-shadow: inset 0 -1px 2px rgb(0 0 0 / 0.55);
+}
+
+.dice-pip.is-empty {
+  background: none;
+  box-shadow: none;
+}
+
+/** L'ombre au sol : c'est elle qui pose le dé sur la table plutôt que devant. */
+.dice-shadow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: clamp(90px, 24vmin, 180px);
+  height: clamp(22px, 6vmin, 44px);
+  transform: translate(-50%, 130%);
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, rgb(10 5 2 / 0.66), transparent 76%);
+  animation: lutom-die-shadow var(--spin-ms) cubic-bezier(0.15, 0.75, 0.25, 1) both;
+}
+
+.dice-css.is-settled .dice-shadow {
+  animation: none;
+}
+
+@keyframes lutom-die-shadow {
+  0% {
+    transform: translate(-50%, 130%) scale(0.4);
+    opacity: 0;
+  }
+  70% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate(-50%, 130%) scale(1);
+    opacity: 1;
+  }
+}
+
+/**
+ * Moins de mouvement : on garde l'ordre des étapes, on supprime le tumulte.
+ *
+ * La feuille principale écrase déjà toutes les durées d'animation ; on désarme
+ * ici le flou et le voile animé, qui coûtent cher et n'apprennent rien. Le dé
+ * apparaît, la valeur s'inscrit, tout part — c'est encore une mise en scène.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .dice-veil {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .dice-numeral {
+    filter: none;
+  }
+
+  .dice-stage.is-reading .dice-host,
+  .dice-stage.is-leaving .dice-host,
+  .dice-stage.is-reading .dice-css,
+  .dice-stage.is-leaving .dice-css {
+    filter: none;
+  }
+}
