@@ -219,9 +219,11 @@ function SeatCard({
           <button
             type="button"
             onClick={() => void addBot(seat)}
-            className="rounded-xl px-3 py-2 text-xs font-bold transition hover:brightness-125"
+            className="min-h-11 rounded-xl px-3 py-2 text-xs font-bold transition"
             style={{ background: 'rgb(255 244 224 / 0.08)', color: 'var(--ink-mid)' }}
-            title="Confier cette place à un robot"
+            // `title` ne s'affiche qu'au survol, qui n'existe pas au doigt : le
+            // libellé accessible dit donc la même chose, pour tout le monde.
+            aria-label="Confier cette place à un robot"
           >
             + Robot
           </button>

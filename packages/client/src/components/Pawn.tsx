@@ -251,9 +251,16 @@ export function Pawn({
         </g>
       </motion.g>
 
-      {/* Cible de clic généreuse : au doigt, un pion de 2 % de la largeur du
-          plateau est une cible trop petite pour être honnête. */}
-      {interactive && <circle cx={0} cy={0} r={radius * 2} fill="transparent" />}
+      {/*
+        Cible de clic généreuse : au doigt, un pion de 2 % de la largeur du
+        plateau est une cible trop petite pour être honnête. `2.6` porte le
+        cercle à 37 px sur un plateau de téléphone, contre 28 auparavant.
+        On s'arrête là : les quatre logements d'une écurie ne sont distants que
+        d'une maille et demie, et une cible plus large ferait sortir un autre
+        cheval que celui qu'on visait. Le reste du chemin est fait par les
+        boutons de coup, en bas de l'écran, qui eux tiennent les 44 px.
+      */}
+      {interactive && <circle cx={0} cy={0} r={radius * 2.6} fill="transparent" />}
     </motion.g>
   );
 }

@@ -14,9 +14,9 @@
 import { AnimatePresence } from 'motion/react';
 import type { ReactNode } from 'react';
 
-import type { RoomView } from '@lutom/engine';
+import { HOME, isOnLadder, STABLE, TRACK, type LegalMove, type RoomView } from '@lutom/engine';
 
-import { OPTION_COPY } from '../anim/tokens.js';
+import { OPTION_COPY, type Camp } from '../anim/tokens.js';
 import { Board } from '../components/Board.js';
 import { GameOver, NotSeated, TablePaused } from '../components/Overlays.js';
 import { SeatPanel } from '../components/SeatPanel.js';
@@ -96,8 +96,12 @@ export function Table({ room }: { room: RoomView }) {
   );
 
   return (
-    <div className="wood relative flex h-full min-h-full flex-col overflow-hidden">
-      <header className="relative z-10 flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2">
+    /* `h-[100dvh]` : sur mobile, `100%` se règle sur la fenêtre barre d'adresse
+       dépliée. Le bouton « Lancer le dé », posé au ras du bas, se retrouvait
+       alors sous la barre du navigateur tant qu'on n'avait pas fait défiler —
+       or cet écran ne défile pas, donc il restait inatteignable. */
+    <div className="wood relative flex h-[100dvh] min-h-full flex-col overflow-hidden">
+      <header className="lutom-marge-cotes lutom-marge-haute relative z-10 flex shrink-0 flex-wrap items-center justify-between gap-2 py-2">
         <div className="flex items-center gap-2">
           <span
             className="tnum rounded-lg px-2 py-1 text-sm font-bold tracking-[0.16em]"
@@ -113,7 +117,7 @@ export function Table({ room }: { room: RoomView }) {
           <button
             type="button"
             onClick={() => void leaveTable()}
-            className="rounded-lg px-3 py-1.5 text-xs font-bold transition hover:brightness-125"
+            className="min-h-11 rounded-lg px-3 py-1.5 text-xs font-bold transition"
             style={{ background: 'rgb(10 5 2 / 0.35)', color: 'var(--ink-lo)' }}
           >
             Quitter
@@ -121,15 +125,21 @@ export function Table({ room }: { room: RoomView }) {
         </div>
       </header>
 
-      <main className="relative z-10 flex min-h-0 flex-1 flex-col gap-2 px-2 pb-2 sm:px-4 sm:pb-3">
+      {/* `lutom-corps` est une grille nommée : en portrait, trois bandes
+          empilées ; en paysage écrasé, le plateau à gauche sur toute la hauteur
+          et les joueurs puis l'action à droite. Voir la feuille de style — la
+          bascule est entièrement en CSS, le DOM ne change pas. */}
+      <main className="lutom-corps lutom-marge-cotes lutom-marge-basse relative z-10 min-h-0 flex-1">
         {compact && (
-          <div className="flex shrink-0 flex-wrap justify-center gap-1.5">{seats.map(panel)}</div>
+          <div className="lutom-sieges flex flex-wrap justify-center gap-1.5">
+            {seats.map(panel)}
+          </div>
         )}
 
         {/* Le plateau est un carré mesuré, et les panneaux se rangent autour de
             lui plutôt qu'aux bords de l'écran : à un mètre du jeu, un panneau
             ne se relie plus à sa couleur. */}
-        <div ref={area.ref} className="flex min-h-0 flex-1 items-center justify-center">
+        <div ref={area.ref} className="lutom-plateau flex min-h-0 items-center justify-center">
           {compact ? (
             // Sans panneaux autour, le SVG se débrouille seul : sa `viewBox`
             // carrée le centre et le met à l'échelle sans qu'on mesure rien.
@@ -153,7 +163,7 @@ export function Table({ room }: { room: RoomView }) {
           )}
         </div>
 
-        <div className="mx-auto flex w-[min(28rem,100%)] shrink-0 flex-col gap-2">
+        <div className="lutom-actions mx-auto flex w-[min(28rem,100%)] flex-col gap-2">
           <TurnBanner
             game={game}
             room={room}
@@ -169,7 +179,9 @@ export function Table({ room }: { room: RoomView }) {
             standIn={standIn}
             rolling={game.phase === 'await-roll'}
             syncing={syncing}
-            moveCount={moves.length}
+            moves={moves}
+            camp={campAtSeat(game, mySeat)}
+            onPick={(pawn) => void playPawn(pawn)}
           />
         </div>
       </main>
@@ -206,15 +218,20 @@ function ActionZone({
   standIn,
   rolling,
   syncing,
-  moveCount,
+  moves,
+  camp,
+  onPick,
 }: {
   playing: boolean;
   mine: boolean;
   standIn: boolean;
   rolling: boolean;
   syncing: boolean;
-  moveCount: number;
+  moves: readonly LegalMove[];
+  camp: Camp;
+  onPick: (pawn: number) => void;
 }) {
+  const moveCount = moves.length;
   if (!playing) {
     return <div className="h-13" aria-hidden="true" />;
   }
@@ -272,18 +289,95 @@ function ActionZone({
     );
   }
 
+  if (moveCount === 0 || moveCount === 1) {
+    return (
+      <p
+        className="grid h-13 place-items-center rounded-2xl px-4 text-center text-sm font-bold"
+        style={{ background: 'rgb(213 156 51 / 0.14)', color: 'var(--brass-lit)' }}
+      >
+        {moveCount === 0
+          ? 'Aucun coup possible — la main passe'
+          : 'Un seul coup possible : il part tout seul'}
+      </p>
+    );
+  }
+
+  return <MoveChoice moves={moves} camp={camp} onPick={onPick} />;
+}
+
+/**
+ * Le choix du cheval, deux fois plutôt qu'une.
+ *
+ * Sur le plateau, un cheval fait environ sept pixels de rayon au téléphone :
+ * même avec une cible de clic élargie, on reste sous les 44 px, et on ne peut
+ * pas l'élargir davantage sans que deux chevaux voisins se disputent le même
+ * doigt. Élargir les pions, c'est brouiller le plateau ; élargir les cibles,
+ * c'est jouer le mauvais cheval.
+ *
+ * On sort donc le choix du plateau : un bouton par coup possible, en bas de
+ * l'écran, là où le pouce arrive. Le plateau garde ses cases allumées et son
+ * trajet en aperçu — c'est lui qui **montre** —, et la barre du bas **décide**.
+ * Les deux chemins mènent au même `onPick` ; aucun n'est un raccourci de
+ * l'autre.
+ *
+ * Les boutons ne s'affichent qu'à partir de deux coups : à un seul, le jeu le
+ * joue tout seul (voir `useAutoPace`), et il n'y a rien à choisir.
+ */
+function MoveChoice({
+  moves,
+  camp,
+  onPick,
+}: {
+  moves: readonly LegalMove[];
+  camp: Camp;
+  onPick: (pawn: number) => void;
+}) {
   return (
-    <p
-      className="grid h-13 place-items-center rounded-2xl px-4 text-center text-sm font-bold"
-      style={{ background: 'rgb(213 156 51 / 0.14)', color: 'var(--brass-lit)' }}
+    <div
+      className="flex flex-wrap items-stretch justify-center gap-2"
+      role="group"
+      aria-label="Coups possibles"
     >
-      {moveCount === 0
-        ? 'Aucun coup possible — la main passe'
-        : moveCount === 1
-          ? 'Un seul coup possible : il part tout seul'
-          : 'Touchez un cheval qui s’allume'}
-    </p>
+      {moves.map((move) => {
+        const eats = move.captures !== null;
+        return (
+          <button
+            key={move.pawn}
+            type="button"
+            onClick={() => onPick(move.pawn)}
+            // `basis-0` : les quatre coups tiennent sur une seule rangée, de la
+            // même hauteur que le bouton « Lancer le dé » qu'ils remplacent. Une
+            // deuxième rangée rétrécirait le plateau d'un coup au milieu du
+            // tour, et un plateau qui change de taille pendant qu'on décide est
+            // insupportable. En dessous de 4,75 rem par bouton, on préfère
+            // encore le repli sur deux rangées à un libellé illisible.
+            className="flex min-h-13 min-w-[4.75rem] flex-1 basis-0 flex-col items-center justify-center rounded-2xl px-2 py-2 text-sm font-bold"
+            style={{
+              background: eats ? 'rgb(224 80 63 / 0.22)' : 'rgb(213 156 51 / 0.16)',
+              boxShadow: `inset 0 0 0 1.5px ${eats ? 'var(--danger)' : camp.color}`,
+              color: 'var(--ink-hi)',
+            }}
+          >
+            <span>Cheval {move.pawn + 1}</span>
+            <span
+              className="text-center text-[11px] leading-tight font-semibold"
+              style={{ color: eats ? 'var(--danger)' : 'var(--ink-mid)' }}
+            >
+              {eats ? `mange · ${describeTarget(move.to)}` : describeTarget(move.to)}
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
+}
+
+/** Où le coup emmène, dit en trois mots — le plateau montre le reste. */
+function describeTarget(position: number): string {
+  if (position === STABLE) return 'à l’écurie';
+  if (position === HOME) return 'rentre au centre';
+  if (isOnLadder(position)) return `échelle, marche ${String(position - TRACK + 1)}`;
+  return `case ${String(position + 1)}`;
 }
 
 /** Les variantes réellement actives, en clair, sans avoir à retourner au salon. */

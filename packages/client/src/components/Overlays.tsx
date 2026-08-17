@@ -114,7 +114,7 @@ export function GameOver({
           <button
             type="button"
             onClick={() => void leaveTable()}
-            className="rounded-2xl px-4 py-2.5 text-sm font-bold transition hover:brightness-110"
+            className="min-h-11 rounded-2xl px-4 py-2.5 text-sm font-bold transition"
             style={{ background: 'rgb(44 26 12 / 0.08)', color: 'var(--paper-mid)' }}
           >
             Quitter la table
@@ -228,7 +228,10 @@ function Backdrop({ children }: { children: ReactNode }) {
       exit={{ opacity: 0 }}
       // Sous le lien de retour au hub (z-100) et sous les annonces (z-110) :
       // l'échelle est fixée par `App`, on s'y range.
-      className="absolute inset-0 z-70 grid place-items-center px-4 pt-4 pb-20"
+      // `overflow-y-auto` : la table est en `overflow-hidden` et ne défile pas.
+      // Un panneau de fin plus haut que l'écran — quatre joueurs sur un
+      // téléphone couché — s'y retrouvait coupé, bouton « Revanche » compris.
+      className="absolute inset-0 z-70 grid place-items-center overflow-y-auto px-4 pt-4 pb-20"
       style={{ background: 'rgb(12 6 2 / 0.68)', backdropFilter: 'blur(6px)' }}
       role="dialog"
       aria-modal="true"

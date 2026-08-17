@@ -107,8 +107,18 @@ export function App() {
     <div className="relative h-full">
       {screen}
       <DiceStage />
-      <Announcements />
-      <Notices />
+
+      {/*
+        Annonces et avis tombent du haut, ensemble.
+        Les avis vivaient en bas de l'écran, là où se trouvent désormais le
+        bouton « Lancer le dé » et le choix des chevaux : un avis posé là
+        recouvrait précisément le geste qu'il commentait. Le haut ne porte que
+        des étiquettes de sièges, déjà lues.
+      */}
+      <div className="pointer-events-none fixed inset-x-0 top-4 z-110 flex flex-col items-center gap-2 px-4">
+        <Announcements />
+        <Notices />
+      </div>
 
       {/* Une partie finie doit pouvoir se quitter sans passer par la barre
           d'adresse : le retour au hub apparaît au moment où l'on cherche la
@@ -204,7 +214,7 @@ function Notices() {
   const notices = useStore((state) => state.notices);
   const dismiss = useStore((state) => state.dismissNotice);
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-110 flex flex-col items-center gap-2 px-4">
+    <div className="flex flex-col items-center gap-2">
       <AnimatePresence initial={false}>
         {notices.map((notice) => (
           <NoticeCard key={notice.id} notice={notice} onDone={() => dismiss(notice.id)} />
@@ -223,9 +233,9 @@ function NoticeCard({ notice, onDone }: { notice: Notice; onDone: () => void }) 
   return (
     <motion.div
       layout
-      initial={{ y: 16, opacity: 0, scale: 0.96 }}
+      initial={{ y: -16, opacity: 0, scale: 0.96 }}
       animate={{ y: 0, opacity: 1, scale: 1 }}
-      exit={{ y: 8, opacity: 0, scale: 0.96 }}
+      exit={{ y: -8, opacity: 0, scale: 0.96 }}
       transition={SPRING.badge}
       className="pointer-events-auto rounded-xl px-4 py-2.5 text-sm font-semibold"
       style={{
@@ -244,7 +254,7 @@ function Announcements() {
   const announcements = useStore((state) => state.announcements);
   const dismiss = useStore((state) => state.dismissAnnouncement);
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-4 z-110 flex flex-col items-center gap-2 px-4">
+    <div className="flex flex-col items-center gap-2">
       <AnimatePresence initial={false}>
         {announcements.map((announcement) => (
           <AnnouncementCard

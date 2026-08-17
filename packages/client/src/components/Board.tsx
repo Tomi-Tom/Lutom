@@ -536,8 +536,16 @@ function Destination({
         animate={{ r: [TILE * 0.5, TILE * 1.05], opacity: [0.9, 0] }}
         transition={{ duration: 1.2, repeat: Infinity, ease: 'easeOut' }}
       />
-      {/* Cible de clic : la case seule est trop petite au doigt. */}
-      <circle cx={point.x} cy={point.y} r={CELL * 0.72} fill="transparent" />
+      {/*
+        Cible de clic : la case seule est trop petite au doigt.
+        `0.86` plutôt que `0.72` — sur un plateau de 374 px, la maille vaut
+        22 px et la cible passe ainsi de 31 à 37 px. On ne va pas au-delà :
+        à `1.0`, deux destinations voisines commenceraient à se recouvrir et
+        l'on jouerait le mauvais cheval, ce qui est pire que de viser. Les
+        derniers pixels manquants sont rattrapés par les boutons de coup en
+        bas d'écran (voir `MoveChoice` dans `Table.tsx`).
+      */}
+      <circle cx={point.x} cy={point.y} r={CELL * 0.86} fill="transparent" />
     </g>
   );
 }

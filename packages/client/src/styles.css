@@ -96,6 +96,111 @@ body {
   background: var(--color-wood-900);
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
+  /* On tape sur un plateau : ni halo bleu de tap, ni sélection de texte sur un
+     appui un peu long. Les champs de saisie rendent la sélection juste après. */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/**
+ * Le double-tap ne zoome pas.
+ *
+ * On tape le dé, puis un cheval, puis le dé : trois appuis rapides et voisins.
+ * Sans cette règle, le navigateur y lit un double-tap et grossit la table de
+ * 200 % au milieu d'un tour — dont on ne revient qu'en pinçant.
+ */
+button,
+[role='button'],
+label,
+svg [role='button'] {
+  touch-action: manipulation;
+}
+
+/**
+ * Les encoches et la barre d'accueil.
+ *
+ * L'écran de jeu ne défile pas : ce qui tombe sous la barre d'accueil de
+ * l'iPhone y reste. Or c'est justement là que vivent « Lancer le dé » et le
+ * choix des chevaux.
+ */
+.lutom-marge-cotes {
+  padding-left: max(0.5rem, env(safe-area-inset-left));
+  padding-right: max(0.5rem, env(safe-area-inset-right));
+}
+
+@media (min-width: 640px) {
+  .lutom-marge-cotes {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+}
+
+.lutom-marge-haute {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+.lutom-marge-basse {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/**
+ * Le corps de la table : trois bandes, ou deux colonnes.
+ *
+ * Le plateau est un carré qu'on ne peut ni couper ni replier : c'est lui qui
+ * commande, et tout le reste se range autour. En portrait, les joueurs sont
+ * au-dessus et l'action en dessous — le pouce trouve le dé sans traverser
+ * l'écran. En **paysage écrasé** (un téléphone couché, 390 px de haut), la même
+ * pile réduisait le plateau à cent pixels de côté : les chevaux devenaient des
+ * grains de poussière pendant que huit cents pixels de largeur ne servaient à
+ * rien. On bascule donc en deux colonnes, le plateau à gauche sur toute la
+ * hauteur, les joueurs et l'action à droite.
+ *
+ * Le seuil porte sur la hauteur et pas seulement sur l'orientation : une
+ * tablette couchée a huit cents pixels de haut et n'a besoin de rien.
+ */
+.lutom-corps {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'sieges'
+    'plateau'
+    'actions';
+}
+
+.lutom-sieges {
+  grid-area: sieges;
+}
+
+.lutom-plateau {
+  grid-area: plateau;
+}
+
+.lutom-actions {
+  grid-area: actions;
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .lutom-corps {
+    column-gap: 0.75rem;
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 21rem);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      'plateau sieges'
+      'plateau actions';
+  }
+
+  .lutom-actions {
+    align-self: center;
+  }
 }
 
 /* Chiffres tabulaires : un décompte ne doit jamais décaler ce qui l'entoure. */
@@ -205,9 +310,13 @@ body {
     filter 120ms ease;
 }
 
-.brass:hover:not(:disabled) {
-  filter: brightness(1.06);
-  transform: translateY(-1px);
+/* Le survol n'existe pas au doigt : un bouton resté « soulevé » après le tap
+   laisse croire qu'il est encore armé. On le réserve à la souris. */
+@media (hover: hover) and (pointer: fine) {
+  .brass:hover:not(:disabled) {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+  }
 }
 
 .brass:active:not(:disabled) {
@@ -252,6 +361,14 @@ body {
   color: var(--brass-lit);
   text-shadow: 0 1px 0 rgb(10 5 2 / 0.6), 0 0 14px rgb(240 196 99 / 0.45);
   transform: translateY(-1px);
+}
+
+/* Le nom est un lien, pas un objet à survoler : au doigt, il doit se voir
+   allumé dès le départ, sinon rien ne dit qu'on peut le toucher. */
+@media (hover: none) {
+  .signature__name {
+    color: var(--brass-lit);
+  }
 }
 
 .sr-only {
