@@ -223,6 +223,37 @@ body {
   box-shadow: 0 2px 0 rgb(0 0 0 / 0.35);
 }
 
+/**
+ * La signature de l'auteur : du laiton gravé dans le noyer.
+ *
+ * Sur cette table, tout objet est éclairé par une lampe unique posée devant, et
+ * réagit en se soulevant — le bouton principal le fait déjà. Le nom fait le même
+ * geste, à un cheveu près : il monte d'un pixel, le laiton s'allume et l'ombre
+ * portée se change en halo. C'est un objet, pas un mot souligné.
+ */
+.signature {
+  color: var(--ink-lo);
+}
+
+.signature__name {
+  display: inline-block;
+  font-weight: 700;
+  color: var(--brass);
+  text-decoration: none;
+  text-shadow: 0 1px 0 rgb(10 5 2 / 0.6);
+  transition:
+    color 180ms ease,
+    text-shadow 180ms ease,
+    transform 180ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.signature__name:hover,
+.signature__name:focus-visible {
+  color: var(--brass-lit);
+  text-shadow: 0 1px 0 rgb(10 5 2 / 0.6), 0 0 14px rgb(240 196 99 / 0.45);
+  transform: translateY(-1px);
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -339,6 +370,14 @@ textarea {
   .anim-breathe,
   .sheen::before {
     animation: none;
+  }
+
+  /* La signature garde sa lumière, elle perd son relief : la couleur seule dit
+     déjà qu'on la survole, et un pixel qui saute n'apporte rien à qui a demandé
+     du calme. */
+  .signature__name:hover,
+  .signature__name:focus-visible {
+    transform: none;
   }
 
   *,

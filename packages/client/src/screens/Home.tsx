@@ -13,6 +13,7 @@ import { DEFAULT_OPTIONS } from '@lutom/engine';
 
 import { CAMPS, SPRING } from '../anim/tokens.js';
 import { BackToHub } from '../components/BackToHub.js';
+import { Signature } from '../components/Signature.js';
 import { createTable, joinTable } from '../lib/actions.js';
 import { loadName } from '../lib/identity.js';
 
@@ -37,8 +38,10 @@ export function Home({ initialCode }: { initialCode: string }) {
     setBusy(false);
   };
 
+  // `content-center` : le panneau et la signature forment un seul bloc centré,
+  // sinon les deux rangées se partagent la hauteur et le nom part au sol.
   return (
-    <div className="wood relative grid min-h-full place-items-center overflow-hidden p-5">
+    <div className="wood relative grid min-h-full content-center justify-items-center gap-4 overflow-hidden p-5">
       <motion.main
         initial={{ y: 24, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
@@ -107,6 +110,8 @@ export function Home({ initialCode }: { initialCode: string }) {
           </button>
         </form>
       </motion.main>
+
+      <Signature className="relative z-10" />
     </div>
   );
 }
