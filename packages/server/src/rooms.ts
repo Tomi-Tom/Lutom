@@ -30,6 +30,27 @@ import {
 import type { JoinResult, PlayerInfo, RoomStatus, RoomView, SyncPayload } from '@lutom/engine';
 
 /**
+ * Une minuterie, quel que soit l'hôte.
+ *
+ * `NodeJS.Timeout` n'existe pas dans un Worker, où `setTimeout` rend un nombre.
+ * Ce serveur tourne désormais dans les deux : on déduit le type de l'hôte
+ * plutôt que d'en nommer un.
+ */
+type Timer = ReturnType<typeof setTimeout>;
+
+/**
+ * Détache une minuterie du processus, **si l'hôte sait le faire**.
+ *
+ * `.unref()` n'existe pas dans un Worker : l'appeler sans précaution y lève une
+ * exception au démarrage, et le Durable Object ne sert plus rien. Sous Node,
+ * l'appel garde sa raison d'être — sans lui, un serveur de développement refuse
+ * de s'arrêter au Ctrl-C.
+ */
+function unrefIfPossible(timer: Timer): void {
+  (timer as { unref?: () => void }).unref?.();
+}
+
+/**
  * Temps laissé au joueur pour chaque décision, dé et déplacement compris.
  *
  * Le compteur repart à chaque action plutôt qu'à chaque tour : lancer puis
@@ -104,7 +125,7 @@ interface ServerPlayer {
   socketId: string | null;
   isBot: boolean;
   standIn: boolean;
-  standInTimer: NodeJS.Timeout | null;
+  standInTimer: Timer | null;
 }
 
 interface Room {
@@ -114,9 +135,9 @@ interface Room {
   options: RoomOptions;
   players: ServerPlayer[];
   game: GameState | null;
-  turnTimer: NodeJS.Timeout | null;
+  turnTimer: Timer | null;
   turnDeadline: number | null;
-  botTimer: NodeJS.Timeout | null;
+  botTimer: Timer | null;
   /** Origine de la création, pour le bridage. */
   origin: string;
   emptySince: number | null;
@@ -125,6 +146,45 @@ interface Room {
 export interface Emitter {
   toSocket(socketId: string, payload: SyncPayload): void;
   notice(socketId: string, message: string, tone: 'info' | 'error'): void;
+}
+
+/**
+ * Une table telle qu'elle survit à un redémarrage : rien que des données.
+ *
+ * Ni socket, ni minuterie : les premiers meurent avec le processus, les
+ * secondes se réarment toutes seules au retour du premier joueur. Le jeton de
+ * chaque siège, lui, doit être conservé — c'est la seule chose qui permet à un
+ * joueur de retrouver sa place et sa couleur après coup.
+ */
+export interface PersistedRoom {
+  code: string;
+  hostId: string;
+  status: RoomStatus;
+  options: RoomOptions;
+  players: { id: string; token: string; name: string; seat: number; isBot: boolean }[];
+  game: GameState | null;
+  origin: string;
+}
+
+/**
+ * Où les tables survivent au processus qui les tient.
+ *
+ * Sans magasin, elles vivent dans une `Map` et disparaissent au moindre
+ * redéploiement : une partie à quatre en cours s'évapore, et les joueurs n'ont
+ * même pas de message pour l'expliquer. Le stockage d'un Durable Object répond
+ * exactement à ce besoin, sans service tiers.
+ *
+ * Les écritures ne rendent pas de promesse : le gestionnaire est synchrone de
+ * bout en bout, et le rendre asynchrone pour la persistance reviendrait à
+ * réécrire chaque règle de table. L'implémentation garde donc la main sur son
+ * propre ordonnancement — dans un Durable Object, monofilaire, rien ne s'y
+ * croise.
+ */
+export interface RoomStore {
+  /** Les tables retrouvées au démarrage. */
+  loadAll(): Promise<PersistedRoom[]>;
+  put(room: PersistedRoom): void;
+  drop(code: string): void;
 }
 
 /** Erreur métier : le serveur la renvoie telle quelle dans l'accusé. */
@@ -168,6 +228,32 @@ export function safeOptions(raw: unknown): RoomOptions {
   }
 }
 
+/**
+ * Ce qu'on écrit d'une table, et rien de plus.
+ *
+ * `standIn` n'en fait pas partie : c'est un état de session, reconstruit au
+ * chargement selon qui est là. La copie est explicite plutôt qu'un `...room`
+ * filtré : une minuterie ou une socket qui se glisserait dans le magasin y
+ * arriverait en `null` sans prévenir, et on ne le verrait qu'au retour.
+ */
+function snapshot(room: Room): PersistedRoom {
+  return {
+    code: room.code,
+    hostId: room.hostId,
+    status: room.status,
+    options: room.options,
+    players: room.players.map((player) => ({
+      id: player.id,
+      token: player.token,
+      name: player.name,
+      seat: player.seat,
+      isBot: player.isBot,
+    })),
+    game: room.game,
+    origin: room.origin,
+  };
+}
+
 export class RoomManager {
   private readonly rooms = new Map<string, Room>();
   /** socketId -> table et joueur, pour retrouver le contexte sans le client. */
@@ -177,16 +263,69 @@ export class RoomManager {
   /** origine -> horodatages des tentatives d'entrée. */
   private readonly joins = new Map<string, number[]>();
   private readonly config: RoomManagerConfig;
+  private readonly sweeper: Timer;
 
   constructor(
     private readonly emitter: Emitter,
     config: Partial<RoomManagerConfig> = {},
+    /** Absent, les tables ne vivent qu'en mémoire. */
+    private readonly store?: RoomStore,
   ) {
     this.config = { ...DEFAULT_ROOM_CONFIG, ...config };
     if (this.config.minPlayers < 2 || this.config.maxPlayers > 4) {
       throw new RangeError('Lutom se joue de 2 à 4 joueurs');
     }
-    setInterval(() => this.sweep(), RATE_WINDOW_MS).unref();
+    this.sweeper = setInterval(() => this.sweep(), RATE_WINDOW_MS);
+    unrefIfPossible(this.sweeper);
+  }
+
+  /** Nombre de tables ouvertes, pour les sondes de diagnostic. */
+  size(): number {
+    return this.rooms.size;
+  }
+
+  /** Arrête le ménage. Utile aux tests et à un hôte qui referme proprement. */
+  stop(): void {
+    clearInterval(this.sweeper);
+  }
+
+  /**
+   * Reprend les tables laissées par le processus précédent.
+   *
+   * Aucune socket ne survit à un redéploiement : tout le monde revient par
+   * `room:join` avec son jeton, chemin déjà éprouvé par les reconnexions
+   * ordinaires. En attendant, les sièges humains d'une partie en cours passent
+   * en remplacement — c'est exactement l'état où les laisse une déconnexion, et
+   * la table peut donc continuer dès qu'un seul joueur revient (R72).
+   */
+  async restore(): Promise<number> {
+    if (!this.store) return 0;
+    const saved = await this.store.loadAll();
+    const now = Date.now();
+    for (const entry of saved) {
+      if (this.rooms.has(entry.code)) continue;
+      this.rooms.set(entry.code, {
+        code: entry.code,
+        hostId: entry.hostId,
+        status: entry.status,
+        options: entry.options,
+        players: entry.players.map((player) => ({
+          ...player,
+          socketId: null,
+          standIn: entry.status === 'playing' && !player.isBot,
+          standInTimer: null,
+        })),
+        game: entry.game,
+        turnTimer: null,
+        turnDeadline: null,
+        botTimer: null,
+        origin: entry.origin,
+        // Personne ne regarde encore : le recyclage des tables abandonnées
+        // court à partir de maintenant, pas à partir d'un temps disparu.
+        emptySince: now,
+      });
+    }
+    return saved.length;
   }
 
   // ── salon ──────────────────────────────────────────────────────────────
@@ -724,6 +863,10 @@ export class RoomManager {
   }
 
   private broadcast(room: Room, events: GameEvent[]): void {
+    // Point de passage unique de toute mutation : y accrocher l'écriture évite
+    // d'avoir à se souvenir de persister dans chacune des onze actions.
+    this.store?.put(snapshot(room));
+
     const view = this.roomView(room);
     // Un seul horodatage pour tout le lot : les clients partagent la même
     // référence de temps, et donc le même compte à rebours.
@@ -809,6 +952,7 @@ export class RoomManager {
     this.clearTimers(room);
     for (const player of room.players) this.endStandIn(player);
     this.rooms.delete(room.code);
+    this.store?.drop(room.code);
   }
 
   private sweep(): void {

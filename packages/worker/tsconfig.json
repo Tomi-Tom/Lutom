@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    // Les types du Worker et ceux de Node : le serveur importé lit
+    // `process.env` et `node:crypto`, que `nodejs_compat` fournit à l'exécution.
+    "types": ["@cloudflare/workers-types", "node"],
+    "lib": ["ES2022"]
+  },
+  "include": ["src"]
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lutom-salon",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  // `node:crypto` est utilisé par la façade et par le gestionnaire de tables
+  // (identifiants de connexion, jetons de siège) : sans ce drapeau, l'import
+  // échoue au démarrage.
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": {
+    "bindings": [{ "name": "SALON", "class_name": "Salon" }]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      // `new_sqlite_classes` et non `new_classes` : le palier gratuit ne donne
+      // accès qu'aux objets adossés à SQLite — et c'est ce stockage qui fait
+      // survivre les tables au redéploiement.
+      "new_sqlite_classes": ["Salon"]
+    }
+  ],
+  "observability": { "enabled": true }
+}

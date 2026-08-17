@@ -1,6 +1,9 @@
 node_modules
 dist
 .vercel
+# État local de `wrangler dev` : le stockage du Durable Object de la machine,
+# propre à chaque poste et sans intérêt pour le dépôt.
+.wrangler
 .DS_Store
 *.local
 .env.local

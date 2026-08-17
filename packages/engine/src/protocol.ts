@@ -34,6 +34,18 @@ export const SOCKET_PATH_STANDALONE = '/socket.io';
 export const SOCKET_PATH_FUNCTIONS = '/api/socket';
 
 /**
+ * Chemin du canal WebSocket natif.
+ *
+ * Distinct de celui de Socket.IO pour que les deux transports cohabitent le
+ * temps de la bascule. **Ce chemin est celui du canal et rien ne peut
+ * l'écraser** : `VITE_SOCKET_PATH` décrit où vit Socket.IO sur la même origine
+ * — c'est le `buildCommand` de `vercel.json` qui le pose — et n'a donc rien à
+ * dire sur un hôte séparé. Un jeu voisin a payé cette confusion en production,
+ * sous la forme d'un client qui frappait une porte que le Worker ne sert pas.
+ */
+export const CHANNEL_PATH = '/ws';
+
+/**
  * Chemin effectif du canal, déduit de l'environnement.
  *
  * On passe l'environnement en argument plutôt que de lire `process.env` : la
