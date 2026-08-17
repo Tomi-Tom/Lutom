@@ -84,8 +84,15 @@ export const STEP_MS = 115;
  * cesse de compiler tant qu'on ne lui a pas donné son temps de pose.
  */
 export const HOLD: Record<GameEvent['type'], number> = {
-  /** Le dé doit rouler et s'immobiliser avant qu'on lise sa face. */
-  'dice-rolled': 760,
+  /**
+   * Le dé doit rouler, s'immobiliser, **puis se laisser lire**.
+   *
+   * 760 ms paraissaient suffisants tant qu'on comptait la pose entière ; mais le
+   * roulement en consomme la moitié, et il ne restait qu'un tiers de seconde
+   * avec la face visible — le temps de comprendre que le dé s'est arrêté, il
+   * avait disparu. Le joueur ne relit pas un dé : il le voit ou il l'a raté.
+   */
+  'dice-rolled': 1500,
   /** Un cheval qui sort jaillit de l'écurie : bref, mais visible. */
   'pawn-out': 380,
   /** Pause d'arrivée, une fois le dernier pas du trajet joué. */
