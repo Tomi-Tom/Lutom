@@ -345,6 +345,7 @@ svg [role='button'] {
 }
 
 .signature__name {
+  position: relative;
   display: inline-block;
   font-weight: 700;
   color: var(--brass);
@@ -354,6 +355,20 @@ svg [role='button'] {
     color 180ms ease,
     text-shadow 180ms ease,
     transform 180ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/*
+ * La zone du doigt, étendue sans que le mot grossisse.
+ *
+ * Le nom mesure 55 × 16 : à la souris c'est une cible confortable, au pouce on
+ * le rate une fois sur deux. On l'entoure de quatorze pixels en haut et en bas
+ * — le carré de 44 px de la règle — et le crédit garde son échelle, qui est
+ * exactement ce qu'on lui demande : se voir sans rien disputer au plateau.
+ */
+.signature__name::after {
+  content: '';
+  position: absolute;
+  inset: -0.9rem -0.6rem;
 }
 
 .signature__name:hover,

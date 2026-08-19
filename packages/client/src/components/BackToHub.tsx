@@ -12,7 +12,11 @@ export function BackToHub({ className = '' }: { className?: string }) {
   return (
     <a
       href={HUB_URL}
-      className={`group inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold tracking-wide transition hover:brightness-125 ${className}`}
+      /* `min-h-[44px]` : la sortie du jeu est une commande comme une autre, et
+         c'est justement parce qu'elle paraît mineure qu'elle échappait à la
+         règle du pouce — elle mesurait 30 px de haut. Discret ne veut pas dire
+         petit : la retenue est dans la couleur, pas dans la cible. */
+      className={`group inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold tracking-wide transition hover:brightness-125 ${className}`}
       style={{
         background: 'rgb(10 5 2 / 0.35)',
         color: 'var(--ink-mid)',
