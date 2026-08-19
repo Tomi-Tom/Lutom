@@ -60,10 +60,24 @@ export function socketTarget(env: {
  * devient `ws`. Le chemin est **écrasé** par celui du canal plutôt qu'ajouté :
  * une adresse configurée avec un chemin parasite ne doit pas survivre jusqu'au
  * WebSocket, c'est exactement la même trahison par une autre porte.
+ *
+ * `pageSecurisee` n'est pas une précaution de plus, c'est **la** règle qui
+ * décide. Une page servie en `https` ne peut pas ouvrir un canal en clair : le
+ * navigateur refuse la construction du `WebSocket`, l'exception remonte au
+ * montage, et l'application ne s'affiche pas du tout — écran noir, aucun
+ * message. C'est ce qui s'est produit en production, parce que
+ * `VITE_CHANNEL_URL` avait été posée en `http://` sur un hôte qui sert
+ * pourtant en `https`. Une variable d'environnement mal écrite ne doit pas
+ * pouvoir éteindre le jeu : quand la page est sûre, le canal l'est aussi, et
+ * l'adresse configurée n'a pas voix au chapitre.
  */
-export function channelUrl(base: string, path: string = CHANNEL_PATH): string {
+export function channelUrl(
+  base: string,
+  path: string = CHANNEL_PATH,
+  pageSecurisee = false,
+): string {
   const url = new URL(base);
-  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  url.protocol = pageSecurisee || url.protocol === 'https:' ? 'wss:' : 'ws:';
   url.pathname = path;
   url.search = '';
   url.hash = '';

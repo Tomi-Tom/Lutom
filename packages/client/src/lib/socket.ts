@@ -83,7 +83,17 @@ function adapt(url: string): SocketLike {
 const native =
   target.url === undefined
     ? null
-    : new Channel(() => adapt(channelUrl(target.url as string, target.path)));
+    : new Channel(() =>
+        adapt(
+          channelUrl(
+            target.url as string,
+            target.path,
+            // Lu à chaque ouverture, et non figé au chargement : c'est la seule
+            // chose de cette adresse qui dépende d'où la page est servie.
+            globalThis.location?.protocol === 'https:',
+          ),
+        ),
+      );
 
 /**
  * Socket.IO, tant qu'il sert. Muet dès que le canal natif prend la main.

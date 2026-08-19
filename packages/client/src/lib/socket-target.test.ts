@@ -87,4 +87,22 @@ describe('adresse absolue du canal', () => {
       `wss://lutom.example.workers.dev${CHANNEL_PATH}`,
     );
   });
+
+  it('force `wss` quand la page est servie en https, même si l’adresse dit http', async () => {
+    const { channelUrl } = await import('./socket-target.js');
+    // Le cas qui a éteint la production : la variable de déploiement était en
+    // `http://`, le navigateur a refusé d'ouvrir un canal en clair depuis une
+    // page sûre, et l'exception a empêché l'application de monter. Une valeur
+    // fausse dans l'environnement ne doit pas pouvoir faire ça.
+    expect(channelUrl('http://lutom.example.workers.dev', CHANNEL_PATH, true)).toBe(
+      `wss://lutom.example.workers.dev${CHANNEL_PATH}`,
+    );
+  });
+
+  it('laisse `ws` au développement local, où la page n’est pas sûre', async () => {
+    const { channelUrl } = await import('./socket-target.js');
+    expect(channelUrl('http://127.0.0.1:8787', CHANNEL_PATH, false)).toBe(
+      `ws://127.0.0.1:8787${CHANNEL_PATH}`,
+    );
+  });
 });
