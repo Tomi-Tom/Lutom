@@ -167,6 +167,10 @@ export function wireGame(io: MinimalIO, options: WireOptions = {}): Wired {
       });
     });
 
+    socket.on('ping', (_payload, ack) => {
+      handle(ack, () => null);
+    });
+
     socket.on('disconnect', () => {
       manager.disconnect(socket.id);
     });

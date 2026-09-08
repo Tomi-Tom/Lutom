@@ -16,7 +16,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { Channel, type SocketLike } from './channel.js';
+import { ACK_TIMEOUT_MS, Channel, HEARTBEAT_MS, type SocketLike } from './channel.js';
 import { decodeClientFrame, encodeFrame } from './transport.js';
 
 /** Un WebSocket de laboratoire, piloté à la main. */
@@ -280,5 +280,46 @@ describe('la coupure demandée', () => {
     FakeSocket.last?.drop();
     vi.advanceTimersByTime(10_000);
     expect(FakeSocket.opened).toBeGreaterThan(2);
+  });
+});
+
+describe('battement de connexion', () => {
+  // `advanceTimersByTimeAsync` (et non la variante synchrone) : le rejet de
+  // `request()` au bout d'`ACK_TIMEOUT_MS` retombe sur `handleClose()` via un
+  // `.then()`, donc en microtâche — la variante synchrone du plan n'observait
+  // jamais ce microtâche et laissait le test échouer par excès de vitesse,
+  // pas par défaut du code.
+  it('referme le canal si aucun battement ne répond, sans attendre la coupure système', async () => {
+    connect();
+    const socket = FakeSocket.last!;
+    expect(channel.connected).toBe(true);
+
+    // Le battement part, mais la socket ne répond jamais (silence total,
+    // comme une coupure Wi-Fi qui n'envoie aucune trame de fermeture).
+    await vi.advanceTimersByTimeAsync(HEARTBEAT_MS);
+    const heartbeat = socket.lastRequest();
+    expect(heartbeat.e).toBe('ping');
+
+    // Le rapport a mesuré 25,7 s avant que `onclose` ne se déclenche tout
+    // seul : le battement doit trancher bien avant.
+    await vi.advanceTimersByTimeAsync(HEARTBEAT_MS + ACK_TIMEOUT_MS);
+    expect(channel.connected).toBe(false);
+  });
+
+  it('un battement qui répond garde la connexion vivante', async () => {
+    connect();
+    const socket = FakeSocket.last!;
+
+    // Un battement en répète un autre toutes les `HEARTBEAT_MS` : répondre
+    // une seule fois ne suffit pas à couvrir la fenêtre de vérification, il
+    // faut répondre à chaque battement qui se présente (trois cycles ici,
+    // largement de quoi dépasser `HEARTBEAT_MS + ACK_TIMEOUT_MS`).
+    for (let cycle = 0; cycle < 3; cycle += 1) {
+      await vi.advanceTimersByTimeAsync(HEARTBEAT_MS);
+      const { id } = socket.lastRequest();
+      socket.receive({ t: 'ack', id, r: { ok: true, data: null } });
+    }
+
+    expect(channel.connected).toBe(true);
   });
 });

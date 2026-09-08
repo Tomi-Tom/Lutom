@@ -56,6 +56,18 @@ export interface SocketLike {
 export const ACK_TIMEOUT_MS = 8_000;
 
 /**
+ * Intervalle entre deux battements applicatifs.
+ *
+ * Le `WebSocket` du navigateur peut mettre plusieurs dizaines de secondes
+ * à remarquer seul une coupure silencieuse (mesuré : 25,7 s, alors qu'un
+ * robot remplace le joueur à 15 s côté serveur — `STAND_IN_DELAY_MS` dans
+ * `server/src/rooms.ts`). Le pire cas de ce battement est `HEARTBEAT_MS +
+ * ACK_TIMEOUT_MS` ≈ 11 s : moins que 15 s, et très en dessous des 25,7 s
+ * mesurés.
+ */
+export const HEARTBEAT_MS = 3_000;
+
+/**
  * Attente entre deux tentatives de reconnexion.
  *
  * On double à chaque échec, jusqu'à un plafond : une coupure d'une heure ne
@@ -82,6 +94,7 @@ export class Channel {
   private retryMs = RETRY_MIN_MS;
   private retryTimer: TimerHandle | null = null;
   private stopped = false;
+  private heartbeatTimer: TimerHandle | null = null;
 
   /** Vrai entre l'ouverture effective et la coupure. */
   connected = false;
@@ -151,6 +164,7 @@ export class Channel {
     this.stopped = true;
     if (this.retryTimer !== null) this.timers.clear(this.retryTimer);
     this.retryTimer = null;
+    this.stopHeartbeat();
     this.socket?.close();
     this.socket = null;
     this.abortPending('Connexion fermée');
@@ -179,30 +193,70 @@ export class Channel {
     if (this.stopped) return;
     const socket = this.open();
     this.socket = socket;
+    // Une fermeture tardive de CETTE socket (par ex. après que le battement
+    // l'a déjà jugée morte et qu'une nouvelle a pris sa place) ne doit pas
+    // rejouer la fermeture sur la connexion courante.
+    const isCurrent = (): boolean => this.socket === socket;
 
     socket.onopen = () => {
+      if (!isCurrent()) return;
       this.connected = true;
       this.retryMs = RETRY_MIN_MS;
       this.emit('connect');
+      this.startHeartbeat();
     };
 
     socket.onmessage = (event) => {
+      if (!isCurrent()) return;
       this.receive(event.data);
     };
 
     socket.onclose = () => {
-      const wasConnected = this.connected;
-      this.connected = false;
-      this.socket = null;
-      // Ce qui était en vol décrit une réponse qui n'arrivera jamais.
-      this.abortPending('Connexion perdue');
-      if (wasConnected) this.emit('disconnect');
-      this.scheduleRetry();
+      if (!isCurrent()) return;
+      this.handleClose();
     };
 
     socket.onerror = () => {
       // Rien à faire : la fermeture suit, et c'est elle qui décide.
     };
+  }
+
+  /** Bascule en coupé, qu'elle vienne du navigateur ou d'un battement resté sans réponse. */
+  private handleClose(): void {
+    const wasConnected = this.connected;
+    this.connected = false;
+    this.socket = null;
+    this.stopHeartbeat();
+    // Ce qui était en vol décrit une réponse qui n'arrivera jamais.
+    this.abortPending('Connexion perdue');
+    if (wasConnected) this.emit('disconnect');
+    this.scheduleRetry();
+  }
+
+  /**
+   * Battement applicatif : tant que la connexion tient, on demande un
+   * accusé toutes les `HEARTBEAT_MS`. Un silence de `ACK_TIMEOUT_MS` (le
+   * délai déjà tenu par `request`) vaut coupure — on ne laisse pas le
+   * système en décider tout seul, quand il met 25 s à s'en apercevoir.
+   */
+  private startHeartbeat(): void {
+    this.heartbeatTimer = this.timers.set(() => this.beat(), HEARTBEAT_MS);
+  }
+
+  private stopHeartbeat(): void {
+    if (this.heartbeatTimer !== null) this.timers.clear(this.heartbeatTimer);
+    this.heartbeatTimer = null;
+  }
+
+  private beat(): void {
+    if (!this.connected) return;
+    this.request<null>('ping', {}).then(
+      () => this.startHeartbeat(),
+      () => {
+        this.socket?.close();
+        this.handleClose();
+      },
+    );
   }
 
   private scheduleRetry(): void {

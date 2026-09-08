@@ -141,6 +141,8 @@ export interface ClientToServerEvents {
   'game:roll': (payload: Record<string, never>, ack: (result: Ack<null>) => void) => void;
   /** Déplacer un cheval du nombre exact du dé déjà lancé. */
   'game:move': (payload: { pawn: number }, ack: (result: Ack<null>) => void) => void;
+  /** Battement d'application : aucun effet, sert seulement à borner la détection de coupure. */
+  'ping': (payload: Record<string, never>, ack: (result: Ack<null>) => void) => void;
 }
 
 export interface ServerToClientEvents {
