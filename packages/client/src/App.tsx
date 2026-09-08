@@ -106,7 +106,14 @@ export function App() {
   return (
     <div className="relative h-full">
       {screen}
-      <DiceStage />
+      {/* Le moteur 3D pèse 540 Kio : il ne doit pas se construire tant
+          qu'aucune table n'est rejointe, sinon un joueur qui tape son pseudo
+          l'a déjà téléchargé et a déjà ouvert un contexte WebGL
+          (docs/refonte/audits/lutom.md, P1, axe A). Monter dès `room !==
+          null` — salon compris — donne au moteur toute la durée du salon pour
+          se construire avant le premier jet, ce que le commentaire de
+          `DiceStage` visait déjà, juste au mauvais endroit. */}
+      {room !== null && <DiceStage />}
 
       {/*
         Annonces et avis tombent du haut, ensemble.
