@@ -11,7 +11,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 
-import type { NoticePayload, SyncPayload } from '@lutom/engine';
+import { dedupeEquivalentMoves, type NoticePayload, type SyncPayload } from '@lutom/engine';
 
 import {
   ANNOUNCEMENT_MS,
@@ -171,7 +171,7 @@ function useAutoPace(): void {
     me !== undefined &&
     !me.standIn;
   const phase = game?.phase ?? null;
-  const moves = game?.legalMoves ?? [];
+  const moves = dedupeEquivalentMoves(game?.legalMoves ?? []);
   const onlyMove = moves.length === 1 ? moves[0] : undefined;
   // Signature des coups offerts : elle change à chaque nouveau dé, ce qui
   // réarme les minuteries sans les réarmer à chaque rendu.

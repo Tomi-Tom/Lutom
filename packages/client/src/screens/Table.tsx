@@ -14,7 +14,15 @@
 import { AnimatePresence } from 'motion/react';
 import type { ReactNode } from 'react';
 
-import { HOME, isOnLadder, STABLE, TRACK, type LegalMove, type RoomView } from '@lutom/engine';
+import {
+  dedupeEquivalentMoves,
+  HOME,
+  isOnLadder,
+  STABLE,
+  TRACK,
+  type LegalMove,
+  type RoomView,
+} from '@lutom/engine';
 
 import { OPTION_COPY, type Camp } from '../anim/tokens.js';
 import { Board } from '../components/Board.js';
@@ -61,7 +69,7 @@ export function Table({ room }: { room: RoomView }) {
   const standIn = me?.standIn ?? false;
   const mine = playing && game.current === mySeat && !standIn;
   const ready = mine && !syncing;
-  const moves = ready && game.phase === 'await-move' ? game.legalMoves : [];
+  const moves = ready && game.phase === 'await-move' ? dedupeEquivalentMoves(game.legalMoves) : [];
 
   const seats = Array.from({ length: game.playerCount }, (_, seat) => seat);
   const sideOf = (seat: number): Side => seatSide(game.quadrants[seat] ?? seat, myQuadrant);

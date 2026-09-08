@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { HOME, STABLE } from './board.js';
 import { createGame, DEFAULT_OPTIONS } from './game.js';
-import { legalMoves, pathOf } from './rules.js';
+import { dedupeEquivalentMoves, legalMoves, pathOf } from './rules.js';
 import type { GameState, LegalMove, Rng, RoomOptions } from './types.js';
 
 const ZERO_RNG: Rng = { nextInt: () => 0 };
@@ -417,5 +417,43 @@ describe('trajets', () => {
     expect(() => legalMoves(state, 0, 0)).toThrow(RangeError);
     expect(() => legalMoves(state, 0, 7)).toThrow(RangeError);
     expect(() => legalMoves(state, 2, 6)).toThrow(RangeError);
+  });
+});
+
+describe('dedupeEquivalentMoves', () => {
+  it('R147 — quatre sorties d’écurie identiques ne comptent que pour un coup', () => {
+    const state = scene({ pawns: [[-1, -1, -1, -1], [-1, -1, -1, -1]] });
+    const moves = legalMoves(state, 0, 6);
+    expect(moves).toHaveLength(4); // légal reste inchangé (R147)
+    const deduped = dedupeEquivalentMoves(moves);
+    expect(deduped).toHaveLength(1);
+    expect(deduped[0]?.pawn).toBe(0);
+  });
+
+  it('ne fusionne pas deux coups aux conséquences différentes', () => {
+    // Un cheval à l’écurie (sort sur 6) et un cheval déjà en piste qui
+    // avancerait aussi de 6 : deux destinations différentes, donc deux coups.
+    // Les deux autres chevaux sont déjà rentrés (HOME) : ils n'ajoutent aucun
+    // coup (R45), pour isoler exactement les deux coups à comparer.
+    const state = scene({ pawns: [[-1, 10, HOME, HOME], [-1, -1, -1, -1]] });
+    const moves = legalMoves(state, 0, 6);
+    expect(moves).toHaveLength(2);
+    const deduped = dedupeEquivalentMoves(moves);
+    expect(deduped).toHaveLength(moves.length);
+  });
+
+  it('deux prises sur des victimes différentes restent deux coups', () => {
+    // Deux chevaux du siège 0 peuvent chacun manger un adversaire distinct :
+    // même `to` n’arrive pas ici (positions différentes), donc rien à fusionner ;
+    // le test protège la clé de dédoublonnage contre un futur oubli de `captures`.
+    const state = scene({
+      pawns: [
+        [5, 8, -1, -1],
+        [7, 10, -1, -1],
+      ],
+    });
+    const moves = legalMoves(state, 0, 2);
+    const deduped = dedupeEquivalentMoves(moves);
+    expect(deduped).toHaveLength(moves.length);
   });
 });

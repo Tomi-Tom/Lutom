@@ -252,3 +252,30 @@ export function legalMoves(state: GameState, seat: number, die: number): LegalMo
   }
   return applyBarrageDuty(state, seat, die, moves);
 }
+
+/**
+ * Regroupe les coups légaux dont l'issue est rigoureusement identique.
+ *
+ * Quand tous les chevaux d'un siège sont à l'écurie, un 6 ouvre un coup par
+ * cheval (R147) : quatre boutons, une seule vraie décision, puisque rien ne
+ * distingue les chevaux tant qu'ils n'ont pas quitté l'écurie. Cette fonction
+ * ne change pas `legalMoves` — elle aplatit, pour l'affichage et l'autoplay,
+ * les coups qui partagent `kind`, `from`, `to`, `bounced` et la victime
+ * éventuelle. Un dédoublonnage manqué n'est pas un bug (au pire, un choix qui
+ * ne change rien) ; un dédoublonnage en trop en serait un — d'où `captures`
+ * dans la clé, qui distingue deux chevaux qui, eux, ne mangent pas la même
+ * victime.
+ */
+export function dedupeEquivalentMoves(moves: readonly LegalMove[]): LegalMove[] {
+  const seen = new Set<string>();
+  const result: LegalMove[] = [];
+  for (const move of moves) {
+    const captureKey =
+      move.captures === null ? 'none' : `${String(move.captures.seat)}:${String(move.captures.pawn)}`;
+    const key = [move.kind, move.from, move.to, move.bounced, captureKey].join('|');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(move);
+  }
+  return result;
+}
