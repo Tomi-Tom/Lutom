@@ -14,20 +14,13 @@
 import { AnimatePresence } from 'motion/react';
 import type { ReactNode } from 'react';
 
-import {
-  dedupeEquivalentMoves,
-  HOME,
-  isOnLadder,
-  STABLE,
-  TRACK,
-  type LegalMove,
-  type RoomView,
-} from '@lutom/engine';
+import { dedupeEquivalentMoves, type LegalMove, type RoomView } from '@lutom/engine';
 
 import { OPTION_COPY, type Camp } from '../anim/tokens.js';
 import { Board } from '../components/Board.js';
 import { GameOver, NotSeated, TablePaused } from '../components/Overlays.js';
 import { SeatPanel } from '../components/SeatPanel.js';
+import { describeTarget } from './moveLabels.js';
 import { TurnBanner } from '../components/TurnBanner.js';
 import { move as playPawn, leaveTable, roll as rollDice } from '../lib/actions.js';
 import { seatSide, useSquareArea, useViewport, type Side } from '../lib/layout.js';
@@ -378,14 +371,6 @@ function MoveChoice({
       })}
     </div>
   );
-}
-
-/** Où le coup emmène, dit en trois mots — le plateau montre le reste. */
-function describeTarget(position: number): string {
-  if (position === STABLE) return 'à l’écurie';
-  if (position === HOME) return 'rentre au centre';
-  if (isOnLadder(position)) return `échelle, marche ${String(position - TRACK + 1)}`;
-  return `case ${String(position + 1)}`;
 }
 
 /** Les variantes réellement actives, en clair, sans avoir à retourner au salon. */
