@@ -31,7 +31,11 @@ export const DEFAULT_OPTIONS: RoomOptions = {
   aucunSaut: false,
   sortieProtegee: false,
   deuxChevaux: false,
-  victoireUnCheval: false,
+  // Rentrer les quatre chevaux avant l'adversaire, à quatre joueurs, prend
+  // une médiane de 497 jets (~50 min) : le pire des huit réglages possibles
+  // (docs/refonte/audits/lutom.md, P0). Le premier cheval rentré suffit à
+  // gagner ramène la partie à ~10 min, la cible de la maison.
+  victoireUnCheval: true,
 };
 
 /** Identifiants des variantes, dans l'ordre d'affichage de l'interface. */

@@ -365,7 +365,10 @@ describe('ordre des événements', () => {
   });
 
   it('R68, R141 — pawn-moved puis pawn-home', () => {
-    const state = scene({ pawns: [[60, 10, -1, -1], [-1, -1, -1, -1]] });
+    // victoireUnCheval: false explicite — ce test vérifie l'évènement d'un
+    // cheval qui rentre seul, pas la fin de partie (tâche 4.1 : le premier
+    // cheval rentré gagne par défaut depuis DEFAULT_OPTIONS).
+    const state = scene({ pawns: [[60, 10, -1, -1], [-1, -1, -1, -1]], options: { victoireUnCheval: false } });
     const rolled = applyAction(state, { type: 'roll' }, scriptedRng([2])).state;
     const step = applyAction(rolled, { type: 'move', pawn: 0 }, ZERO_RNG);
     expect(kinds(step.events)).toEqual(['pawn-moved', 'pawn-home']);
