@@ -64,6 +64,16 @@ describe('La fin de partie, dans le cadre commun', () => {
     }
   });
 
+  it('propose une revanche courte en plus de la revanche', () => {
+    render(<GameOver game={fixtureFinie(2)} room={fixtureRoom(2)} isHost />);
+    expect(screen.getByRole('button', { name: /revanche courte/i })).toBeInTheDocument();
+  });
+
+  it('ne propose la revanche courte qu’à l’hôte, seul à pouvoir relancer', () => {
+    render(<GameOver game={fixtureFinie(2)} room={fixtureRoom(2)} isHost={false} />);
+    expect(screen.queryByRole('button', { name: /revanche courte/i })).toBeNull();
+  });
+
   it('retire le bouton REJOUER à qui n’est pas l’hôte', () => {
     render(<GameOver game={fixtureFinie(2)} room={fixtureRoom(2)} isHost={false} />);
     expect(screen.queryByRole('button', { name: 'REJOUER' })).toBeNull();
