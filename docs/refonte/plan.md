@@ -1581,16 +1581,16 @@ casaques de jockey, cloche de laiton, ardoise de cotes à la craie.
   repasse par Google Fonts pour la cohérence de méthode — seul le code de
   table le porte désormais, voir tâche 5.4)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   Pas de test unitaire pertinent pour un chargement de police ; la preuve est
   le poids transféré (étape 4).
 
-- [ ] **Étape 2 : vérifier l'échec**
+- [x] **Étape 2 : vérifier l'échec**
   Commande : `npm run build -w @lutom/client && du -sh packages/client/dist`
   Noter le poids actuel de `index.css` (52 Kio selon le rapport) — sert de
   point de comparaison, sans être un échec en soi.
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   Dans `packages/client/index.html`, dans `<head>`, ajouter avant `<title>` :
 
@@ -1617,7 +1617,7 @@ casaques de jockey, cloche de laiton, ardoise de cotes à la craie.
   Dans `packages/client/package.json`, retirer `@fontsource-variable/outfit`
   et `@fontsource/jetbrains-mono` des `dependencies`.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm install && npm run build -w @lutom/client && du -sh packages/client/dist`
   Attendu : `index.js` et `index.css` plus légers (les polices ne sont plus
   bundlées — elles chargent depuis `fonts.gstatic.com`, en parallèle du
@@ -1625,7 +1625,7 @@ casaques de jockey, cloche de laiton, ardoise de cotes à la craie.
   Vérification visuelle : les titres passent en Archivo Black, le corps en
   Archivo, à 12 px comme à 120 px (valeur du dé).
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Passe la typographie sur Google Fonts, Archivo et Archivo Black"`
 
 ### Tâche 5.3 : restructuration de l'accueil

@@ -1,9 +1,5 @@
 @import 'tailwindcss';
 
-@import '@fontsource-variable/outfit';
-@import '@fontsource/jetbrains-mono/400.css';
-@import '@fontsource/jetbrains-mono/700.css';
-
 /**
  * Lutom, direction artistique : **l'hippodrome de poche, dimanche quinze heures**.
  *
@@ -217,6 +213,20 @@ svg [role='button'] {
   .lutom-actions {
     align-self: center;
   }
+}
+
+/**
+ * L'affiche d'hippodrome.
+ *
+ * Archivo Black n'a qu'une graisse et pas d'italique : c'est une famille à
+ * part, pas un `font-weight: 900` sur la famille de texte. Elle est réservée
+ * aux titres — le nom du jeu, le code de la table, le verdict — et n'apparaît
+ * jamais dans une phrase.
+ */
+.affiche {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 
 /* Chiffres tabulaires : un décompte ne doit jamais décaler ce qui l'entoure. */

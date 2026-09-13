@@ -55,7 +55,7 @@ export function Home({ initialCode }: { initialCode: string }) {
 
         <Herd />
 
-        <h1 className="mt-5 text-[2.75rem] leading-none font-bold tracking-tight">
+        <h1 className="affiche mt-5 text-[2.75rem] leading-none tracking-tight">
           Lu<span style={{ color: 'var(--laiton)' }}>tom</span>
         </h1>
         <p className="mt-2 text-sm" style={{ color: 'var(--ink-mid)' }}>

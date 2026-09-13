@@ -9,9 +9,21 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
-    <!-- La barre du navigateur prolonge le bois de la table, pas une autre couleur. -->
-    <meta name="theme-color" content="#1c1009" />
+    <!-- La barre du navigateur prolonge la pelouse, pas une autre couleur. -->
+    <meta name="theme-color" content="#0a2a20" />
     <meta name="color-scheme" content="dark" />
+    <!-- Les polices arrivent d'ici plutôt que du paquet JS : elles chargent en
+         parallèle du reste au lieu d'attendre le bundle, et la préconnexion
+         paie le TLS de `fonts.gstatic.com` avant même que le CSS ne le
+         demande. Pas de `&subset=latin` : l'API `css2` n'en veut plus, et le
+         latin est déjà ce qu'elle sert par défaut — les accents français en
+         font partie, ce que `&text=` couperait. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&family=Archivo+Black&family=JetBrains+Mono:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
     <title>TBP-003 · Lutom — les petits chevaux en ligne</title>
     <meta
       name="description"
