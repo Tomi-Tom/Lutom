@@ -1701,7 +1701,7 @@ au doigt.
   « Les règles de la maison », lignes 122-146 ; corrige `size-6` ligne 274 et
   `onMouseEnter`/`onMouseLeave` lignes 331-332)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```tsx
   it('affiche trois formules avec leur durée mesurée', () => {
@@ -1718,11 +1718,11 @@ au doigt.
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @lutom/client -- Lobby`
   Attendu : ÉCHEC — ni les durées ni la classe corrigée n'existent.
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   Remplacer le bloc « Les règles de la maison » (`Lobby.tsx:122-146`) par
   trois cartes de formule (utilisant `FORMULES` de la tâche 4.2), chacune
@@ -1786,7 +1786,7 @@ au doigt.
   conditionné à `disabled` pour ne rien changer au comportement d'activation
   d'une variante valide.)
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @lutom/client -- Lobby`
   Attendu : tests verts.
   Vérification visuelle mobile : `node scripts/audit-mobile.mjs
@@ -1794,7 +1794,7 @@ au doigt.
   collection) — le bouton de retrait de robot et l'infobulle de variante
   grisée passent au vert.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Remplace les huit interrupteurs par trois formules, corrige deux cibles tactiles"`
 
 ### Tâche 5.5 : restructuration de la table — le plateau à 60-70 % de la hauteur

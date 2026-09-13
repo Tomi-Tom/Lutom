@@ -91,8 +91,22 @@
   --arcade-fond-sur-accent: var(--paper-hi);
 }
 
-* {
-  min-width: 0;
+/**
+ * Tout peut rétrécir sous son contenu.
+ *
+ * Sans cela, une cellule de grille ou un élément de flex refuse de passer sous
+ * la largeur de son texte, et le nom d'un joueur fait déborder la ligne au lieu
+ * de se couper.
+ *
+ * **Dans `@layer base`, et c'est le point** : une règle écrite hors couche
+ * l'emporte sur toutes les couches, utilitaires compris. Posée dehors, elle
+ * annulait silencieusement chaque `min-w-*` de Tailwind — le bouton de retrait
+ * de robot demandait 44 px et en obtenait 10, sans que rien ne le signale.
+ */
+@layer base {
+  * {
+    min-width: 0;
+  }
 }
 
 html,
