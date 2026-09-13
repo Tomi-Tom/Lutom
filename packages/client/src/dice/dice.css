@@ -24,7 +24,7 @@
   overflow: hidden;
 
   /* Repli tant qu'aucun camp n'a lancé : le laiton de la maison. */
-  --camp: var(--brass, #d59c33);
+  --camp: var(--laiton, #e8b23a);
   --camp-shade: #7d5416;
   --camp-glow: rgb(213 156 51 / 0.4);
   --camp-ink: #2b1a05;

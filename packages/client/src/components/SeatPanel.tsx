@@ -130,7 +130,7 @@ export function SeatPanel({
           />
         </div>
         {homeCount > 0 && (
-          <span className="tnum text-[11px] font-bold" style={{ color: 'var(--brass-lit)' }}>
+          <span className="tnum text-[11px] font-bold" style={{ color: 'var(--laiton-sur-ardoise)' }}>
             {homeCount}★
           </span>
         )}
@@ -162,7 +162,7 @@ function PawnPip({ position, camp }: { position: number; camp: Camp }) {
       transition={SPRING.badge}
       className="block size-2.5 rounded-full"
       style={{
-        background: home ? 'var(--brass-lit)' : stable ? 'transparent' : camp.color,
+        background: home ? 'var(--laiton-sur-ardoise)' : stable ? 'transparent' : camp.color,
         boxShadow: `inset 0 0 0 ${stable ? '1.5px' : ladder ? '2px' : '0'} ${ladder ? camp.ink : camp.color}`,
         opacity: stable ? 0.55 : 1,
       }}

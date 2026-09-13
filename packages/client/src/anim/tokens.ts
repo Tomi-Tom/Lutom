@@ -36,11 +36,24 @@ export interface Camp {
 }
 
 export const CAMPS: readonly Camp[] = [
-  { quadrant: 0, label: 'Rouge', color: '#e0342b', shade: '#8f1a15', glow: 'rgb(224 52 43 / 0.45)', ink: '#fff4ef' },
-  { quadrant: 1, label: 'Bleu', color: '#2f74d8', shade: '#1a4488', glow: 'rgb(47 116 216 / 0.45)', ink: '#f0f6ff' },
-  { quadrant: 2, label: 'Vert', color: '#2ea15a', shade: '#166134', glow: 'rgb(46 161 90 / 0.45)', ink: '#f0fff5' },
-  { quadrant: 3, label: 'Jaune', color: '#efb417', shade: '#9a6f06', glow: 'rgb(239 180 23 / 0.45)', ink: '#2a1a05' },
+  { quadrant: 0, label: 'Vermillon', color: '#d8452f', shade: '#8f2a1a', glow: 'rgb(216 69 47 / 0.45)', ink: '#fff4ef' },
+  { quadrant: 1, label: 'Bleu roi', color: '#2a5cc7', shade: '#1a3a88', glow: 'rgb(42 92 199 / 0.45)', ink: '#f0f6ff' },
+  { quadrant: 2, label: 'Vert prairie', color: '#2e9e5b', shade: '#166134', glow: 'rgb(46 158 91 / 0.45)', ink: '#f0fff5' },
+  { quadrant: 3, label: 'Jaune paille', color: '#f0c21f', shade: '#9a7d06', glow: 'rgb(240 194 31 / 0.45)', ink: '#2a1a05' },
 ];
+
+/**
+ * Le laiton, en deux valeurs, une par fond.
+ *
+ * Un accent ne s'emploie pas sur deux fonds : le même jaune donne 6,3:1 sur
+ * l'ardoise et 2,1:1 sur la tôle crème, et c'est le défaut que Tartopom a
+ * payé. `contraste.test.ts` tient les deux valeurs à leur seuil, chacune sur
+ * le sien. Elles sont jumelles de `--laiton-sur-ardoise` et
+ * `--laiton-sur-tole` dans `styles.css` : les deux tables se modifient
+ * ensemble, comme celle des camps juste au-dessus.
+ */
+export const LAITON_SUR_ARDOISE = '#f5cc6b';
+export const LAITON_SUR_TOLE = '#8a5a12';
 
 /** Camp d'un quadrant. Hors bornes, on renvoie le rouge plutôt que de casser le rendu. */
 export function campOf(quadrant: number): Camp {

@@ -246,7 +246,7 @@ function NoticeCard({ notice, onDone }: { notice: Notice; onDone: () => void }) 
       transition={SPRING.badge}
       className="pointer-events-auto rounded-xl px-4 py-2.5 text-sm font-semibold"
       style={{
-        background: notice.tone === 'error' ? 'var(--danger)' : 'var(--color-wood-700)',
+        background: notice.tone === 'error' ? 'var(--danger)' : 'var(--color-ardoise-700)',
         color: notice.tone === 'error' ? '#fff' : 'var(--ink-hi)',
         boxShadow: 'var(--lift-3)',
       }}
@@ -294,7 +294,7 @@ function AnnouncementCard({
       ? 'var(--danger)'
       : announcement.tone === 'good'
         ? 'var(--good)'
-        : 'var(--brass)';
+        : 'var(--laiton)';
 
   return (
     <motion.div
@@ -305,7 +305,7 @@ function AnnouncementCard({
       transition={SPRING.badge}
       className="flex items-center gap-3 rounded-2xl px-4 py-2.5"
       style={{
-        background: 'var(--color-wood-800)',
+        background: 'var(--color-ardoise-800)',
         boxShadow: `var(--lift-3), inset 0 0 0 1px ${camp?.color ?? accent}`,
       }}
       role="status"

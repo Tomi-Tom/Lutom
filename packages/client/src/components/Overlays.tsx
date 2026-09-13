@@ -95,7 +95,7 @@ export function GameOver({
                   transition={{ ...SPRING.badge, delay: 0.06 * rank }}
                   className="flex items-center gap-3 rounded-2xl px-3 py-2"
                   style={{
-                    background: rank === 0 ? 'rgb(213 156 51 / 0.22)' : 'rgb(44 26 12 / 0.06)',
+                    background: rank === 0 ? 'rgb(232 178 58 / 0.22)' : 'rgb(16 24 31 / 0.06)',
                     boxShadow:
                       seat === game.seat
                         ? `inset 0 0 0 2px ${camp.color}`
@@ -205,7 +205,7 @@ export function TablePaused({ room }: { room: RoomView }) {
 /** Table en cours, mais on n'y a pas de place : on ne montre rien du jeu. */
 export function NotSeated({ room }: { room: RoomView }) {
   return (
-    <div className="wood grid h-full min-h-full place-items-center p-6 text-center">
+    <div className="turf grid h-full min-h-full place-items-center p-6 text-center">
       <motion.div
         initial={{ y: 20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
@@ -220,7 +220,7 @@ export function NotSeated({ room }: { room: RoomView }) {
         <button
           type="button"
           onClick={() => void leaveTable()}
-          className="brass rounded-2xl px-4 py-3 text-sm font-bold"
+          className="laiton rounded-2xl px-4 py-3 text-sm font-bold"
         >
           Revenir à l’accueil
         </button>

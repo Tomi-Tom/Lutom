@@ -97,7 +97,7 @@ export function TurnBanner({ game, room, camp, name, roll, mine, offset }: TurnB
       </AnimatePresence>
 
       {aside !== null && active && (
-        <span className="text-[11px] font-semibold tracking-[0.08em] uppercase" style={{ color: 'var(--brass-lit)' }}>
+        <span className="text-[11px] font-semibold tracking-[0.08em] uppercase" style={{ color: 'var(--laiton-sur-ardoise)' }}>
           {aside}
         </span>
       )}
@@ -107,7 +107,7 @@ export function TurnBanner({ game, room, camp, name, roll, mine, offset }: TurnB
           deadline={room.turnDeadline}
           offset={offset}
           totalMs={room.turnDurationMs}
-          accent={mine ? 'var(--brass-lit)' : camp.color}
+          accent={mine ? 'var(--laiton-sur-ardoise)' : camp.color}
           label={mine ? 'Temps restant pour jouer' : `Temps restant pour ${name}`}
         />
       )}
