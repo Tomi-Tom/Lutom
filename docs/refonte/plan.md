@@ -1815,7 +1815,7 @@ surabondante. Corrige au passage le bandeau de tour qui disparaît (P2, axe D).
 - Modifier : `packages/client/src/components/TurnBanner.tsx:58, 96-97`
   (`AnimatePresence mode="wait"`)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```tsx
   it('le bandeau de tour ne se démonte jamais entre deux phases', async () => {
@@ -1832,14 +1832,14 @@ surabondante. Corrige au passage le bandeau de tour qui disparaît (P2, axe D).
   (Adapter le nom du rôle/texte exact selon la structure choisie à l'étape 3
   — le point vérifié est la persistance d'un même nœud, pas un texte précis.)
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @lutom/client -- TurnBanner`
   Attendu : ÉCHEC ou incertain selon le minutage de `AnimatePresence` — en
   pratique, la preuve la plus fiable de ce défaut est visuelle (une capture
   vidéo Playwright montrant une image sans bandeau entre deux phases), à
   faire à l'étape 4 en complément du test.
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   Dans `packages/client/src/components/TurnBanner.tsx:58`, remplacer
   `<AnimatePresence mode="wait" initial={false}>` par
@@ -1877,7 +1877,7 @@ surabondante. Corrige au passage le bandeau de tour qui disparaît (P2, axe D).
   ligne plus compacte plutôt que deux blocs empilés — laissé à l'exécutant
   selon la mesure réelle obtenue).
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @lutom/client -- TurnBanner`
   Attendu : test vert.
   Vérification visuelle (script à écrire, mesure directe comme le rapport) :
@@ -1889,7 +1889,7 @@ surabondante. Corrige au passage le bandeau de tour qui disparaît (P2, axe D).
   Capture vidéo Playwright de trois tours consécutifs : le bandeau de tour ne
   doit jamais disparaître entre deux phases.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Donne au plateau bureau 60 % de l'écran, empêche le bandeau de tour de disparaître"`
 
 ### Tâche 5.6 : restructuration de la fin — photo-finish et Revanche courte

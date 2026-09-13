@@ -33,10 +33,19 @@ import { campAtSeat, nameAtSeat, selectMe, useStore } from '../lib/store.js';
  * Ces trois nombres et la largeur imposée aux panneaux disent la même chose :
  * ils se modifient ensemble, sinon le plateau déborde sur les panneaux ou
  * s'arrête trop tôt.
+ *
+ * La hauteur est le nombre qui décidait de tout. Le carré du plateau vaut
+ * `min(largeur − 2·(SEAT_WIDTH + GAP), hauteur − 2·(SEAT_HEIGHT + GAP))`, et
+ * sur 1280 × 800 c'est toujours la hauteur qui gagne : deux panneaux de 84 px
+ * réservés en haut et en bas ramenaient le plateau à 407 px, soit 51 % de la
+ * hauteur de l'écran, alors que 420 px de largeur restaient inemployés. Les
+ * panneaux du haut et du bas passent donc en ardoise fine — le même
+ * `SeatPanel`, dans sa forme resserrée — et le plateau récupère la hauteur.
  */
-const SEAT_WIDTH = 196;
-const SEAT_HEIGHT = 84;
-const SEAT_GAP = 14;
+const SEAT_WIDTH = 168;
+/** L'ardoise fine du haut et du bas : la forme resserrée du panneau, mesurée. */
+const SEAT_HEIGHT = 52;
+const SEAT_GAP = 8;
 
 export function Table({ room }: { room: RoomView }) {
   const game = useStore((state) => state.game);
@@ -69,7 +78,9 @@ export function Table({ room }: { room: RoomView }) {
   const sideOf = (seat: number): Side => seatSide(game.quadrants[seat] ?? seat, myQuadrant);
   const seatsOn = (side: Side): number[] => seats.filter((seat) => sideOf(seat) === side);
 
-  const panel = (seat: number) => (
+  // `mince` : les rangées du haut et du bas, qui coûtent de la hauteur au
+  // plateau et n'ont donc pas droit à la forme large.
+  const panel = (seat: number, mince = false) => (
     <div key={seat} style={compact ? undefined : { width: SEAT_WIDTH }}>
       <SeatPanel
         player={room.players.find((player) => player.seat === seat)}
@@ -77,7 +88,7 @@ export function Table({ room }: { room: RoomView }) {
         positions={pawns[seat] ?? []}
         isTurn={playing && game.current === seat}
         isMe={seat === mySeat}
-        compact={compact}
+        compact={compact || mince}
         deadline={room.turnDeadline}
         offset={clockOffset}
         turnDurationMs={room.turnDurationMs}
@@ -103,11 +114,11 @@ export function Table({ room }: { room: RoomView }) {
        alors sous la barre du navigateur tant qu'on n'avait pas fait défiler —
        or cet écran ne défile pas, donc il restait inatteignable. */
     <div className="turf relative flex h-[100dvh] min-h-full flex-col overflow-hidden">
-      <header className="lutom-marge-cotes lutom-marge-haute relative z-10 flex shrink-0 flex-wrap items-center justify-between gap-2 py-2">
+      <header className="lutom-marge-cotes lutom-marge-haute relative z-10 flex shrink-0 flex-wrap items-center justify-between gap-2 py-1.5">
         <div className="flex items-center gap-2">
           <span
             className="tnum rounded-lg px-2 py-1 text-sm font-bold tracking-[0.16em]"
-            style={{ background: 'rgb(10 5 2 / 0.4)', color: 'var(--laiton-sur-ardoise)' }}
+            style={{ background: 'rgb(4 16 12 / 0.4)', color: 'var(--laiton-sur-ardoise)' }}
           >
             {room.code}
           </span>
@@ -124,7 +135,7 @@ export function Table({ room }: { room: RoomView }) {
             type="button"
             onClick={() => void leaveTable()}
             className="min-h-11 rounded-lg px-3 py-1.5 text-xs font-bold transition"
-            style={{ background: 'rgb(10 5 2 / 0.35)', color: 'var(--ink-lo)' }}
+            style={{ background: 'rgb(4 16 12 / 0.35)', color: 'var(--ink-lo)' }}
           >
             Quitter
           </button>
@@ -138,7 +149,7 @@ export function Table({ room }: { room: RoomView }) {
       <main className="lutom-corps lutom-marge-cotes lutom-marge-basse relative z-10 min-h-0 flex-1">
         {compact && (
           <div className="lutom-sieges flex flex-wrap justify-center gap-1.5">
-            {seats.map(panel)}
+            {seats.map((seat) => panel(seat))}
           </div>
         )}
 
@@ -153,17 +164,17 @@ export function Table({ room }: { room: RoomView }) {
           ) : (
             <div className="relative" style={{ width: area.side, height: area.side }}>
               {board}
-              <SeatRow className="bottom-full left-1/2 mb-3 -translate-x-1/2 flex-row">
-                {seatsOn('top').map(panel)}
+              <SeatRow className="bottom-full left-1/2 mb-2 -translate-x-1/2 flex-row">
+                {seatsOn('top').map((seat) => panel(seat, true))}
               </SeatRow>
-              <SeatRow className="top-1/2 right-full mr-3 -translate-y-1/2 flex-col">
-                {seatsOn('left').map(panel)}
+              <SeatRow className="top-1/2 right-full mr-2 -translate-y-1/2 flex-col">
+                {seatsOn('left').map((seat) => panel(seat))}
               </SeatRow>
-              <SeatRow className="top-1/2 left-full ml-3 -translate-y-1/2 flex-col">
-                {seatsOn('right').map(panel)}
+              <SeatRow className="top-1/2 left-full ml-2 -translate-y-1/2 flex-col">
+                {seatsOn('right').map((seat) => panel(seat))}
               </SeatRow>
-              <SeatRow className="top-full left-1/2 mt-3 -translate-x-1/2 flex-row">
-                {seatsOn('bottom').map(panel)}
+              <SeatRow className="top-full left-1/2 mt-2 -translate-x-1/2 flex-row">
+                {seatsOn('bottom').map((seat) => panel(seat, true))}
               </SeatRow>
             </div>
           )}
@@ -246,7 +257,7 @@ function ActionZone({
     return (
       <p
         className="grid h-13 place-items-center rounded-2xl px-4 text-center text-sm font-semibold"
-        style={{ background: 'rgb(10 5 2 / 0.3)', color: 'var(--ink-mid)' }}
+        style={{ background: 'rgb(4 16 12 / 0.3)', color: 'var(--ink-mid)' }}
       >
         Un robot tient votre place — il vous la rend dès que possible.
       </p>

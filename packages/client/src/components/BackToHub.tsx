@@ -18,7 +18,7 @@ export function BackToHub({ className = '' }: { className?: string }) {
          petit : la retenue est dans la couleur, pas dans la cible. */
       className={`group inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold tracking-wide transition hover:brightness-125 ${className}`}
       style={{
-        background: 'rgb(10 5 2 / 0.35)',
+        background: 'rgb(4 16 12 / 0.35)',
         color: 'var(--ink-mid)',
         border: '1px solid var(--line-soft)',
       }}
