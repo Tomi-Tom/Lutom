@@ -237,6 +237,7 @@ export function Board({ game, pawns, moves, beat, awaiting, onPick }: BoardProps
               aimed={playable && aimed === placement.pawn}
               home={placement.position === HOME}
               label={describePawn(placement, placement.seat === mySeat)}
+              testId={`pion-${String(placement.seat)}-${String(placement.pawn)}`}
               onPick={playable ? () => onPick(placement.pawn) : undefined}
               onAim={playable ? (value) => setAimed(value ? placement.pawn : null) : undefined}
             />

@@ -2041,17 +2041,17 @@ son honnêteté qui est précieuse, pas son emprise à l'écran actuelle.
 - Modifier : `packages/client/src/components/Pawn.tsx` (transition d'une
   case à l'autre)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   ```tsx
   it('un pion en mouvement porte la classe de galop', () => {
     render(<Pawn {...fixturePawnEnMouvement()} />);
     expect(screen.getByTestId('pion-0-0')).toHaveClass('pion-galop');
   });
   ```
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @lutom/client -- Pawn`
   Attendu : ÉCHEC — la classe n'existe pas.
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
   Ajouter une classe `pion-galop` (posée quand `beat` désigne ce pion, selon
   le mécanisme déjà en place pour l'accent de capture — voir `accentFor` dans
   `Board.tsx:634`) qui anime un petit bond vertical par case parcourue via
@@ -2061,11 +2061,11 @@ son honnêteté qui est précieuse, pas son emprise à l'écran actuelle.
   par l'évènement `pawn-bounced` pour le rebond, mais ici c'est un simple
   effet CSS `cubic-bezier` avec dépassement sur le dernier saut de la
   séquence).
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @lutom/client -- Pawn`
   Attendu : test vert. Vérification visuelle : capture vidéo d'un
   déplacement de 4 cases.
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Anime chaque case parcourue comme un petit bond, la dernière avec un pas appuyé"`
 
 ### Tâche 5.9 : signature 3 — la cloche de départ
