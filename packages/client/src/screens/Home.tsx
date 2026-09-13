@@ -1,20 +1,33 @@
 /**
- * Accueil : choisir un pseudo, puis ouvrir une table ou en rejoindre une.
+ * Accueil : le dos de la boîte, et le guichet où l'on prend son billet.
+ *
+ * Le gabarit vient du cadre commun — `<DosDeBoite id="TBP-003">` porte le
+ * numéro de série, le titre, le sous-titre, le pitch et la fiche technique,
+ * tous lus dans le catalogue de `@tombp/arcade`. Le pitch vient de là et de
+ * nulle part ailleurs : c'est ce qui empêche le hub d'annoncer un jeu que le
+ * jeu ne tient pas. Les `children` sont les commandes de Lutom, et rien
+ * d'autre.
+ *
+ * Le décor n'est plus une pile centrée dans le vide : la piste part du bas de
+ * l'écran et fuit vers l'horizon (`.piste`, feuille de style — un plan
+ * incliné, aucune image), et le guichet est posé dessus.
  *
  * Aucune variante ne se règle ici. Les huit cases à cocher vivent au salon,
  * une fois la table ouverte : c'est là qu'on discute des règles de la famille,
  * et c'est là que les autres joueurs peuvent les lire avant de commencer.
+ * L'exception est « Courir seul » : personne n'est là pour discuter, donc la
+ * formule par défaut s'applique sans demander.
  */
 
 import { motion } from 'motion/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 
 import { DEFAULT_OPTIONS } from '@lutom/engine';
-import { BoutonSon, LienArcade } from '@tombp/arcade';
+import { DosDeBoite } from '@tombp/arcade';
 
+import { FORMULE_PAR_DEFAUT } from '../anim/formules.js';
 import { CAMPS, SPRING } from '../anim/tokens.js';
-import { Signature } from '../components/Signature.js';
-import { createTable, joinTable } from '../lib/actions.js';
+import { courirSeul, createTable, joinTable } from '../lib/actions.js';
 import { loadName } from '../lib/identity.js';
 
 const MAX_NAME = 16;
@@ -26,7 +39,8 @@ export function Home({ initialCode }: { initialCode: string }) {
   const [busy, setBusy] = useState(false);
 
   const trimmed = name.trim();
-  const ready = trimmed.length > 0 && (mode === 'create' || code.trim().length === 4) && !busy;
+  const named = trimmed.length > 0 && !busy;
+  const ready = named && (mode === 'create' || code.trim().length === 4);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -38,91 +52,104 @@ export function Home({ initialCode }: { initialCode: string }) {
     setBusy(false);
   };
 
-  // `content-center` : le panneau et la signature forment un seul bloc centré,
-  // sinon les deux rangées se partagent la hauteur et le nom part au sol.
+  const seul = async () => {
+    if (!named) return;
+    setBusy(true);
+    await courirSeul(trimmed, FORMULE_PAR_DEFAUT.options);
+    setBusy(false);
+  };
+
   return (
-    <div className="turf relative grid min-h-full content-center justify-items-center gap-4 overflow-hidden p-5">
-      <motion.main
-        initial={{ y: 24, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={SPRING.panel}
-        className="panel relative z-10 w-[min(27rem,100%)] rounded-[28px] p-7"
-      >
-        <div className="absolute right-5 top-5 flex items-center gap-2">
-          <BoutonSon />
-          <LienArcade id="TBP-003" />
-        </div>
+    <div className="turf piste relative min-h-full overflow-x-hidden">
+      <DosDeBoite id="TBP-003" className="lutom-dos relative z-10">
+        <motion.div
+          initial={{ y: 24, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={SPRING.panel}
+          className="panel w-full rounded-[26px] p-5"
+        >
+          <Herd />
 
-        <Herd />
-
-        <h1 className="affiche mt-5 text-[2.75rem] leading-none tracking-tight">
-          Lu<span style={{ color: 'var(--laiton)' }}>tom</span>
-        </h1>
-        <p className="mt-2 text-sm" style={{ color: 'var(--ink-mid)' }}>
-          Les petits chevaux, de deux à quatre, avec vos règles de famille.
-        </p>
-
-        <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
-          <Field label="Votre pseudo">
-            <input
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              maxLength={MAX_NAME}
-              autoFocus
-              placeholder="Jean-Mi"
-              className="carved w-full rounded-xl px-3.5 py-3 text-sm outline-none"
-            />
-          </Field>
-
-          <div className="carved flex gap-1 rounded-2xl p-1">
-            <Tab active={mode === 'create'} onClick={() => setMode('create')}>
-              Ouvrir une table
-            </Tab>
-            <Tab active={mode === 'join'} onClick={() => setMode('join')}>
-              Rejoindre
-            </Tab>
-          </div>
-
-          {mode === 'join' ? (
-            <Field label="Code de la table">
+          <form onSubmit={submit} className="mt-4 flex flex-col gap-4">
+            <Field label="Votre pseudo">
               <input
-                value={code}
-                onChange={(event) => setCode(event.target.value.toUpperCase().slice(0, 4))}
-                placeholder="ABCD"
-                autoComplete="off"
-                spellCheck={false}
-                className="carved tnum w-full rounded-xl px-3 py-3 text-center text-3xl font-bold tracking-[0.35em] outline-none"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                maxLength={MAX_NAME}
+                autoFocus
+                placeholder="Jean-Mi"
+                className="carved min-h-11 w-full rounded-xl px-3.5 py-3 text-sm outline-none"
               />
             </Field>
-          ) : (
-            <p
-              className="rounded-xl px-3.5 py-3 text-xs leading-relaxed"
-              style={{ background: 'rgb(10 5 2 / 0.25)', color: 'var(--ink-lo)' }}
+
+            <div className="carved flex gap-1 rounded-2xl p-1">
+              <Tab active={mode === 'create'} onClick={() => setMode('create')}>
+                Ouvrir une table
+              </Tab>
+              <Tab active={mode === 'join'} onClick={() => setMode('join')}>
+                Rejoindre
+              </Tab>
+            </div>
+
+            {mode === 'join' ? (
+              <Field label="Code de la table">
+                <input
+                  value={code}
+                  onChange={(event) => setCode(event.target.value.toUpperCase().slice(0, 4))}
+                  placeholder="ABCD"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="carved tnum w-full rounded-xl px-3 py-3 text-center text-3xl font-bold tracking-[0.35em] outline-none"
+                />
+              </Field>
+            ) : (
+              <p
+                className="rounded-xl px-3.5 py-3 text-xs leading-relaxed"
+                style={{ background: 'rgb(4 16 12 / 0.25)', color: 'var(--ink-lo)' }}
+              >
+                Vous serez l’hôte : c’est vous qui choisirez les variantes, ajouterez des
+                robots et lancerez la partie.
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={!ready}
+              className="laiton relative min-h-11 overflow-hidden rounded-2xl px-4 py-3.5 text-base font-bold"
             >
-              Vous serez l’hôte : c’est vous qui choisirez les variantes, ajouterez des
-              robots et lancerez la partie.
-            </p>
-          )}
+              {mode === 'create' ? 'Ouvrir la table' : 'Rejoindre la table'}
+            </button>
+          </form>
 
+          {/* Le troisième bouton, celui qui manquait : ouvrir une table, y
+              asseoir trois robots et lancer faisaient quatre gestes pour jouer
+              tout de suite. La formule est la course courte, dix minutes. */}
           <button
-            type="submit"
-            disabled={!ready}
-            className="laiton relative overflow-hidden rounded-2xl px-4 py-3.5 text-base font-bold"
+            type="button"
+            onClick={() => void seul()}
+            disabled={!named}
+            className="mt-3 min-h-11 w-full rounded-xl px-4 py-2.5 text-sm font-bold transition disabled:opacity-45"
+            style={{
+              background: 'transparent',
+              border: '1px solid var(--laiton-sur-ardoise)',
+              color: 'var(--laiton-sur-ardoise)',
+            }}
           >
-            {mode === 'create' ? 'Ouvrir la table' : 'Rejoindre la table'}
+            Courir seul contre les robots
+            <span className="ml-2 text-[11px] font-semibold opacity-70">
+              {FORMULE_PAR_DEFAUT.duree}
+            </span>
           </button>
-        </form>
-      </motion.main>
-
-      <Signature className="relative z-10" />
+        </motion.div>
+      </DosDeBoite>
     </div>
   );
 }
 
 /**
- * Quatre pions laqués qui piaffent.
+ * Quatre casaques de jockey qui piaffent.
  *
- * C'est l'unique élément décoratif de l'écran, et il porte à lui seul la
+ * C'est l'unique élément décoratif du guichet, et il porte à lui seul la
  * promesse : de la couleur, du volume, et ça bouge.
  */
 function Herd() {
@@ -169,7 +196,7 @@ function Tab({
     <button
       type="button"
       onClick={onClick}
-      className="relative flex-1 rounded-xl py-2.5 text-xs font-bold transition"
+      className="relative min-h-11 flex-1 rounded-xl py-2.5 text-xs font-bold transition"
       style={{ color: active ? 'var(--paper-hi)' : 'var(--ink-lo)' }}
     >
       {active && (

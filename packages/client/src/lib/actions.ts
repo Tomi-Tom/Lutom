@@ -93,6 +93,28 @@ export const updateOptions = (options: RoomOptions) =>
 
 export const startGame = () => run(() => request<'room:start', null>('room:start', {}));
 
+/**
+ * Courir seul : une table, trois robots, et la partie lancée — en un clic.
+ *
+ * C'est le geste que le rapport réclame (« aujourd'hui il faut ouvrir une
+ * table, ajouter deux robots et lancer, soit quatre gestes pour jouer tout de
+ * suite »). Les quatre appels restent séquentiels et attendent chacun leur
+ * accusé : le serveur refuse un robot sur une place qu'il n'a pas encore
+ * enregistrée, et lancerait la partie à deux si l'on ne l'attendait pas.
+ *
+ * Un échec en route s'arrête là où il arrive : `run` a déjà prévenu le
+ * joueur, et la table existe — il la trouve au salon plutôt que devant une
+ * partie lancée de travers.
+ */
+export async function courirSeul(name: string, options: RoomOptions): Promise<void> {
+  const code = await createTable(name, options);
+  if (code === undefined) return;
+  for (const seat of [1, 2, 3]) {
+    if ((await addBot(seat)) === undefined) return;
+  }
+  await startGame();
+}
+
 export const rematch = () => run(() => request<'room:rematch', null>('room:rematch', {}));
 
 /** Lancer le dé. Le serveur seul tire la valeur (R25, D18). */

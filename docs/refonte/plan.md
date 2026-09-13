@@ -1639,7 +1639,7 @@ n'existe pas : “Courir seul contre les robots”. »
 - Modifier : `packages/client/src/screens/Home.tsx` (restructuration
   complète du rendu, formulaire conservé)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```tsx
   it('propose de courir seul contre les robots, en plus de créer et rejoindre', () => {
@@ -1648,11 +1648,11 @@ n'existe pas : “Courir seul contre les robots”. »
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @lutom/client -- Home`
   Attendu : ÉCHEC — le bouton n'existe pas.
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   Restructurer `Home.tsx` : conteneur plein cadre (`min-h-full` déjà présent,
   fond remplacé par une piste en perspective — dégradé + lignes de couloir en
@@ -1679,14 +1679,14 @@ n'existe pas : “Courir seul contre les robots”. »
   fonctions déjà exportées par `lib/actions.js` (`createTable`, `addBot`,
   `startGame`), en attendant leurs accusés dans l'ordre.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @lutom/client -- Home`
   Attendu : test vert.
   Vérification visuelle : `docs/mobile.md`, trois formats — le guichet ne
   doit jamais recouvrir le titre, et les trois boutons (créer / rejoindre /
   courir seul) font chacun ≥ 44 px.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Redessine l'accueil en guichet d'hippodrome, ajoute Courir seul"`
 
 ### Tâche 5.4 : restructuration du salon — trois formules
