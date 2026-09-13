@@ -18,8 +18,12 @@ import type { ReactNode } from 'react';
 import type { GameView, RoomView } from '@lutom/engine';
 import { EcranFin } from '@tombp/arcade';
 
+import { FORMULES } from '../anim/formules.js';
 import { campOf, SPRING } from '../anim/tokens.js';
-import { leaveTable, rematch } from '../lib/actions.js';
+import { leaveTable, rematch, revancheCourte } from '../lib/actions.js';
+
+/** La formule qui se finit en dix minutes, celle de la revanche courte. */
+const COURTE = FORMULES.find((formule) => formule.id === 'courte');
 
 /** Tableau final : qui gagne, dans quel ordre, et comment repartir. */
 export function GameOver({
@@ -82,7 +86,20 @@ export function GameOver({
             `${String(game.pawnsPerPlayer)} chevaux chacun`,
           ]}
           surRejouer={isHost ? () => void rematch() : undefined}
-          actions={[{ libelle: 'QUITTER LA TABLE', surClic: () => void leaveTable() }]}
+          actions={[
+            // Les actions du jeu viennent après les trois du cadre commun, et
+            // seul l'hôte peut relancer : proposer le bouton aux autres serait
+            // promettre un geste que le serveur refuse.
+            ...(isHost && COURTE !== undefined
+              ? [
+                  {
+                    libelle: 'REVANCHE COURTE',
+                    surClic: () => void revancheCourte(COURTE.options),
+                  },
+                ]
+              : []),
+            { libelle: 'QUITTER LA TABLE', surClic: () => void leaveTable() },
+          ]}
         >
           <ol className="flex flex-col gap-1.5" aria-label="Classement">
             {ranked.map((seat, rank) => {

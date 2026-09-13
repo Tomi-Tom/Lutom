@@ -1899,7 +1899,7 @@ surabondante. Corrige au passage le bandeau de tour qui disparaît (P2, axe D).
   bouton et d'un emplacement pour la bande de photo-finish posée par la
   tâche 5.12)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```tsx
   it('propose une revanche courte en plus de la revanche', () => {
@@ -1908,11 +1908,11 @@ surabondante. Corrige au passage le bandeau de tour qui disparaît (P2, axe D).
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @lutom/client -- Overlays`
   Attendu : ÉCHEC — le bouton n'existe pas.
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   Ajouter, à côté du bouton « Revanche » existant (`Overlays.tsx`, dans le
   bloc `isHost ? (...)`) :
@@ -1934,11 +1934,11 @@ surabondante. Corrige au passage le bandeau de tour qui disparaît (P2, axe D).
   enchaîner `rematch()` puis `updateOptions(formule.options)` une fois de
   retour au salon.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @lutom/client -- Overlays`
   Attendu : test vert.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Ajoute Revanche courte à l'écran de fin"`
 
 ### Tâche 5.7 : signature 1 — le gobelet de feutre (le dé, sans voile)

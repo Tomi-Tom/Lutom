@@ -117,6 +117,22 @@ export async function courirSeul(name: string, options: RoomOptions): Promise<vo
 
 export const rematch = () => run(() => request<'room:rematch', null>('room:rematch', {}));
 
+/**
+ * Revanche courte : on rejoue tout de suite, dans une formule qu'on finit.
+ *
+ * `room:rematch` ne prend pas d'options — il ramène la table au salon avec
+ * les mêmes joueurs et les mêmes réglages. Plutôt que d'étendre le protocole
+ * (le moteur, le serveur et le contrat d'un coup, pour une commodité
+ * d'écran), on enchaîne les trois messages qui existent : revenir au salon,
+ * y poser la formule, relancer. Chacun attend son accusé, et un échec en
+ * route laisse la table au salon — visible, réglable à la main.
+ */
+export async function revancheCourte(options: RoomOptions): Promise<void> {
+  if ((await rematch()) === undefined) return;
+  if ((await updateOptions(options)) === undefined) return;
+  await startGame();
+}
+
 /** Lancer le dé. Le serveur seul tire la valeur (R25, D18). */
 export const roll = () => runOnce(() => request<'game:roll', null>('game:roll', {}));
 
