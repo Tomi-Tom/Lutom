@@ -77,6 +77,15 @@
   --lift-2: 0 2px 0 rgb(255 244 224 / 0.05), 0 10px 20px -8px rgb(10 5 2 / 0.6);
   --lift-3: 0 3px 0 rgb(0 0 0 / 0.35), 0 24px 44px -18px rgb(10 5 2 / 0.75);
   --carve: inset 0 2px 6px rgb(10 5 2 / 0.55), inset 0 -1px 0 rgb(255 244 224 / 0.06);
+
+  /* Le cadre commun (`@tombp/arcade`) n'écrit aucune couleur : ses cinq
+     composants lisent ces quatre variables, et c'est ainsi qu'il porte la
+     couleur de Lutom plutôt que celle du hub. */
+  --arcade-encre: var(--ink-mid);
+  --arcade-fond: rgb(10 5 2 / 0.35);
+  --arcade-trait: var(--line-firm);
+  --arcade-accent: var(--brass-lit);
+  --arcade-fond-sur-accent: var(--paper-hi);
 }
 
 * {

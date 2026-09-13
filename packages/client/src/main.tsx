@@ -3,6 +3,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { App } from './App.js';
+// Le cadre commun d'abord, la feuille du jeu ensuite : les quatre variables
+// `--arcade-*` posées dans `styles.css` habillent ses composants.
+import '@tombp/arcade/arcade.css';
 import './styles.css';
 
 const container = document.getElementById('root');

@@ -854,17 +854,17 @@ les parties 1, 2 et 4 ne le sont pas.
 - Modifier : `packages/client/package.json` (dependencies)
 - Modifier : `packages/client/index.html:15` (titre d'onglet)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   Pas de test unitaire pertinent pour une dépendance ; la preuve est la
   compilation. Noter la version exacte publiée par le plan du hub avant de
   continuer (`docs/refonte/plans/hub.md`, tâche de publication du paquet).
 
-- [ ] **Étape 2 : vérifier l'échec**
+- [x] **Étape 2 : vérifier l'échec**
   Commande : `npm run typecheck -w @lutom/client`
   Attendu : ÉCHEC actuel — `Cannot find module '@tombp/arcade'` (le paquet
   n'existe pas encore dans ce dépôt).
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   Dans `packages/client/package.json`, ajouter aux `dependencies` :
 
@@ -875,6 +875,16 @@ les parties 1, 2 et 4 ne le sont pas.
   (syntaxe exacte à confirmer une fois le paquet publié — c'est le plan du
   hub qui décide du mécanisme réel de publication, `file:` en local ou git en
   CI ; voir « Questions pour Tom »).
+
+  > **Fait le 13 septembre 2026, en attendant la publication :** le paquet
+  > n'est pas encore sur npm. On dépend d'une archive construite depuis le
+  > hub et déposée dans le dépôt, `vendor/tombp-arcade-0.1.0.tgz`, sous la
+  > forme `"@tombp/arcade": "file:../../vendor/tombp-arcade-0.1.0.tgz"`
+  > (chemin relatif au `package.json` du client). Quand Tom publie, la ligne
+  > devient `"@tombp/arcade": "^0.1.0"` et l'archive disparaît. Au passage :
+  > `arcade.css` est importé dans `main.tsx`, les quatre variables
+  > `--arcade-*` sont posées sur `:root` dans `styles.css`, et la
+  > configuration Vitest passe par `configVitestRendu()` du paquet.
 
   Dans `packages/client/index.html:15`, remplacer :
 
@@ -888,11 +898,11 @@ les parties 1, 2 et 4 ne le sont pas.
       <title>TBP-003 · Lutom — les petits chevaux en ligne</title>
   ```
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm install && npm run typecheck -w @lutom/client`
   Attendu : 0 erreur.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Ajoute @tombp/arcade et le fil TBP-003 sur l'onglet"`
 
 ### Tâche 3.2 : `LienArcade` remplace `BackToHub`
