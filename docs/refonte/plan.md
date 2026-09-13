@@ -1031,16 +1031,16 @@ bruitages eux-mêmes viennent en 5.15/5.16.
 **Fichiers :**
 - Modifier : `packages/client/src/App.tsx` (montage initial)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   Pas de test unitaire pertinent (animation d'entrée, pure mise en scène) ;
   la preuve est visuelle (étape 4).
 
-- [ ] **Étape 2 : vérifier l'échec**
+- [x] **Étape 2 : vérifier l'échec**
   Vérification visuelle : ouvrir `http://localhost:5174/?depuis=arcade`
   (paramètre que le hub ajoute selon son propre plan) et constater qu'aucune
   transition ne se joue — l'écran apparaît d'un bloc.
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   Dans `packages/client/src/App.tsx`, envelopper le rendu racine avec le
   composant de transition du système commun, en lui laissant décider seul de
@@ -1059,7 +1059,7 @@ bruitages eux-mêmes viennent en 5.15/5.16.
     );
   ```
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Vérification visuelle : capture Playwright de la première image après
   navigation depuis `arcade.tombp.fr/#TBP-003` (ou l'URL locale équivalente
   une fois le hub en état de la servir) — le tube s'ouvre en 320 ms.
@@ -1067,7 +1067,7 @@ bruitages eux-mêmes viennent en 5.15/5.16.
   `TransitionArcade` ne casse rien à l'arrivée directe sur
   `http://localhost:5174` (l'écran doit rester utilisable sans le paramètre).
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Rouvre le tube du hub à l'arrivée sur la table"`
 
 ### Tâche 3.5 : l'écran d'accueil « dos de la boîte »
