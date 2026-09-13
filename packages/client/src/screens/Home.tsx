@@ -10,9 +10,9 @@ import { motion } from 'motion/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 
 import { DEFAULT_OPTIONS } from '@lutom/engine';
+import { LienArcade } from '@tombp/arcade';
 
 import { CAMPS, SPRING } from '../anim/tokens.js';
-import { BackToHub } from '../components/BackToHub.js';
 import { Signature } from '../components/Signature.js';
 import { createTable, joinTable } from '../lib/actions.js';
 import { loadName } from '../lib/identity.js';
@@ -48,7 +48,7 @@ export function Home({ initialCode }: { initialCode: string }) {
         transition={SPRING.panel}
         className="panel relative z-10 w-[min(27rem,100%)] rounded-[28px] p-7"
       >
-        <BackToHub className="absolute right-5 top-5" />
+        <LienArcade id="TBP-003" className="absolute right-5 top-5" />
 
         <Herd />
 

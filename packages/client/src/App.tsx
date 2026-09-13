@@ -12,6 +12,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { dedupeEquivalentMoves, type NoticePayload, type SyncPayload } from '@lutom/engine';
+import { LienArcade } from '@tombp/arcade';
 
 import {
   ANNOUNCEMENT_MS,
@@ -22,7 +23,6 @@ import {
   REDUCED_TEMPO,
   SPRING,
 } from './anim/tokens.js';
-import { BackToHub } from './components/BackToHub.js';
 import { DiceStage } from './dice/DiceStage.js';
 import { joinTable, move, roll } from './lib/actions.js';
 import { loadName, loadToken } from './lib/identity.js';
@@ -133,7 +133,7 @@ export function App() {
       {game?.status === 'finished' && (
         <div className="pointer-events-none fixed inset-x-0 bottom-4 z-100 flex justify-center">
           <div className="pointer-events-auto anim-rise">
-            <BackToHub />
+            <LienArcade id="TBP-003" />
           </div>
         </div>
       )}
