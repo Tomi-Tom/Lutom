@@ -269,6 +269,15 @@ svg [role='button'] {
     radial-gradient(120% 100% at 20% 0%, #fff8ea 0%, var(--color-parchment-100) 55%, var(--color-parchment-200) 100%);
   color: var(--paper-hi);
   box-shadow: var(--lift-3), inset 0 -3px 0 rgb(44 26 12 / 0.1);
+
+  /* Le parchemin retourne la lumière : les quatre variables du cadre commun
+     sont relues ici avec la palette claire. Sans cela, l'écran de fin — posé
+     sur ce papier — écrirait en encre de bois, illisible. */
+  --arcade-encre: var(--paper-hi);
+  --arcade-fond: rgb(44 26 12 / 0.06);
+  --arcade-trait: var(--line-paper);
+  --arcade-accent: var(--brass);
+  --arcade-fond-sur-accent: #fff8ea;
 }
 
 /** Renfoncement : champ de saisie, rainure, logement de pion. */

@@ -1090,7 +1090,7 @@ contenu propre de Lutom — voir « Questions pour Tom » sur la tension entre
 **Fichiers :**
 - Modifier : `packages/client/src/components/Overlays.tsx:19-124` (`GameOver`)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```tsx
   it('la fin de partie porte le fil TBP-003 et le podium complet', () => {
@@ -1101,11 +1101,11 @@ contenu propre de Lutom — voir « Questions pour Tom » sur la tension entre
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @lutom/client -- Overlays`
   Attendu : ÉCHEC — aucun texte `TBP-003` dans l'écran actuel.
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   Dans `packages/client/src/components/Overlays.tsx`, importer `EcranFin`
   depuis `@tombp/arcade` et l'utiliser comme **cadre**, pas comme
@@ -1133,13 +1133,13 @@ contenu propre de Lutom — voir « Questions pour Tom » sur la tension entre
   enfants libres — dépend de ce que le plan du hub publie réellement ; ajuster
   au besoin, sans jamais réduire le podium à trois lignes fixes.)
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @lutom/client -- Overlays`
   Attendu : tests verts.
   Vérification visuelle : rejouer la partie courte du rapport (105 s, 19
   jets) jusqu'au bout, capturer l'écran de fin aux trois formats.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Pose l'écran de fin dans le cadre commun, podium conservé"`
 
 ---

@@ -12,7 +12,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { dedupeEquivalentMoves, type NoticePayload, type SyncPayload } from '@lutom/engine';
-import { LienArcade, Rideau } from '@tombp/arcade';
+import { Rideau } from '@tombp/arcade';
 
 import {
   ANNOUNCEMENT_MS,
@@ -38,7 +38,6 @@ export function App() {
   const route = useRoute();
   const room = useStore((state) => state.room);
   const connected = useStore((state) => state.connected);
-  const game = useStore((state) => state.game);
 
   // Une seule file pour toute la vie de l'application : elle porte l'horloge
   // des animations, la recréer remettrait le plateau au présent d'un coup.
@@ -134,15 +133,10 @@ export function App() {
       </div>
 
       {/* Une partie finie doit pouvoir se quitter sans passer par la barre
-          d'adresse : le retour au hub apparaît au moment où l'on cherche la
-          sortie, et nulle part ailleurs pendant le jeu. */}
-      {game?.status === 'finished' && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-100 flex justify-center">
-          <div className="pointer-events-auto anim-rise">
-            <LienArcade id="TBP-003" />
-          </div>
-        </div>
-      )}
+          d'adresse. Ce retour vivait ici ; il vit désormais dans `<EcranFin>`
+          de la fin de partie, qui le range avec REJOUER et PARTAGER dans
+          l'ordre commun aux onze jeux (tâche 3.6). Le redoubler ici poserait
+          deux sorties à quatre centimètres l'une de l'autre. */}
 
       <AnimatePresence>
         {!connected && (

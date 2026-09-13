@@ -5,12 +5,18 @@
  * Rien ici ne double ce que fait déjà `App` — ni les notices, ni le lien de
  * retour au hub. Les panneaux restent sous `z-100` pour que ce lien, les
  * annonces et le bandeau de déconnexion passent toujours devant.
+ *
+ * Depuis la tâche 3.6, la fin de partie est la seule exception : elle porte
+ * son propre lien de retour, parce que `<EcranFin>` du cadre commun le range
+ * avec REJOUER et PARTAGER, dans cet ordre, dans les onze jeux. `App` a donc
+ * retiré le sien au même moment.
  */
 
 import { motion } from 'motion/react';
 import type { ReactNode } from 'react';
 
 import type { GameView, RoomView } from '@lutom/engine';
+import { EcranFin } from '@tombp/arcade';
 
 import { campOf, SPRING } from '../anim/tokens.js';
 import { leaveTable, rematch } from '../lib/actions.js';
@@ -39,87 +45,90 @@ export function GameOver({
   ];
   const winner = game.winner;
   const iWon = winner === game.seat;
+  const myRank = ranked.indexOf(game.seat);
+
+  // Le chiffre qui résume la partie, pour qui la lit : sa place. Le gabarit
+  // le met en gros, et c'est aussi ce que le bouton PARTAGER emporte.
+  const place = myRank === 0 ? '1er' : `${String(myRank + 1)}e`;
 
   return (
     <Backdrop>
+      {/* `[&_.arcade-fin]:min-h-0` : le gabarit se donne `min-height: 100dvh`
+          parce qu'il est fait pour occuper l'écran ; ici il est posé dans un
+          panneau, sur le plateau resté visible derrière, et cette hauteur
+          repousserait les actions sous le pli. Le voile donne déjà la
+          pleine page. */}
       <motion.div
         initial={{ y: 30, opacity: 0, scale: 0.96 }}
         animate={{ y: 0, opacity: 1, scale: 1 }}
         transition={SPRING.panel}
-        className="paper relative w-[min(26rem,92vw)] overflow-hidden rounded-[28px] p-6"
+        className="paper relative w-[min(34rem,94vw)] overflow-hidden rounded-[28px] p-2 [&_.arcade-fin]:min-h-0"
       >
         <Fanfare quadrant={game.quadrants[winner ?? 0] ?? 0} />
 
-        <p
-          className="relative text-[11px] font-bold tracking-[0.16em] uppercase"
-          style={{ color: 'var(--paper-lo)' }}
+        {/* Le cadre est commun, l'intérieur est libre : `EcranFin` tient le
+            verdict, le chiffre, les trois lignes et les trois actions dans
+            l'ordre de la collection (REJOUER · L'ARCADE · PARTAGER) ; le
+            podium reste le contenu propre de Lutom, à autant de lignes qu'il
+            y a de joueurs — jamais réduit aux trois lignes du gabarit. */}
+        <EcranFin
+          id="TBP-003"
+          className="relative"
+          verdict={winner === null ? 'PARTIE TERMINÉE' : iWon ? 'GAGNÉ' : 'PERDU'}
+          chiffre={place}
+          lignes={[
+            winner === null ? 'Aucun vainqueur' : `${nameOf(winner)} gagne`,
+            `${String(game.playerCount)} joueurs`,
+            `${String(game.pawnsPerPlayer)} chevaux chacun`,
+          ]}
+          surRejouer={isHost ? () => void rematch() : undefined}
+          actions={[{ libelle: 'QUITTER LA TABLE', surClic: () => void leaveTable() }]}
         >
-          Fin de la partie
-        </p>
-        <h2 className="relative mt-1 text-3xl leading-none font-bold">
-          {winner === null ? 'Partie terminée' : iWon ? 'Vous gagnez !' : `${nameOf(winner)} gagne`}
-        </h2>
-
-        <ol className="relative mt-5 flex flex-col gap-1.5">
-          {ranked.map((seat, rank) => {
-            const camp = campAt(seat);
-            return (
-              <motion.li
-                key={seat}
-                initial={{ x: -18, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                transition={{ ...SPRING.badge, delay: 0.06 * rank }}
-                className="flex items-center gap-3 rounded-2xl px-3 py-2"
-                style={{
-                  background: rank === 0 ? 'rgb(213 156 51 / 0.22)' : 'rgb(44 26 12 / 0.06)',
-                  boxShadow:
-                    seat === game.seat ? `inset 0 0 0 2px ${camp.color}` : 'inset 0 0 0 1px var(--line-paper)',
-                }}
-              >
-                <span
-                  className="tnum w-5 text-center text-sm font-bold"
-                  style={{ color: 'var(--paper-mid)' }}
-                >
-                  {rank + 1}
-                </span>
-                <span
-                  className="lacquer size-6 shrink-0"
+          <ol className="flex flex-col gap-1.5" aria-label="Classement">
+            {ranked.map((seat, rank) => {
+              const camp = campAt(seat);
+              return (
+                <motion.li
+                  key={seat}
+                  initial={{ x: -18, opacity: 0 }}
+                  animate={{ x: 0, opacity: 1 }}
+                  transition={{ ...SPRING.badge, delay: 0.06 * rank }}
+                  className="flex items-center gap-3 rounded-2xl px-3 py-2"
                   style={{
-                    background: `radial-gradient(120% 120% at 32% 24%, ${camp.color}, ${camp.shade})`,
+                    background: rank === 0 ? 'rgb(213 156 51 / 0.22)' : 'rgb(44 26 12 / 0.06)',
+                    boxShadow:
+                      seat === game.seat
+                        ? `inset 0 0 0 2px ${camp.color}`
+                        : 'inset 0 0 0 1px var(--line-paper)',
                   }}
-                />
-                <span className="min-w-0 flex-1 truncate text-sm font-bold">{nameOf(seat)}</span>
-                <span className="text-[11px] font-bold" style={{ color: camp.color }}>
-                  {camp.label}
-                </span>
-              </motion.li>
-            );
-          })}
-        </ol>
+                >
+                  <span
+                    className="tnum w-5 text-center text-sm font-bold"
+                    style={{ color: 'var(--paper-mid)' }}
+                  >
+                    {rank + 1}
+                  </span>
+                  <span
+                    className="lacquer size-6 shrink-0"
+                    style={{
+                      background: `radial-gradient(120% 120% at 32% 24%, ${camp.color}, ${camp.shade})`,
+                    }}
+                  />
+                  <span className="min-w-0 flex-1 truncate text-sm font-bold">{nameOf(seat)}</span>
+                  <span className="text-[11px] font-bold" style={{ color: camp.color }}>
+                    {camp.label}
+                  </span>
+                </motion.li>
+              );
+            })}
+          </ol>
 
-        <div className="relative mt-5 flex flex-col gap-2">
-          {isHost ? (
-            <button
-              type="button"
-              onClick={() => void rematch()}
-              className="brass sheen relative overflow-hidden rounded-2xl px-4 py-3.5 text-base font-bold"
-            >
-              Revanche
-            </button>
-          ) : (
-            <p className="text-center text-sm font-semibold" style={{ color: 'var(--paper-mid)' }}>
+          {!isHost && (
+            <p className="mt-3 text-center text-sm font-semibold" style={{ color: 'var(--paper-mid)' }}>
               L’hôte peut ramener la table au salon pour une revanche.
             </p>
           )}
-          <button
-            type="button"
-            onClick={() => void leaveTable()}
-            className="min-h-11 rounded-2xl px-4 py-2.5 text-sm font-bold transition"
-            style={{ background: 'rgb(44 26 12 / 0.08)', color: 'var(--paper-mid)' }}
-          >
-            Quitter la table
-          </button>
-        </div>
+        </EcranFin>
       </motion.div>
     </Backdrop>
   );
