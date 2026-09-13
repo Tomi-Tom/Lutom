@@ -156,10 +156,12 @@ describe('minutage de la mise en scène', () => {
     expect(HOLD['dice-rolled'] - THROW_MS).toBeGreaterThanOrEqual(150);
   });
 
-  it('tient dans la fenêtre demandée : un jet vif, pas une pause', () => {
+  it('un jet complet dure environ 700 ms, pas 1500', () => {
+    // Le rapport : « 1,5 s × 497 jets = 12,4 min par partie », et la table
+    // indisponible pendant tout ce temps. La cible est 700 ms.
     const timing = stageTiming(1);
-    expect(timing.totalMs).toBeGreaterThanOrEqual(1_400);
-    expect(timing.totalMs).toBeLessThanOrEqual(1_700);
+    expect(timing.totalMs).toBeLessThanOrEqual(750);
+    expect(timing.totalMs).toBeGreaterThanOrEqual(600);
   });
 
   it('raccourcit sans jamais supprimer d’étape quand on demande moins de mouvement', () => {

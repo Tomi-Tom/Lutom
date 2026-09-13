@@ -104,8 +104,15 @@ export const HOLD: Record<GameEvent['type'], number> = {
    * roulement en consomme la moitié, et il ne restait qu'un tiers de seconde
    * avec la face visible — le temps de comprendre que le dé s'est arrêté, il
    * avait disparu. Le joueur ne relit pas un dé : il le voit ou il l'a raté.
+   *
+   * D'où les 1 500 ms — et d'où les 12,4 minutes par partie pendant lesquelles
+   * la table était floutée par le voile du dé. Le voile est parti (tâche 5.7),
+   * le dé roule dans son coin et le plateau reste lisible : la pose n'a donc
+   * plus à couvrir une scène qui prend l'écran, seulement à laisser lire un
+   * chiffre. Elle suit désormais la mise en scène, 700 ms, plus la marge de
+   * lecture qui empêche un lancer de chasser le précédent.
    */
-  'dice-rolled': 1500,
+  'dice-rolled': 780,
   /** Un cheval qui sort jaillit de l'écurie : bref, mais visible. */
   'pawn-out': 380,
   /** Pause d'arrivée, une fois le dernier pas du trajet joué. */
