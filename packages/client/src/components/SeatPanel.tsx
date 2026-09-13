@@ -56,8 +56,8 @@ export function SeatPanel({
       className={`relative flex flex-col rounded-2xl ${compact ? 'gap-1 px-2.5 py-2' : 'gap-2 p-3'}`}
       style={{
         background: isTurn
-          ? `linear-gradient(140deg, ${camp.glow} 0%, rgb(10 5 2 / 0.45) 70%)`
-          : 'rgb(10 5 2 / 0.34)',
+          ? `linear-gradient(140deg, ${camp.glow} 0%, rgb(4 16 12 / 0.45) 70%)`
+          : 'rgb(4 16 12 / 0.34)',
         boxShadow: isTurn
           ? `inset 0 0 0 2px ${camp.color}, var(--lift-2)`
           : `inset 0 0 0 1px var(--line-soft)`,
@@ -177,7 +177,7 @@ function Tag({ children, tone }: { children: string; tone?: 'danger' }) {
       className="rounded px-1 py-px"
       style={{
         color: tone === 'danger' ? 'var(--danger)' : 'var(--ink-lo)',
-        background: 'rgb(10 5 2 / 0.45)',
+        background: 'rgb(4 16 12 / 0.45)',
       }}
     >
       {children}

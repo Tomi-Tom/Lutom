@@ -54,47 +54,57 @@ export function TurnBanner({ game, room, camp, name, roll, mine, offset }: TurnB
         : null;
 
   return (
-    <div className="flex flex-col items-center gap-2" aria-live="polite">
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={`${String(game.current)}-${game.phase}-${String(active)}`}
-          initial={{ y: 10, opacity: 0, scale: 0.96 }}
-          animate={{ y: 0, opacity: 1, scale: 1 }}
-          exit={{ y: -8, opacity: 0, scale: 0.96 }}
-          transition={SPRING.badge}
-          className="flex items-center gap-3 rounded-full py-1.5 pr-4 pl-1.5"
-          style={{
-            background: mine
-              ? `linear-gradient(100deg, ${camp.color} 0%, ${camp.shade} 100%)`
-              : 'rgb(10 5 2 / 0.45)',
-            boxShadow: mine ? `0 0 0 1px ${camp.color}, var(--lift-2)` : 'inset 0 0 0 1px var(--line-soft)',
-            color: mine ? camp.ink : 'var(--ink-hi)',
-          }}
-        >
-          <span
-            className="lacquer relative size-7 shrink-0"
+    /* `role="status"` sur le conteneur, qui lui reste monté : c'est ce nœud-là
+       qui porte l'annonce, et il ne bouge pas d'une phase à l'autre. */
+    <div className="flex flex-col items-center gap-2" role="status" aria-live="polite">
+      {/* La grille empile les deux bandeaux dans la même case. Sans
+          `mode="wait"`, le sortant et l'entrant s'animent ensemble — avec, le
+          bandeau partait d'abord et le suivant n'arrivait qu'après, laissant
+          une image vide juste au-dessus du bouton, là où l'oeil revient à
+          chaque tour (rapport, P2, axe D). Et sans la grille, la colonne
+          gagnerait une ligne le temps du croisement : le bouton d'action
+          sauterait à chaque phase, ce qui serait pire encore. */}
+      <div className="grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
+        <AnimatePresence initial={false}>
+          <motion.div
+            data-bandeau=""
+            key={`${String(game.current)}-${game.phase}-${String(active)}`}
+            initial={{ y: 10, opacity: 0, scale: 0.96 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={{ y: -8, opacity: 0, scale: 0.96 }}
+            transition={SPRING.badge}
+            className="flex items-center gap-3 rounded-full py-1.5 pr-4 pl-1.5"
             style={{
-              background: `radial-gradient(120% 120% at 32% 24%, ${camp.color}, ${camp.shade})`,
+              background: mine
+                ? `linear-gradient(100deg, ${camp.color} 0%, ${camp.shade} 100%)`
+                : 'rgb(4 16 12 / 0.45)',
+              boxShadow: mine ? `0 0 0 1px ${camp.color}, var(--lift-2)` : 'inset 0 0 0 1px var(--line-soft)',
+              color: mine ? camp.ink : 'var(--ink-hi)',
             }}
           >
-            {/* Le halo respire tant que la table attend ce joueur : on repère
-                de loin que rien n'est bloqué, seulement en attente. */}
-            {active && (
-              <span
-                className="anim-breathe absolute -inset-1 rounded-full"
-                style={{ background: camp.glow }}
-                aria-hidden="true"
-              />
-            )}
-          </span>
+            <span
+              className="lacquer relative size-7 shrink-0"
+              style={{
+                background: `radial-gradient(120% 120% at 32% 24%, ${camp.color}, ${camp.shade})`,
+              }}
+            >
+              {/* Le halo respire tant que la table attend ce joueur : on repère
+                  de loin que rien n'est bloqué, seulement en attente. */}
+              {active && (
+                <span
+                  className="anim-breathe absolute -inset-1 rounded-full"
+                  style={{ background: camp.glow }}
+                  aria-hidden="true"
+                />
+              )}
+            </span>
 
-          <span className="text-sm font-bold whitespace-nowrap">{headline}</span>
+            <span className="text-sm font-bold whitespace-nowrap">{headline}</span>
 
-          {die !== null && (
-            <DieFace key={die.id} value={die.value} camp={camp} size={26} />
-          )}
-        </motion.div>
-      </AnimatePresence>
+            {die !== null && <DieFace key={die.id} value={die.value} camp={camp} size={26} />}
+          </motion.div>
+        </AnimatePresence>
+      </div>
 
       {aside !== null && active && (
         <span className="text-[11px] font-semibold tracking-[0.08em] uppercase" style={{ color: 'var(--laiton-sur-ardoise)' }}>
@@ -169,7 +179,7 @@ export function DieFace({ value, camp, size = 24 }: { value: number; camp: Camp;
         width: size,
         height: size,
         background: 'linear-gradient(155deg, #fdf6e6 0%, #e6d5b4 100%)',
-        boxShadow: 'inset 0 -2px 3px rgb(44 26 12 / 0.28), 0 2px 4px rgb(10 5 2 / 0.55)',
+        boxShadow: 'inset 0 -2px 3px rgb(16 24 31 / 0.28), 0 2px 4px rgb(4 16 12 / 0.55)',
       }}
       role="img"
       aria-label={`Dé : ${String(value)}`}

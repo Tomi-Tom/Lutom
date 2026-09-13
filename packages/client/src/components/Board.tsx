@@ -111,23 +111,24 @@ export function Board({ game, pawns, moves, beat, awaiting, onPick }: BoardProps
     >
       <defs>
         <linearGradient id="lutom-frame" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#9c6539" />
-          <stop offset="42%" stopColor="#5a3820" />
-          <stop offset="100%" stopColor="#241408" />
+          <stop offset="0%" stopColor="#2e7a58" />
+          <stop offset="42%" stopColor="#144f3d" />
+          <stop offset="100%" stopColor="#07201a" />
         </linearGradient>
         <radialGradient id="lutom-plate" cx="0.3" cy="0.12" r="1">
-          <stop offset="0%" stopColor="#fdf6e8" />
-          <stop offset="52%" stopColor="#f0e0c2" />
-          <stop offset="100%" stopColor="#d3b98d" />
+          <stop offset="0%" stopColor="#fdf8ec" />
+          <stop offset="52%" stopColor="#f2e7cf" />
+          <stop offset="100%" stopColor="#ddc9a0" />
         </radialGradient>
         <radialGradient id="lutom-center" cx="0.34" cy="0.28" r="0.85">
-          <stop offset="0%" stopColor="#f5d68f" />
-          <stop offset="70%" stopColor="#c8912f" />
-          <stop offset="100%" stopColor="#7d5416" />
+          <stop offset="0%" stopColor="#f7dc9c" />
+          <stop offset="70%" stopColor="#e8b23a" />
+          <stop offset="100%" stopColor="#6e4f0f" />
         </radialGradient>
       </defs>
 
-      {/* Le cadre et le carton ne tournent pas : leur lumière vient d'en haut,
+      {/* Le cadre est l'émail vert de la piste, le fond la tôle crème
+          lithographiée, le centre la cloche de laiton. Ils ne tournent pas : leur lumière vient d'en haut,
           la faire pivoter avec le plateau donnerait un objet éclairé par le bas. */}
       <rect x={-7} y={-7} width={114} height={114} rx={7} fill="url(#lutom-frame)" />
       <rect
@@ -148,7 +149,7 @@ export function Board({ game, pawns, moves, beat, awaiting, onPick }: BoardProps
         height={105.2}
         rx={4}
         fill="none"
-        stroke="rgb(44 26 12 / 0.22)"
+        stroke="rgb(16 24 31 / 0.22)"
         strokeWidth={0.5}
       />
 
@@ -271,9 +272,9 @@ function TrackCells({
               width={TILE}
               height={TILE}
               rx={CELL * 0.22}
-              fill={inPlay ? camp.color : '#c9ae83'}
+              fill={inPlay ? camp.color : '#cdc2a6'}
               fillOpacity={inPlay ? 0.16 : 0.14}
-              stroke="rgb(44 26 12 / 0.24)"
+              stroke="rgb(16 24 31 / 0.24)"
               strokeWidth={0.28}
             />
             {exitOf !== undefined && <ExitMark point={point} quadrant={exitOf} options={options} />}
@@ -344,7 +345,7 @@ function Ladder({ quadrant }: { quadrant: number }) {
             rx={CELL * 0.22}
             fill={camp.color}
             fillOpacity={0.3 + (step / LADDER) * 0.5}
-            stroke="rgb(44 26 12 / 0.2)"
+            stroke="rgb(16 24 31 / 0.2)"
             strokeWidth={0.28}
           />
         );
@@ -394,7 +395,7 @@ function Center({ quadrantsInPlay }: { quadrantsInPlay: readonly number[] }) {
             points={`${String(center.x)},${String(center.y)} ${points}`}
             fill={camp.color}
             fillOpacity={quadrantsInPlay.includes(quadrant) ? 0.85 : 0.22}
-            stroke="rgb(44 26 12 / 0.3)"
+            stroke="rgb(16 24 31 / 0.3)"
             strokeWidth={0.3}
           />
         );
@@ -445,8 +446,8 @@ function Stable({ quadrant, rotation }: { quadrant: number; rotation: number }) 
             cx={point.x}
             cy={point.y}
             r={PAWN_RADIUS * 1.12}
-            fill="rgb(44 26 12 / 0.22)"
-            stroke="rgb(44 26 12 / 0.16)"
+            fill="rgb(16 24 31 / 0.22)"
+            stroke="rgb(16 24 31 / 0.16)"
             strokeWidth={0.3}
           />
         );
