@@ -15,6 +15,7 @@ import { useState, type ReactNode } from 'react';
 import { quadrantsFor, type PlayerInfo, type RoomOptions, type RoomView } from '@lutom/engine';
 import { BoutonSon } from '@tombp/arcade';
 
+import { FORMULES, formuleActive, type Formule } from '../anim/formules.js';
 import { campOf, OPTION_COPY, optionBlockedBy, SPRING } from '../anim/tokens.js';
 import {
   addBot,
@@ -52,6 +53,7 @@ export function Lobby({ room }: { room: RoomView }) {
   const seats = Array.from({ length: room.maxPlayers }, (_, seat) => seat);
   const canStart = count >= room.minPlayers && count <= room.maxPlayers;
   const pawnsEach = room.options.deuxChevaux ? 2 : 4;
+  const active = formuleActive(room.options);
 
   const copyLink = async () => {
     const link = invitationLink(room.code, location.origin);
@@ -89,7 +91,7 @@ export function Lobby({ room }: { room: RoomView }) {
               type="button"
               onClick={() => void copyLink()}
               className="rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:brightness-125"
-              style={{ background: 'rgb(10 5 2 / 0.4)', border: '1px solid var(--line-firm)' }}
+              style={{ background: 'rgb(4 16 12 / 0.4)', border: '1px solid var(--line-firm)' }}
             >
               Copier l’invitation
             </button>
@@ -97,7 +99,7 @@ export function Lobby({ room }: { room: RoomView }) {
               type="button"
               onClick={() => void leaveTable()}
               className="rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:brightness-125"
-              style={{ background: 'rgb(10 5 2 / 0.25)', color: 'var(--ink-mid)' }}
+              style={{ background: 'rgb(4 16 12 / 0.25)', color: 'var(--ink-mid)' }}
             >
               Quitter
             </button>
@@ -123,23 +125,55 @@ export function Lobby({ room }: { room: RoomView }) {
           </div>
         </section>
 
+        {/* La première question n'est pas « quelles variantes ? » mais
+            « combien de temps ça dure ? ». Les huit interrupteurs n'étaient
+            pas huit questions égales : trois d'entre eux décidaient de la
+            durée, les cinq autres du goût. Les trois formules répondent donc
+            d'abord, chacune avec sa durée mesurée, et les huit restent
+            entières derrière « Régler à la main ». */}
         <section className="panel rounded-[26px] p-5">
           <SectionTitle
-            title="Les règles de la maison"
+            title="Combien de temps ?"
             aside={isHost ? 'vous décidez' : 'réglées par l’hôte'}
           />
-          <div className="mt-3 grid gap-2.5 lg:grid-cols-2">
-            {OPTION_COPY.map((copy) => (
-              <VariantToggle
-                key={copy.id}
-                id={copy.id}
-                label={copy.label}
-                hint={copy.hint}
-                options={room.options}
+          <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+            {FORMULES.map((formule) => (
+              <CarteFormule
+                key={formule.id}
+                formule={formule}
+                active={active?.id === formule.id}
                 editable={isHost}
+                onChoose={() => void updateOptions(formule.options)}
               />
             ))}
           </div>
+
+          <details className="mt-3">
+            <summary
+              className="flex min-h-11 cursor-pointer items-center text-sm font-semibold"
+              style={{ color: 'var(--ink-lo)' }}
+            >
+              Régler à la main
+              {active === null && (
+                <span className="ml-2 text-xs" style={{ color: 'var(--laiton-sur-ardoise)' }}>
+                  réglage libre en cours
+                </span>
+              )}
+            </summary>
+            <div className="mt-3 grid gap-2.5 lg:grid-cols-2">
+              {OPTION_COPY.map((copy) => (
+                <VariantToggle
+                  key={copy.id}
+                  id={copy.id}
+                  label={copy.label}
+                  hint={copy.hint}
+                  options={room.options}
+                  editable={isHost}
+                />
+              ))}
+            </div>
+          </details>
+
           {!isHost && (
             <p className="mt-3 text-xs" style={{ color: 'var(--ink-lo)' }}>
               Seul l’hôte peut modifier les variantes. Elles se figent au lancement de la
@@ -240,7 +274,7 @@ function SeatCard({
       transition={SPRING.badge}
       className="flex items-center gap-3 rounded-2xl px-3 py-2.5"
       style={{
-        background: `linear-gradient(100deg, ${camp.glow} 0%, rgb(10 5 2 / 0.3) 62%)`,
+        background: `linear-gradient(100deg, ${camp.glow} 0%, rgb(4 16 12 / 0.3) 62%)`,
         boxShadow: isMe ? `inset 0 0 0 2px ${camp.color}` : 'inset 0 0 0 1px var(--line-soft)',
       }}
     >
@@ -273,8 +307,8 @@ function SeatCard({
           <button
             type="button"
             onClick={() => void removeBot(seat)}
-            className="grid size-6 place-items-center rounded-full text-sm transition hover:brightness-150"
-            style={{ background: 'rgb(10 5 2 / 0.45)', color: 'var(--ink-mid)' }}
+            className="grid min-h-11 min-w-11 place-items-center rounded-full text-sm transition hover:brightness-150"
+            style={{ background: 'rgb(4 16 12 / 0.45)', color: 'var(--ink-mid)' }}
           >
             ×<span className="sr-only">Retirer le robot</span>
           </button>
@@ -284,13 +318,63 @@ function SeatCard({
   );
 }
 
+/**
+ * Une formule : son nom, sa durée mesurée en évidence, et ce qu'elle change.
+ *
+ * La durée est le chiffre qu'on cherche, donc elle est le plus gros élément de
+ * la carte. C'est un bouton, pas une case à cocher : on en choisit une, et
+ * choisir la suivante remplace la précédente.
+ */
+function CarteFormule({
+  formule,
+  active,
+  editable,
+  onChoose,
+}: {
+  formule: Formule;
+  active: boolean;
+  editable: boolean;
+  onChoose: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onChoose}
+      disabled={!editable}
+      aria-pressed={active}
+      className="flex min-h-11 flex-col gap-1 rounded-2xl p-3 text-left transition"
+      style={{
+        cursor: editable ? 'pointer' : 'default',
+        background: active ? 'rgb(232 178 58 / 0.13)' : 'rgb(4 16 12 / 0.3)',
+        boxShadow: active
+          ? 'inset 0 0 0 2px var(--laiton-sur-ardoise)'
+          : 'inset 0 0 0 1px var(--line-soft)',
+        opacity: editable || active ? 1 : 0.7,
+      }}
+    >
+      <span className="flex items-baseline justify-between gap-2">
+        <span className="text-sm font-bold">{formule.nom}</span>
+        <span
+          className="tnum text-base font-bold"
+          style={{ color: active ? 'var(--laiton-sur-ardoise)' : 'var(--ink-mid)' }}
+        >
+          {formule.duree}
+        </span>
+      </span>
+      <span className="text-xs leading-snug" style={{ color: 'var(--ink-lo)' }}>
+        {formule.hint}
+      </span>
+    </button>
+  );
+}
+
 function Badge({ tone, children }: { tone: 'laiton' | 'mute' | 'danger'; children: ReactNode }) {
   const color =
     tone === 'laiton' ? 'var(--laiton-sur-ardoise)' : tone === 'danger' ? 'var(--danger)' : 'var(--ink-lo)';
   return (
     <span
       className="rounded-md px-1.5 py-0.5 text-[10px] font-bold tracking-[0.06em] uppercase"
-      style={{ color, background: 'rgb(10 5 2 / 0.4)' }}
+      style={{ color, background: 'rgb(4 16 12 / 0.4)' }}
     >
       {children}
     </span>
@@ -330,14 +414,24 @@ function VariantToggle({
 
   return (
     <label
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      /* Le survol n'existe pas au doigt : l'infobulle d'une variante grisée
+         restait hors de portée de qui n'a pas de souris. Le survol est donc
+         réservé à la souris, et un tap sur une variante bloquée l'ouvre —
+         sans rien changer au comportement d'une variante réglable, qui
+         bascule comme avant. */
+      onPointerEnter={(event) => {
+        if (event.pointerType === 'mouse') setHovered(true);
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'mouse') setHovered(false);
+      }}
+      onClick={() => setHovered((value) => (disabled ? !value : value))}
       className="relative flex gap-3 rounded-2xl p-3 transition"
       style={{
         cursor: disabled ? 'default' : 'pointer',
-        background: checked ? 'rgb(213 156 51 / 0.13)' : 'rgb(10 5 2 / 0.3)',
+        background: checked ? 'rgb(232 178 58 / 0.13)' : 'rgb(4 16 12 / 0.3)',
         boxShadow: checked
-          ? 'inset 0 0 0 1px rgb(213 156 51 / 0.5)'
+          ? 'inset 0 0 0 1px rgb(232 178 58 / 0.5)'
           : 'inset 0 0 0 1px var(--line-soft)',
         opacity: blocked !== null ? 0.5 : 1,
       }}
@@ -385,7 +479,7 @@ function Switch({ checked, muted }: { checked: boolean; muted: boolean }) {
       aria-hidden="true"
       className="relative mt-0.5 block h-6 w-11 shrink-0 rounded-full transition-colors"
       style={{
-        background: checked ? 'var(--laiton)' : 'rgb(10 5 2 / 0.6)',
+        background: checked ? 'var(--laiton)' : 'rgb(4 16 12 / 0.6)',
         boxShadow: 'inset 0 2px 5px rgb(0 0 0 / 0.6)',
         filter: muted ? 'saturate(0.35)' : undefined,
       }}
@@ -394,8 +488,8 @@ function Switch({ checked, muted }: { checked: boolean; muted: boolean }) {
         className="lacquer absolute top-0.5 size-5"
         style={{
           background: checked
-            ? 'radial-gradient(120% 120% at 32% 24%, #fff3d6, #d9b262)'
-            : 'radial-gradient(120% 120% at 32% 24%, #8c775f, #4a3b2c)',
+            ? 'radial-gradient(120% 120% at 32% 24%, #fff3d6, #e0b44e)'
+            : 'radial-gradient(120% 120% at 32% 24%, #6d8378, #33443c)',
         }}
         animate={{ left: checked ? 22 : 2 }}
         transition={SPRING.toggle}
