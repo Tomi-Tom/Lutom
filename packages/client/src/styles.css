@@ -530,6 +530,33 @@ textarea {
   outline-offset: 2px;
 }
 
+/* --- Les allures du cheval -------------------------------------------- */
+
+/**
+ * Le galop : un appui par case, et une ombre qui se resserre en retombant.
+ *
+ * Le déplacement lui-même appartient au ressort `SPRING.pawn` — un cheval
+ * franchit une case, il ne glisse pas. Ce que la feuille ajoute, c'est le sol :
+ * sans ombre qui se resserre à l'atterrissage, le bond se lit comme un
+ * grossissement, pas comme un saut.
+ */
+.pion-galop {
+  animation: lutom-galop 110ms cubic-bezier(0.3, 1.4, 0.4, 1) both;
+}
+
+@keyframes lutom-galop {
+  0% {
+    filter: drop-shadow(0 0.5px 0.8px rgb(4 16 12 / 0.5));
+  }
+  45% {
+    /* En l'air : l'ombre s'éloigne et se dilue. */
+    filter: drop-shadow(0 2.4px 2.6px rgb(4 16 12 / 0.28));
+  }
+  100% {
+    filter: drop-shadow(0 0.5px 0.8px rgb(4 16 12 / 0.5));
+  }
+}
+
 /* --- Mouvement -------------------------------------------------------- */
 
 @keyframes lutom-pop {

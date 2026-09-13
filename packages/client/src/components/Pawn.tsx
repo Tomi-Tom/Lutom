@@ -44,6 +44,8 @@ export interface PawnProps {
   /** Cheval déjà rentré au centre : il a fini, il porte sa couronne. */
   home: boolean;
   label: string;
+  /** `pion-<siège>-<cheval>`, pour que les tests de rendu désignent un pion précis. */
+  testId: string;
   onPick?: (() => void) | undefined;
   onAim?: ((aimed: boolean) => void) | undefined;
 }
@@ -72,6 +74,7 @@ export function Pawn({
   aimed,
   home,
   label,
+  testId,
   onPick,
   onAim,
 }: PawnProps) {
@@ -101,8 +104,16 @@ export function Pawn({
 
   const interactive = playable && onPick !== undefined;
 
+  // L'allure que le pion porte dans sa classe. Elle est là plutôt que dans le
+  // seul `animate` parce que c'est la feuille de style qui tient le sol —
+  // l'ombre qui se resserre à l'atterrissage — et parce qu'une classe se
+  // vérifie au rendu, ce qu'un ressort ne fait pas.
+  const allure = accent?.type === 'pawn-moved' ? ' pion-galop' : '';
+
   return (
     <motion.g
+      data-testid={testId}
+      className={`pion${allure}`}
       animate={travel}
       transition={travelTransition}
       style={{ cursor: interactive ? 'pointer' : 'default' }}
