@@ -83,3 +83,17 @@ describe('Table — un cheval en piste et trois à l’écurie, un 6', () => {
     expect(screen.getByText('case 1')).toBeInTheDocument(); // sortie d’écurie, un seul bouton pour trois chevaux
   });
 });
+
+describe('Table — le bouton de son', () => {
+  it('la table porte un bouton de son, hors de la bande d’action du bas', () => {
+    const state = createGame({ playerCount: 2, options: DEFAULT_OPTIONS }, ZERO_RNG);
+    renderTable(state);
+
+    const bouton = screen.getByRole('button', { name: /son/i });
+    // jsdom ne fait pas de mise en page : le test tient la présence et le
+    // rôle. Que le bouton reste dans l'en-tête et jamais dans `.lutom-actions`
+    // se vérifie à l'œil sur les trois formats (tâche 6.2).
+    expect(bouton).toBeInTheDocument();
+    expect(bouton.closest('header')).not.toBeNull();
+  });
+});

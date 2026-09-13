@@ -10,7 +10,7 @@ import { motion } from 'motion/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 
 import { DEFAULT_OPTIONS } from '@lutom/engine';
-import { LienArcade } from '@tombp/arcade';
+import { BoutonSon, LienArcade } from '@tombp/arcade';
 
 import { CAMPS, SPRING } from '../anim/tokens.js';
 import { Signature } from '../components/Signature.js';
@@ -48,7 +48,10 @@ export function Home({ initialCode }: { initialCode: string }) {
         transition={SPRING.panel}
         className="panel relative z-10 w-[min(27rem,100%)] rounded-[28px] p-7"
       >
-        <LienArcade id="TBP-003" className="absolute right-5 top-5" />
+        <div className="absolute right-5 top-5 flex items-center gap-2">
+          <BoutonSon />
+          <LienArcade id="TBP-003" />
+        </div>
 
         <Herd />
 
