@@ -13,6 +13,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useState, type ReactNode } from 'react';
 
 import { quadrantsFor, type PlayerInfo, type RoomOptions, type RoomView } from '@lutom/engine';
+import { BoutonSon } from '@tombp/arcade';
 
 import { campOf, OPTION_COPY, optionBlockedBy, SPRING } from '../anim/tokens.js';
 import {
@@ -82,7 +83,8 @@ export function Lobby({ room }: { room: RoomView }) {
               {room.code}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <BoutonSon />
             <button
               type="button"
               onClick={() => void copyLink()}

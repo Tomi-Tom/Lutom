@@ -979,7 +979,7 @@ bruitages eux-mêmes viennent en 5.15/5.16.
   zone du pouce — `docs/mobile.md`, « rien de dangereux sur le trajet du
   pouce »)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```tsx
   it('la table porte un bouton de son, hors de la zone d’action du bas', () => {
@@ -995,11 +995,11 @@ bruitages eux-mêmes viennent en 5.15/5.16.
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @lutom/client -- Table.render.test.tsx`
   Attendu : ÉCHEC — aucun bouton nommé « son ».
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   Dans `packages/client/src/screens/Table.tsx`, importer `BoutonSon` depuis
   `@tombp/arcade` et le poser dans le `<header>` (lignes 104-124), à côté du
@@ -1015,7 +1015,7 @@ bruitages eux-mêmes viennent en 5.15/5.16.
   Même geste dans `Home.tsx` (à côté du `LienArcade`) et `Lobby.tsx`
   (en-tête, à côté de « Copier l'invitation »).
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @lutom/client -- Table.render.test.tsx`
   Attendu : test vert.
   Vérification visuelle mobile : `node scripts/audit-mobile.mjs
@@ -1023,7 +1023,7 @@ bruitages eux-mêmes viennent en 5.15/5.16.
   bouton doit mesurer ≥ 44 px et ne recouvrir aucune commande de jeu (point 3
   de la liste de vérification de `docs/mobile.md`).
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Ajoute le bouton de son commun sur les trois écrans"`
 
 ### Tâche 3.4 : transition en deux moitiés à l'arrivée depuis le hub

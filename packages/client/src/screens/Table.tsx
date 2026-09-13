@@ -15,6 +15,7 @@ import { AnimatePresence } from 'motion/react';
 import type { ReactNode } from 'react';
 
 import { dedupeEquivalentMoves, type LegalMove, type RoomView } from '@lutom/engine';
+import { BoutonSon } from '@tombp/arcade';
 
 import { OPTION_COPY, type Camp } from '../anim/tokens.js';
 import { Board } from '../components/Board.js';
@@ -115,6 +116,10 @@ export function Table({ room }: { room: RoomView }) {
 
         <div className="flex items-center gap-2">
           <TablePaused room={room} />
+          {/* En haut, jamais dans `.lutom-actions` : la bande basse est
+              réservée au geste de jeu (docs/mobile.md, « rien de dangereux sur
+              le trajet du pouce »). */}
+          <BoutonSon />
           <button
             type="button"
             onClick={() => void leaveTable()}
