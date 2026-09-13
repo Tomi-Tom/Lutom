@@ -216,6 +216,74 @@ svg [role='button'] {
 }
 
 /**
+ * La piste, vue de la tribune.
+ *
+ * Un plan incliné par `perspective` : les couloirs sont des bandes régulières
+ * qui se resserrent en s'éloignant, comme la ligne droite vue depuis les
+ * gradins. Rien à charger — ni image, ni fonte —, et la pelouse du `.turf`
+ * reste visible derrière l'horizon. Le masque efface le haut de la piste :
+ * sans lui, la ligne de fuite se coupe net au milieu de l'écran.
+ */
+.piste::after {
+  content: '';
+  /* Fixe, et non absolue : l'accueil défile sur un petit écran, et une piste
+     qui défile avec lui se décollerait de l'horizon. */
+  position: fixed;
+  inset: 46% -70% 0 -70%;
+  z-index: 0;
+  pointer-events: none;
+  transform: perspective(50vh) rotateX(60deg);
+  transform-origin: bottom center;
+  background:
+    repeating-linear-gradient(90deg, rgb(242 231 207 / 0.14) 0 2px, transparent 2px 7%),
+    linear-gradient(180deg, var(--color-turf-800) 0%, var(--color-turf-700) 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 34%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 34%);
+}
+
+/**
+ * Le dos de boîte de Lutom : ses commandes sont un guichet, pas une rangée.
+ *
+ * Le gabarit range les `children` en ligne, ce qui convient aux jeux dont
+ * l'accueil tient en deux boutons. Ici les commandes sont un formulaire —
+ * pseudo, mode, code — qui se lit de haut en bas.
+ */
+.lutom-dos .arcade-dos-commandes {
+  display: block;
+  width: 100%;
+  max-width: 27rem;
+  margin-top: 1.25rem;
+}
+
+/* Le pitch du catalogue fait cinq lignes sur un téléphone : le souffle du
+   gabarit, calibré pour deux boutons, coûterait ici un écran de défilement
+   de plus avant d'atteindre le champ de pseudo. */
+.lutom-dos .arcade-dos-corps {
+  padding-block: clamp(0.75rem, 3vh, 2rem);
+}
+
+/*
+ * Le crédit du gabarit, au doigt.
+ *
+ * Le paquet promet que rien chez lui ne fait moins de 44 px ; son pied de
+ * page y échappe — « Tomi-Tom » mesure 55 × 16. On l'entoure de la même
+ * façon que `.signature__name` le faisait déjà : la zone du doigt s'étend,
+ * le mot garde son échelle et la ligne sa hauteur. À retirer le jour où une
+ * version publiée du paquet le corrige.
+ */
+.arcade-dos-pied a,
+.arcade-fin-pied a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.4rem;
+  /* Les marges négatives rendent au pied la place que le rembourrage lui
+     prend : la cible grandit, la ligne ne bouge pas. */
+  margin-block: -0.8rem;
+  margin-inline: -0.4rem;
+}
+
+/**
  * L'affiche d'hippodrome.
  *
  * Archivo Black n'a qu'une graisse et pas d'italique : c'est une famille à
