@@ -914,7 +914,7 @@ les parties 1, 2 et 4 ne le sont pas.
   fichier reste, au cas où une autre tâche s'en serve encore ; sinon, le
   supprimer à la fin de la partie 5 une fois plus aucun import ne le cite)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   Ajouter à `packages/client/src/screens/Table.render.test.tsx` (ou un
   nouveau fichier `Home.render.test.tsx` si l'on préfère isoler l'accueil) :
@@ -927,12 +927,12 @@ les parties 1, 2 et 4 ne le sont pas.
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @lutom/client -- Home`
   Attendu : ÉCHEC — le lien actuel (`BackToHub`) pointe sur
   `https://arcade.tombp.fr` sans identifiant de jeu.
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   Dans `packages/client/src/App.tsx:25`, remplacer :
   ```ts
@@ -955,14 +955,14 @@ les parties 1, 2 et 4 ne le sont pas.
   et ligne 51, remplacer `<BackToHub className="absolute right-5 top-5" />`
   par `<LienArcade id="TBP-003" className="absolute right-5 top-5" />`.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @lutom/client -- Home`
   Attendu : test vert.
   Vérification visuelle : `npx playwright screenshot http://localhost:5174
   --viewport-size=1280,800 captures/accueil-lien-arcade.png` — le losange
   ARCADE reste en haut à gauche, 44 px, comme avant.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Remplace le lien retour maison par le LienArcade du système commun"`
 
 ### Tâche 3.3 : `BoutonSon` et `useVolume()`
