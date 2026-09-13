@@ -2,6 +2,7 @@ import { fileURLToPath, URL } from 'node:url';
 
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { configVitestRendu } from '@tombp/arcade/test';
 import { defineConfig } from 'vite';
 
 const resolve = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -26,8 +27,8 @@ export default defineConfig({
       },
     },
   },
-  test: {
-    environment: 'jsdom',
-    setupFiles: ['./src/setupTests.ts'],
-  },
+  // Le socle de test de rendu de la collection : jsdom, `globals`, et les
+  // doublures communes (`matchMedia`, `AudioContext`, nettoyage entre deux
+  // tests). Notre propre setup vient après le sien.
+  ...configVitestRendu({ test: { setupFiles: ['./src/setupTests.ts'] } }),
 });
