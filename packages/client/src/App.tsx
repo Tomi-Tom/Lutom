@@ -12,7 +12,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { dedupeEquivalentMoves, type NoticePayload, type SyncPayload } from '@lutom/engine';
-import { LienArcade } from '@tombp/arcade';
+import { LienArcade, Rideau } from '@tombp/arcade';
 
 import {
   ANNOUNCEMENT_MS,
@@ -105,6 +105,12 @@ export function App() {
 
   return (
     <div className="relative h-full">
+      {/* La seconde moitié du geste du hub : le rack s'y écrase en un point,
+          le jeu rouvre ce point en plein écran. Même durée, même courbe — le
+          rideau les porte lui-même (320 ms) et se démonte tout seul. À
+          l'arrivée directe, sans passer par le hub, il ne coûte qu'un
+          fondu de trois dixièmes. */}
+      <Rideau sens="ouverture" />
       {screen}
       {/* Le moteur 3D pèse 540 Kio : il ne doit pas se construire tant
           qu'aucune table n'est rejointe, sinon un joueur qui tape son pseudo
