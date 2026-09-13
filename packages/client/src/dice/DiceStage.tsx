@@ -1,5 +1,5 @@
 /**
- * La scène du dé : le voile, le jet, la valeur en très grand.
+ * La scène du dé : son coin de table, le jet, la valeur.
  *
  * Montée une seule fois à la racine de l'application, y compris sur l'accueil :
  * le canevas 3D coûte cher à construire, et il ne doit pas le faire au moment
@@ -22,7 +22,7 @@ type StyleWithVars = CSSProperties & Record<`--${string}`, string>;
 export function DiceStage(): JSX.Element {
   const { mode, phase, shot, timing, hostRef } = useDiceStage();
 
-  // La couleur du camp irrigue toute la scène : voile, halo, chiffre. On lit à
+  // La couleur du camp irrigue toute la scène : halo, liseré, chiffre. On lit à
   // qui est le tour avant même d'avoir lu le nom. Le minutage vient du hook,
   // pour qu'il n'existe qu'une seule table de durées.
   const camp = shot?.camp;
@@ -47,7 +47,11 @@ export function DiceStage(): JSX.Element {
       aria-atomic="true"
       style={style}
     >
-      <div className="dice-veil" />
+      {/* Plus de voile. Il assombrissait et floutait l'écran entier pendant
+          chaque jet : 1,5 s × 497 jets, soit 12,4 minutes par partie sans voir
+          le plateau, pour montrer un chiffre que le serveur avait déjà tiré.
+          Le dé a maintenant son coin de table — le même à chaque jet — et la
+          partie continue de se lire pendant qu'il roule. */}
       <div className="dice-halo" />
 
       {/* Le noeud d'accueil du canevas 3D ne quitte jamais le document, même

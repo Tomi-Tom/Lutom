@@ -1,10 +1,10 @@
 /**
- * La scène du dé.
+ * La scène du dé : le gobelet de feutre, dans son coin de table.
  *
- * Une lampe s'allume au-dessus de la table, le reste s'assombrit, un objet
- * lourd roule sur le bois, puis le résultat s'imprime en très grand. Rien de
- * néon : le voile est brun, la lumière chaude, l'ombre franche, comme si la
- * pièce n'était éclairée que par la suspension au-dessus du plateau.
+ * Le dé a **son coin, toujours le même** : il descend, roule, la valeur
+ * s'inscrit, tout repart. Il ne prend plus l'écran — le voile plein cadre qui
+ * assombrissait et floutait la table pendant chaque jet a disparu, avec les
+ * 12,4 minutes par partie qu'il coûtait en plateau invisible.
  *
  * La couleur du camp qui lance irrigue tout — halo, liseré, chiffre — pour que
  * l'on sache à qui c'est sans lire un seul mot.
@@ -15,19 +15,37 @@
 
 .dice-stage {
   position: fixed;
-  inset: 0;
-  /* Sous le lien de fin de partie (100), les annonces (110) et le bandeau (120). */
+  /* Le coin bas-droit, hors du trajet du pouce : la bande basse appartient au
+     geste de jeu, et rien ne doit s'y poser. En portrait, la scène remonte
+     au-dessus d'elle (voir plus bas). */
+  right: max(0.6rem, env(safe-area-inset-right));
+  bottom: max(0.6rem, env(safe-area-inset-bottom));
+  width: clamp(104px, 21vmin, 196px);
+  height: clamp(104px, 21vmin, 196px);
+  /* Sous les annonces (110) et le bandeau de déconnexion (120). */
   z-index: 90;
   pointer-events: none;
   display: grid;
   place-items: center;
-  overflow: hidden;
+  overflow: visible;
 
   /* Repli tant qu'aucun camp n'a lancé : le laiton de la maison. */
   --camp: var(--laiton, #e8b23a);
-  --camp-shade: #7d5416;
-  --camp-glow: rgb(213 156 51 / 0.4);
+  --camp-shade: #6e4f0f;
+  --camp-glow: rgb(232 178 58 / 0.4);
   --camp-ink: #14100a;
+}
+
+/**
+ * En portrait, la bande d'action occupe toute la largeur du bas : le coin du
+ * dé remonte juste au-dessus d'elle plutôt que de la recouvrir.
+ */
+@media (max-width: 899px) and (orientation: portrait) {
+  .dice-stage {
+    bottom: calc(max(0.6rem, env(safe-area-inset-bottom)) + 7.5rem);
+    width: clamp(92px, 24vmin, 150px);
+    height: clamp(92px, 24vmin, 150px);
+  }
 }
 
 /**
@@ -55,27 +73,13 @@
   transition: opacity var(--leave-ms) ease;
 }
 
-/* --- Le voile ---------------------------------------------------------- */
-
-.dice-veil {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(
-      120% 90% at 50% 46%,
-      rgb(28 16 9 / 0.42) 0%,
-      rgb(20 11 5 / 0.74) 55%,
-      rgb(12 6 2 / 0.9) 100%
-    );
-  backdrop-filter: blur(2px) saturate(0.85);
-  -webkit-backdrop-filter: blur(2px) saturate(0.85);
-}
-
 /** Le halo du camp, posé derrière le dé : la lampe prend sa couleur. */
 .dice-halo {
   position: absolute;
-  inset: 0;
-  background: radial-gradient(46% 40% at 50% 46%, var(--camp-glow) 0%, transparent 70%);
+  /* Déborde le coin : la lumière du camp se voit du plateau sans que la scène
+     elle-même n'y empiète. */
+  inset: -40%;
+  background: radial-gradient(46% 46% at 50% 50%, var(--camp-glow) 0%, transparent 70%);
   opacity: 0;
   transition: opacity 240ms ease;
 }
@@ -140,14 +144,14 @@
 .dice-numeral {
   font-family: var(--font-sans);
   font-weight: 800;
-  font-size: clamp(6rem, 30vmin, 18rem);
+  font-size: clamp(3rem, 11vmin, 5.5rem);
   line-height: 0.86;
   letter-spacing: -0.04em;
   color: var(--camp);
   text-shadow:
     0 2px 0 var(--camp-shade),
-    0 6px 0 rgb(0 0 0 / 0.4),
-    0 24px 44px rgb(4 16 12 / 0.85);
+    0 4px 0 rgb(0 0 0 / 0.4),
+    0 12px 22px rgb(4 16 12 / 0.85);
   animation: lutom-die-stamp 380ms cubic-bezier(0.16, 1.2, 0.3, 1) both;
 }
 
@@ -159,7 +163,7 @@
 }
 
 .dice-camp {
-  font-size: clamp(0.95rem, 2.4vmin, 1.25rem);
+  font-size: clamp(0.62rem, 1.5vmin, 0.8rem);
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -367,15 +371,10 @@
  * Moins de mouvement : on garde l'ordre des étapes, on supprime le tumulte.
  *
  * La feuille principale écrase déjà toutes les durées d'animation ; on désarme
- * ici le flou et le voile animé, qui coûtent cher et n'apprennent rien. Le dé
+ * ici les flous, qui coûtent cher et n'apprennent rien. Le dé
  * apparaît, la valeur s'inscrit, tout part — c'est encore une mise en scène.
  */
 @media (prefers-reduced-motion: reduce) {
-  .dice-veil {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-
   .dice-numeral {
     filter: none;
   }

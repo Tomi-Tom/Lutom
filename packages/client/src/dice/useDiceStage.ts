@@ -40,22 +40,25 @@ export type DicePhase = 'idle' | 'throwing' | 'reading' | 'leaving';
 /**
  * Temps donné au dé pour s'immobiliser, en millisecondes.
  *
- * Volontairement **sous** `HOLD['dice-rolled']` (760 ms) : avec la variante des
- * trois essais, trois lancers se suivent à 760 ms d'intervalle, et une valeur
- * qui s'inscrirait pile à l'instant du suivant ne serait jamais lue. Les
- * 200 ms d'écart sont le temps de lecture minimal garanti dans ce cas.
+ * Volontairement **sous** `HOLD['dice-rolled']` : avec la variante des trois
+ * essais, trois lancers se suivent à l'intervalle de la pose, et une valeur
+ * qui s'inscrirait pile à l'instant du suivant ne serait jamais lue.
  *
- * Aux réglages retenus, la simulation se pose entre 210 et 560 ms (mesuré sur
- * une vingtaine de jets). Un jet exceptionnellement long n'est pas un problème :
- * la valeur s'inscrit quand même, et le dé finit de rouler derrière elle.
+ * Le jet entier durait 1 460 ms, et la table était floutée pendant tout ce
+ * temps : 1,5 s × 497 jets, soit 12,4 minutes de partie passées à ne pas voir
+ * le plateau (rapport, P0 après le rythme). Le voile a disparu — le dé roule
+ * maintenant dans son coin — et la scène est ramenée à 700 ms. La physique n'a
+ * pas besoin d'être finie pour que la valeur s'inscrive : le serveur l'a déjà
+ * tirée, et le dé ne fait que la raconter. Un jet un peu long finit de rouler
+ * derrière le chiffre, dans son coin, sans rien retenir.
  */
-export const THROW_MS = 560;
+export const THROW_MS = 320;
 
 /** Temps pendant lequel la valeur reste inscrite en très grand. */
-export const READ_MS = 600;
+export const READ_MS = 280;
 
-/** Fondu de sortie du voile et du dé. */
-export const LEAVE_MS = 300;
+/** Fondu de sortie du dé et de sa valeur. */
+export const LEAVE_MS = 100;
 
 /**
  * Délai de secours avant d'abandonner la promesse du moteur 3D.

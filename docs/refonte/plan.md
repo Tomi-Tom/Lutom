@@ -1964,7 +1964,7 @@ son honnêteté qui est précieuse, pas son emprise à l'écran actuelle.
   ≈ 260 ms pour un total proche de 700 ms avec `READ_MS`/`LEAVE_MS` réduits en
   proportion)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```ts
   import { stageTiming } from './useDiceStage.js';
@@ -1979,11 +1979,11 @@ son honnêteté qui est précieuse, pas son emprise à l'écran actuelle.
   des fonctions pures de `useDiceStage.ts` — voir les tests actuels du
   client cités par le rapport, « les helpers de `DiceStage` ».)
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @lutom/client -- dice`
   Attendu : ÉCHEC — `totalMs` actuel est `560 + 600 + 300 = 1460`.
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   Dans `useDiceStage.ts`, réduire les trois constantes de minutage (ligne 41
   et les deux qui suivent) :
@@ -2023,7 +2023,7 @@ son honnêteté qui est précieuse, pas son emprise à l'écran actuelle.
   l'écran. Le reste du plateau (chevaux, panneaux, bandeau) redevient
   entièrement lisible pendant le jet — c'est tout le sens du correctif.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @lutom/client -- dice`
   Attendu : test vert.
   Vérification visuelle : reprendre la mesure du rapport («
@@ -2032,7 +2032,7 @@ son honnêteté qui est précieuse, pas son emprise à l'écran actuelle.
   tomber à 0 (il n'y a plus de voile), et le plateau doit rester net et lisible
   pendant tout le jet (capture avant/pendant/après un jet, aux trois formats).
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Supprime le voile du dé : la table reste lisible pendant le jet"`
 
 ### Tâche 5.8 : signature 2 — le galop case par case
