@@ -317,7 +317,7 @@ function ExitMark({
           height={TILE}
           rx={CELL * 0.22}
           fill="none"
-          stroke="var(--brass-lit)"
+          stroke="var(--laiton-sur-ardoise)"
           strokeWidth={0.55}
           strokeDasharray="1.1 0.9"
         />
@@ -406,14 +406,14 @@ function Center({ quadrantsInPlay }: { quadrantsInPlay: readonly number[] }) {
         height={half * 2}
         rx={CELL * 0.16}
         fill="none"
-        stroke="var(--brass-lit)"
+        stroke="var(--laiton-sur-ardoise)"
         strokeWidth={0.7}
       />
       {/* L'étoile de l'arrivée : le seul point du plateau où toutes les
           couleurs finissent, il mérite une marque à lui. */}
       <path
         d={starPath(center, CELL * 0.3, CELL * 0.13)}
-        fill="var(--brass-lit)"
+        fill="var(--laiton-sur-ardoise)"
         fillOpacity={0.9}
       />
     </g>
@@ -514,7 +514,7 @@ function Destination({
         height={size}
         rx={CELL * 0.22}
         fill={eats ? 'var(--danger)' : camp.color}
-        stroke={eats ? 'var(--danger)' : 'var(--brass-lit)'}
+        stroke={eats ? 'var(--danger)' : 'var(--laiton-sur-ardoise)'}
         strokeWidth={0.7}
         animate={{ fillOpacity: aimed ? 0.78 : [0.4, 0.85, 0.4] }}
         transition={
@@ -527,7 +527,7 @@ function Destination({
         cx={point.x}
         cy={point.y}
         fill="none"
-        stroke={eats ? 'var(--danger)' : 'var(--brass-lit)'}
+        stroke={eats ? 'var(--danger)' : 'var(--laiton-sur-ardoise)'}
         strokeWidth={0.45}
         // Rayon de départ explicite : sans lui, le premier rendu écrit
         // r="undefined" dans le DOM avant que l'animation ne prenne la main.

@@ -41,7 +41,7 @@ export function Home({ initialCode }: { initialCode: string }) {
   // `content-center` : le panneau et la signature forment un seul bloc centré,
   // sinon les deux rangées se partagent la hauteur et le nom part au sol.
   return (
-    <div className="wood relative grid min-h-full content-center justify-items-center gap-4 overflow-hidden p-5">
+    <div className="turf relative grid min-h-full content-center justify-items-center gap-4 overflow-hidden p-5">
       <motion.main
         initial={{ y: 24, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
@@ -56,7 +56,7 @@ export function Home({ initialCode }: { initialCode: string }) {
         <Herd />
 
         <h1 className="mt-5 text-[2.75rem] leading-none font-bold tracking-tight">
-          Lu<span style={{ color: 'var(--brass)' }}>tom</span>
+          Lu<span style={{ color: 'var(--laiton)' }}>tom</span>
         </h1>
         <p className="mt-2 text-sm" style={{ color: 'var(--ink-mid)' }}>
           Les petits chevaux, de deux à quatre, avec vos règles de famille.
@@ -107,7 +107,7 @@ export function Home({ initialCode }: { initialCode: string }) {
           <button
             type="submit"
             disabled={!ready}
-            className="brass relative overflow-hidden rounded-2xl px-4 py-3.5 text-base font-bold"
+            className="laiton relative overflow-hidden rounded-2xl px-4 py-3.5 text-base font-bold"
           >
             {mode === 'create' ? 'Ouvrir la table' : 'Rejoindre la table'}
           </button>
@@ -176,7 +176,7 @@ function Tab({
         <motion.span
           layoutId="home-tab"
           className="absolute inset-0 rounded-xl"
-          style={{ background: 'var(--color-parchment-100)' }}
+          style={{ background: 'var(--color-tole-100)' }}
           transition={SPRING.toggle}
         />
       )}

@@ -102,12 +102,12 @@ export function Table({ room }: { room: RoomView }) {
        dépliée. Le bouton « Lancer le dé », posé au ras du bas, se retrouvait
        alors sous la barre du navigateur tant qu'on n'avait pas fait défiler —
        or cet écran ne défile pas, donc il restait inatteignable. */
-    <div className="wood relative flex h-[100dvh] min-h-full flex-col overflow-hidden">
+    <div className="turf relative flex h-[100dvh] min-h-full flex-col overflow-hidden">
       <header className="lutom-marge-cotes lutom-marge-haute relative z-10 flex shrink-0 flex-wrap items-center justify-between gap-2 py-2">
         <div className="flex items-center gap-2">
           <span
             className="tnum rounded-lg px-2 py-1 text-sm font-bold tracking-[0.16em]"
-            style={{ background: 'rgb(10 5 2 / 0.4)', color: 'var(--brass-lit)' }}
+            style={{ background: 'rgb(10 5 2 / 0.4)', color: 'var(--laiton-sur-ardoise)' }}
           >
             {room.code}
           </span>
@@ -273,7 +273,7 @@ function ActionZone({
         // Le raccourci Espace, la relance automatique et le coup unique joué
         // tout seul vivent dans `App` : ce bouton ne fait que le geste explicite.
         aria-keyshortcuts="Space"
-        className="brass sheen relative h-13 w-full overflow-hidden rounded-2xl text-lg font-bold"
+        className="laiton sheen relative h-13 w-full overflow-hidden rounded-2xl text-lg font-bold"
       >
         Lancer le dé
         <span className="ml-2 text-xs font-semibold opacity-70">ou Espace</span>
@@ -299,7 +299,7 @@ function ActionZone({
     return (
       <p
         className="grid h-13 place-items-center rounded-2xl px-4 text-center text-sm font-bold"
-        style={{ background: 'rgb(213 156 51 / 0.14)', color: 'var(--brass-lit)' }}
+        style={{ background: 'rgb(232 178 58 / 0.14)', color: 'var(--laiton-sur-ardoise)' }}
       >
         {moveCount === 0
           ? 'Aucun coup possible — la main passe'
@@ -359,7 +359,7 @@ function MoveChoice({
             // encore le repli sur deux rangées à un libellé illisible.
             className="flex min-h-13 min-w-[4.75rem] flex-1 basis-0 flex-col items-center justify-center rounded-2xl px-2 py-2 text-sm font-bold"
             style={{
-              background: eats ? 'rgb(224 80 63 / 0.22)' : 'rgb(213 156 51 / 0.16)',
+              background: eats ? 'rgb(224 80 63 / 0.22)' : 'rgb(232 178 58 / 0.16)',
               boxShadow: `inset 0 0 0 1.5px ${eats ? 'var(--danger)' : camp.color}`,
               color: 'var(--ink-hi)',
             }}
@@ -395,7 +395,7 @@ function ActiveOptions({ room }: { room: RoomView }) {
           key={copy.id}
           title={copy.hint}
           className="rounded-md px-1.5 py-0.5 text-[10px] font-bold tracking-[0.04em] uppercase"
-          style={{ background: 'rgb(213 156 51 / 0.16)', color: 'var(--brass-lit)' }}
+          style={{ background: 'rgb(232 178 58 / 0.16)', color: 'var(--laiton-sur-ardoise)' }}
         >
           {copy.label}
         </span>

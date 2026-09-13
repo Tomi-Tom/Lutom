@@ -27,7 +27,7 @@ export function BackToHub({ className = '' }: { className?: string }) {
       <span
         aria-hidden="true"
         className="size-2 rounded-[1px] transition-transform duration-200 group-hover:-translate-x-0.5"
-        style={{ background: 'var(--brass)' }}
+        style={{ background: 'var(--laiton)' }}
       />
       Arcade
     </a>

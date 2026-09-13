@@ -26,7 +26,7 @@ function Suspect() {
       cx={10}
       cy={10}
       fill="none"
-      stroke="var(--brass-lit)"
+      stroke="var(--laiton-sur-ardoise)"
       strokeWidth={0.45}
       animate={{ r: [TILE * 0.5, TILE * 1.05], opacity: [0.9, 0] }}
       transition={{ duration: 1.2, repeat: Infinity, ease: 'easeOut' }}

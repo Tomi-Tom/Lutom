@@ -155,7 +155,7 @@ export function Pawn({
             cy={0}
             r={radius * 1.55}
             fill="none"
-            stroke="var(--brass-lit)"
+            stroke="var(--laiton-sur-ardoise)"
             strokeWidth={0.55}
             animate={{ opacity: [0.55, 1, 0.55], scale: [0.94, 1.14, 0.94] }}
             transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
@@ -200,7 +200,7 @@ export function Pawn({
               width={radius * 4}
               height={0.44}
               rx={0.22}
-              fill="var(--brass-lit)"
+              fill="var(--laiton-sur-ardoise)"
               transform={`rotate(${String(angle)})`}
             />
           ))}
@@ -244,7 +244,7 @@ export function Pawn({
               cy={0}
               r={radius * 1.18}
               fill="none"
-              stroke="var(--brass-lit)"
+              stroke="var(--laiton-sur-ardoise)"
               strokeWidth={0.34}
             />
           )}

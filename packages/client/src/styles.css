@@ -5,86 +5,93 @@
 @import '@fontsource/jetbrains-mono/700.css';
 
 /**
- * Lutom, direction artistique.
+ * Lutom, direction artistique : **l'hippodrome de poche, dimanche quinze heures**.
  *
- * Un plateau de petits chevaux est un objet : du noyer verni, de la feutrine,
- * des pions laqués, des ombres franches parce que la lampe est juste au-dessus
- * de la table. Tout part de là. La couleur des camps n'est jamais atténuée :
- * rouge, bleu, vert et jaune sont le sujet, pas un accent.
+ * Le plateau de petits chevaux cesse d'être un meuble de salon pour devenir le
+ * jouet en tôle lithographiée qu'on sortait de sa boîte : piste d'émail vert,
+ * tôle crème, ardoise de cotes à la craie, cloche de laiton, et quatre
+ * casaques de jockey. La couleur des camps n'est jamais atténuée : elles sont
+ * le sujet, pas un accent.
  *
- * Les couleurs de camp sont dupliquées ici et dans `anim/tokens.ts` — le CSS ne
- * peut pas lire le TypeScript, et l'inverse coûterait un calcul de style au
- * rendu. Les deux tables sont voisines dans le dépôt et doivent être modifiées
- * ensemble.
+ * Deux tables jumelles, à modifier ensemble — ici et dans `anim/tokens.ts` :
+ * les quatre casaques, et les deux valeurs du laiton (une par fond ; voir
+ * `anim/contraste.test.ts`, qui les tient à leur seuil). Le CSS ne peut pas
+ * lire le TypeScript, et l'inverse coûterait un calcul de style au rendu.
  */
 
 @theme {
-  --font-sans: 'Outfit Variable', ui-rounded, 'Segoe UI', system-ui, sans-serif;
+  --font-sans: 'Archivo', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Archivo Black', var(--font-sans);
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
-  /* Le bois de la table, du plus profond au plus éclairé. */
-  --color-wood-900: #1c1009;
-  --color-wood-800: #2b1a0f;
-  --color-wood-700: #3f2716;
-  --color-wood-600: #5a3820;
-  --color-wood-500: #7b4d2c;
-  --color-wood-400: #9c6539;
+  /* Le turf : le vert hors piste, et le fond de tout l'écran. */
+  --color-turf-900: #0a2a20;
+  --color-turf-800: #0e3b2e;
+  --color-turf-700: #144f3d;
 
-  /* Le carton du plateau et la feutrine des panneaux. */
-  --color-parchment-50: #fbf3e2;
-  --color-parchment-100: #f4e7cf;
-  --color-parchment-200: #e9d7b5;
-  --color-parchment-300: #d9c096;
+  /* La tôle crème, le plateau et l'émail. */
+  --color-tole-50: #faf4e6;
+  --color-tole-100: #f2e7cf;
+  --color-tole-200: #e6d5ac;
 
-  --color-felt-700: #12503a;
-  --color-felt-600: #196a4c;
-  --color-felt-500: #22855e;
+  /* L'ardoise de cotes : panneaux, cartes, tout ce qui flotte au-dessus. */
+  --color-ardoise-900: #10181f;
+  --color-ardoise-800: #1b2a38;
+  --color-ardoise-700: #28394a;
 
-  --color-brass: #c8912f;
-  --color-brass-lit: #e6b552;
+  --color-laiton: #e8b23a;
+  --color-laiton-lit: #f5cc6b;
 
-  --color-camp-0: #e0342b;
-  --color-camp-1: #2f74d8;
-  --color-camp-2: #2ea15a;
-  --color-camp-3: #efb417;
+  /* Casaques des quatre camps. */
+  --color-camp-0: #d8452f;
+  --color-camp-1: #2a5cc7;
+  --color-camp-2: #2e9e5b;
+  --color-camp-3: #f0c21f;
 }
 
 :root {
   color-scheme: dark;
 
-  --ink-hi: #fbf3e2;
-  --ink-mid: #d5bd97;
-  --ink-lo: #a78a63;
+  /* Encre posée sur le turf et sur l'ardoise. */
+  --ink-hi: #f2e7cf;
+  --ink-mid: #b9cebf;
+  --ink-lo: #7d9284;
 
-  /* Encre posée sur le parchemin : là, on écrit en brun, pas en blanc. */
-  --paper-hi: #2c1a0c;
-  --paper-mid: #6a4c2e;
-  --paper-lo: #97764f;
+  /* Encre posée sur la tôle crème : là, on écrit en ardoise, pas en crème. */
+  --paper-hi: #10181f;
+  --paper-mid: #3c4f5e;
+  --paper-lo: #6b7f8c;
 
-  --brass: #d59c33;
-  --brass-lit: #f0c463;
-  --brass-soft: rgb(213 156 51 / 0.2);
+  /* Le laiton de base, pour ce qui décore sans avoir à se lire. */
+  --laiton: #e8b23a;
+  --laiton-doux: rgb(232 178 58 / 0.2);
 
-  --danger: #e0503f;
-  --good: #4fbc7c;
+  /* Un accent ne s'emploie pas sur deux fonds : deux valeurs, une par fond
+     (leçon de Tartopom — voir `anim/contraste.test.ts`, et les constantes
+     jumelles de `anim/tokens.ts`). */
+  --laiton-sur-ardoise: #f5cc6b;
+  --laiton-sur-tole: #8a5a12;
 
-  --line-soft: rgb(255 244 224 / 0.1);
-  --line-firm: rgb(255 244 224 / 0.2);
-  --line-paper: rgb(44 26 12 / 0.14);
+  --danger: #d8452f;
+  --good: #2e9e5b;
 
-  /* Ombres franches : une lampe unique, haute, un peu devant. */
-  --lift-1: 0 1px 0 rgb(255 244 224 / 0.06), 0 2px 4px rgb(10 5 2 / 0.4);
-  --lift-2: 0 2px 0 rgb(255 244 224 / 0.05), 0 10px 20px -8px rgb(10 5 2 / 0.6);
-  --lift-3: 0 3px 0 rgb(0 0 0 / 0.35), 0 24px 44px -18px rgb(10 5 2 / 0.75);
-  --carve: inset 0 2px 6px rgb(10 5 2 / 0.55), inset 0 -1px 0 rgb(255 244 224 / 0.06);
+  --line-soft: rgb(242 231 207 / 0.1);
+  --line-firm: rgb(242 231 207 / 0.2);
+  --line-paper: rgb(16 24 31 / 0.14);
+
+  /* Ombres franches : le soleil de quinze heures, haut, un peu devant. */
+  --lift-1: 0 1px 0 rgb(242 231 207 / 0.06), 0 2px 4px rgb(4 16 12 / 0.4);
+  --lift-2: 0 2px 0 rgb(242 231 207 / 0.05), 0 10px 20px -8px rgb(4 16 12 / 0.6);
+  --lift-3: 0 3px 0 rgb(0 0 0 / 0.35), 0 24px 44px -18px rgb(4 16 12 / 0.75);
+  --carve: inset 0 2px 6px rgb(4 16 12 / 0.55), inset 0 -1px 0 rgb(242 231 207 / 0.06);
 
   /* Le cadre commun (`@tombp/arcade`) n'écrit aucune couleur : ses cinq
      composants lisent ces quatre variables, et c'est ainsi qu'il porte la
      couleur de Lutom plutôt que celle du hub. */
   --arcade-encre: var(--ink-mid);
-  --arcade-fond: rgb(10 5 2 / 0.35);
+  --arcade-fond: rgb(4 16 12 / 0.35);
   --arcade-trait: var(--line-firm);
-  --arcade-accent: var(--brass-lit);
+  --arcade-accent: var(--laiton-sur-ardoise);
   --arcade-fond-sur-accent: var(--paper-hi);
 }
 
@@ -102,7 +109,7 @@ body {
   margin: 0;
   font-family: var(--font-sans);
   color: var(--ink-hi);
-  background: var(--color-wood-900);
+  background: var(--color-turf-900);
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
   /* On tape sur un plateau : ni halo bleu de tap, ni sélection de texte sur un
@@ -219,32 +226,33 @@ svg [role='button'] {
 }
 
 /**
- * Le plateau de la table : noyer verni, veiné, éclairé au centre.
- * Le veinage est un dégradé répété, pas une image : rien à charger, et il
- * reste net à toutes les tailles.
+ * Le tapis de l'écran : la pelouse de l'hippodrome, tondue en bandes.
+ *
+ * Les bandes sont un dégradé répété, pas une image : rien à charger, et elles
+ * restent nettes à toutes les tailles. Le halo du haut est le soleil de
+ * quinze heures, qui tombe un peu devant — la même lampe que toutes les ombres.
  */
-.wood {
+.turf {
   position: relative;
   background:
     radial-gradient(
       120% 90% at 50% 12%,
-      rgb(155 101 57 / 0.42) 0%,
-      rgb(90 56 32 / 0.24) 38%,
+      rgb(46 158 91 / 0.34) 0%,
+      rgb(20 79 61 / 0.22) 38%,
       transparent 72%
     ),
     repeating-linear-gradient(
       96deg,
-      rgb(0 0 0 / 0.12) 0px,
+      rgb(0 0 0 / 0.1) 0px,
       rgb(0 0 0 / 0) 3px,
-      rgb(255 210 150 / 0.035) 7px,
-      rgb(0 0 0 / 0.1) 13px
+      rgb(210 255 220 / 0.03) 7px,
+      rgb(0 0 0 / 0.09) 13px
     ),
-    linear-gradient(178deg, var(--color-wood-700) 0%, var(--color-wood-900) 100%);
-  box-shadow: inset 0 0 180px rgb(10 5 2 / 0.7);
+    linear-gradient(178deg, var(--color-turf-700) 0%, var(--color-turf-900) 100%);
+  box-shadow: inset 0 0 180px rgb(4 16 12 / 0.7);
 }
 
-/* Grain du vernis. Statique, jamais animé : c'est une matière, pas un effet. */
-.wood::before {
+.turf::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -254,35 +262,36 @@ svg [role='button'] {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/** Panneau de feutrine sombre, posé sur le bois, avec son ombre portée. */
+/** Ardoise de cotes, posée sur la pelouse, avec son ombre portée. */
 .panel {
   background:
-    linear-gradient(180deg, rgb(255 240 214 / 0.07) 0%, rgb(255 240 214 / 0.02) 40%, rgb(0 0 0 / 0.12) 100%),
-    var(--color-wood-800);
+    linear-gradient(180deg, rgb(242 231 207 / 0.07) 0%, rgb(242 231 207 / 0.02) 40%, rgb(0 0 0 / 0.12) 100%),
+    var(--color-ardoise-800);
   border: 1px solid var(--line-soft);
   box-shadow: var(--lift-3);
 }
 
-/** Carte de parchemin : là où l'on écrit noir sur clair, comme la règle du jeu. */
+/** Tôle crème : là où l'on écrit sombre sur clair, comme la règle du jeu. */
 .paper {
   background:
-    radial-gradient(120% 100% at 20% 0%, #fff8ea 0%, var(--color-parchment-100) 55%, var(--color-parchment-200) 100%);
+    radial-gradient(120% 100% at 20% 0%, var(--color-tole-50) 0%, var(--color-tole-100) 55%, var(--color-tole-200) 100%);
   color: var(--paper-hi);
-  box-shadow: var(--lift-3), inset 0 -3px 0 rgb(44 26 12 / 0.1);
+  box-shadow: var(--lift-3), inset 0 -3px 0 rgb(16 24 31 / 0.1);
 
-  /* Le parchemin retourne la lumière : les quatre variables du cadre commun
-     sont relues ici avec la palette claire. Sans cela, l'écran de fin — posé
-     sur ce papier — écrirait en encre de bois, illisible. */
+  /* La tôle retourne la lumière : les quatre variables du cadre commun sont
+     relues ici avec la palette claire, et le laiton prend sa seconde valeur,
+     celle qui tient son contraste sur la crème. Sans cela, l'écran de fin —
+     posé sur cette tôle — écrirait en laiton d'ardoise, illisible. */
   --arcade-encre: var(--paper-hi);
-  --arcade-fond: rgb(44 26 12 / 0.06);
+  --arcade-fond: rgb(16 24 31 / 0.06);
   --arcade-trait: var(--line-paper);
-  --arcade-accent: var(--brass);
-  --arcade-fond-sur-accent: #fff8ea;
+  --arcade-accent: var(--laiton-sur-tole);
+  --arcade-fond-sur-accent: var(--color-tole-50);
 }
 
 /** Renfoncement : champ de saisie, rainure, logement de pion. */
 .carved {
-  background: rgb(10 5 2 / 0.34);
+  background: rgb(4 16 12 / 0.34);
   box-shadow: var(--carve);
   border: 1px solid var(--line-soft);
 }
@@ -298,7 +307,7 @@ svg [role='button'] {
     inset 0 -3px 6px rgb(0 0 0 / 0.45),
     inset 0 2px 3px rgb(255 255 255 / 0.35),
     0 2px 0 rgb(0 0 0 / 0.4),
-    0 8px 14px -6px rgb(10 5 2 / 0.7);
+    0 8px 14px -6px rgb(4 16 12 / 0.7);
 }
 
 .lacquer::after {
@@ -314,15 +323,15 @@ svg [role='button'] {
   pointer-events: none;
 }
 
-/** Bouton principal : laiton bombé, franc, qui s'enfonce quand on appuie. */
-.brass {
-  background: linear-gradient(180deg, #f0c463 0%, #d59c33 48%, #a97420 100%);
-  color: #2b1a05;
+/** Bouton principal : la cloche de laiton, bombée, qui s'enfonce quand on appuie. */
+.laiton {
+  background: linear-gradient(180deg, #f5cc6b 0%, #e8b23a 48%, #a97a16 100%);
+  color: #14100a;
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.5),
     inset 0 -2px 0 rgb(0 0 0 / 0.25),
-    0 3px 0 #7d5416,
-    0 10px 18px -8px rgb(10 5 2 / 0.8);
+    0 3px 0 #6e4f0f,
+    0 10px 18px -8px rgb(4 16 12 / 0.8);
   transition:
     transform 120ms cubic-bezier(0.2, 0.8, 0.3, 1),
     filter 120ms ease;
@@ -331,27 +340,27 @@ svg [role='button'] {
 /* Le survol n'existe pas au doigt : un bouton resté « soulevé » après le tap
    laisse croire qu'il est encore armé. On le réserve à la souris. */
 @media (hover: hover) and (pointer: fine) {
-  .brass:hover:not(:disabled) {
+  .laiton:hover:not(:disabled) {
     filter: brightness(1.06);
     transform: translateY(-1px);
   }
 }
 
-.brass:active:not(:disabled) {
+.laiton:active:not(:disabled) {
   transform: translateY(2px);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.35),
     inset 0 -1px 0 rgb(0 0 0 / 0.25),
-    0 1px 0 #7d5416;
+    0 1px 0 #6e4f0f;
 }
 
-.brass:disabled {
+.laiton:disabled {
   filter: grayscale(0.55) brightness(0.75);
   box-shadow: 0 2px 0 rgb(0 0 0 / 0.35);
 }
 
 /**
- * La signature de l'auteur : du laiton gravé dans le noyer.
+ * La signature de l'auteur : du laiton gravé dans l'ardoise.
  *
  * Sur cette table, tout objet est éclairé par une lampe unique posée devant, et
  * réagit en se soulevant — le bouton principal le fait déjà. Le nom fait le même
@@ -366,9 +375,9 @@ svg [role='button'] {
   position: relative;
   display: inline-block;
   font-weight: 700;
-  color: var(--brass);
+  color: var(--laiton);
   text-decoration: none;
-  text-shadow: 0 1px 0 rgb(10 5 2 / 0.6);
+  text-shadow: 0 1px 0 rgb(4 16 12 / 0.6);
   transition:
     color 180ms ease,
     text-shadow 180ms ease,
@@ -391,8 +400,8 @@ svg [role='button'] {
 
 .signature__name:hover,
 .signature__name:focus-visible {
-  color: var(--brass-lit);
-  text-shadow: 0 1px 0 rgb(10 5 2 / 0.6), 0 0 14px rgb(240 196 99 / 0.45);
+  color: var(--laiton-sur-ardoise);
+  text-shadow: 0 1px 0 rgb(4 16 12 / 0.6), 0 0 14px rgb(245 204 107 / 0.45);
   transform: translateY(-1px);
 }
 
@@ -400,7 +409,7 @@ svg [role='button'] {
    allumé dès le départ, sinon rien ne dit qu'on peut le toucher. */
 @media (hover: none) {
   .signature__name {
-    color: var(--brass-lit);
+    color: var(--laiton-sur-ardoise);
   }
 }
 
@@ -425,7 +434,7 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--laiton-sur-ardoise);
   outline-offset: 2px;
 }
 
@@ -469,7 +478,7 @@ textarea {
   }
 }
 
-/** Reflet qui balaie le laiton d'un bouton en attente d'être pressé. */
+/** Reflet qui balaie la cloche d'un bouton en attente d'être pressé. */
 @keyframes lutom-sheen {
   from {
     background-position: -140% 0;

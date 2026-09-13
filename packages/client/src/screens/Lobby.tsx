@@ -64,7 +64,7 @@ export function Lobby({ room }: { room: RoomView }) {
   };
 
   return (
-    <div className="wood relative min-h-full overflow-auto p-4 sm:p-6">
+    <div className="turf relative min-h-full overflow-auto p-4 sm:p-6">
       <motion.main
         initial={{ y: 18, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
@@ -79,7 +79,7 @@ export function Lobby({ room }: { room: RoomView }) {
             >
               Code de la table
             </p>
-            <p className="tnum text-[2.6rem] leading-none font-bold tracking-[0.2em]" style={{ color: 'var(--brass-lit)' }}>
+            <p className="tnum text-[2.6rem] leading-none font-bold tracking-[0.2em]" style={{ color: 'var(--laiton-sur-ardoise)' }}>
               {room.code}
             </p>
           </div>
@@ -153,7 +153,7 @@ export function Lobby({ room }: { room: RoomView }) {
             type="button"
             onClick={() => void startGame()}
             disabled={!canStart}
-            className="brass relative overflow-hidden rounded-[22px] px-4 py-4 text-lg font-bold"
+            className="laiton relative overflow-hidden rounded-[22px] px-4 py-4 text-lg font-bold"
           >
             {canStart
               ? 'Lancer la partie'
@@ -265,7 +265,7 @@ function SeatCard({
       </span>
 
       <span className="flex shrink-0 items-center gap-1.5">
-        {player.isHost && <Badge tone="brass">Hôte</Badge>}
+        {player.isHost && <Badge tone="laiton">Hôte</Badge>}
         {player.isBot && <Badge tone="mute">Robot</Badge>}
         {player.standIn && <Badge tone="danger">Remplacé</Badge>}
         {!player.connected && !player.isBot && <Badge tone="danger">Absent</Badge>}
@@ -284,9 +284,9 @@ function SeatCard({
   );
 }
 
-function Badge({ tone, children }: { tone: 'brass' | 'mute' | 'danger'; children: ReactNode }) {
+function Badge({ tone, children }: { tone: 'laiton' | 'mute' | 'danger'; children: ReactNode }) {
   const color =
-    tone === 'brass' ? 'var(--brass-lit)' : tone === 'danger' ? 'var(--danger)' : 'var(--ink-lo)';
+    tone === 'laiton' ? 'var(--laiton-sur-ardoise)' : tone === 'danger' ? 'var(--danger)' : 'var(--ink-lo)';
   return (
     <span
       className="rounded-md px-1.5 py-0.5 text-[10px] font-bold tracking-[0.06em] uppercase"
@@ -385,7 +385,7 @@ function Switch({ checked, muted }: { checked: boolean; muted: boolean }) {
       aria-hidden="true"
       className="relative mt-0.5 block h-6 w-11 shrink-0 rounded-full transition-colors"
       style={{
-        background: checked ? 'var(--brass)' : 'rgb(10 5 2 / 0.6)',
+        background: checked ? 'var(--laiton)' : 'rgb(10 5 2 / 0.6)',
         boxShadow: 'inset 0 2px 5px rgb(0 0 0 / 0.6)',
         filter: muted ? 'saturate(0.35)' : undefined,
       }}

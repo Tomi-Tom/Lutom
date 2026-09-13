@@ -1411,7 +1411,7 @@ casaques de jockey, cloche de laiton, ardoise de cotes à la craie.
 - Créer : `packages/client/src/anim/contraste.ts`
 - Test : `packages/client/src/anim/contraste.test.ts`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   Créer `packages/client/src/anim/contraste.test.ts` :
 
@@ -1441,11 +1441,11 @@ casaques de jockey, cloche de laiton, ardoise de cotes à la craie.
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @lutom/client -- contraste.test.ts`
   Attendu : ÉCHEC — ni `./contraste.js` ni `LAITON_SUR_ARDOISE` n'existent.
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   Créer `packages/client/src/anim/contraste.ts` :
 
@@ -1558,7 +1558,7 @@ casaques de jockey, cloche de laiton, ardoise de cotes à la craie.
   ];
   ```
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @lutom/client -- contraste.test.ts`
   Attendu : tests verts.
   Puis `npm run typecheck -w @lutom/client && npm run build -w @lutom/client`
@@ -1567,7 +1567,7 @@ casaques de jockey, cloche de laiton, ardoise de cotes à la craie.
   Vérification visuelle : capture de l'accueil, du salon et de la table —
   aucun texte illisible, aucun brun résiduel.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Change la palette du bois verni pour l'hippodrome de poche"`
 
 ### Tâche 5.2 : la typographie, Google Fonts, sous-ensemble latin
