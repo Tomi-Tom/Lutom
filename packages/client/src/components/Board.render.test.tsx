@@ -1,14 +1,16 @@
 /**
  * Ce que le plateau montre de lui-même.
  *
- * Une signature de la refonte s'y accroche pour l'instant : la cloche de
- * départ, qui sonne quand un cheval quitte son écurie. Elle répond à l'état du
- * jeu, et c'est cette correspondance — pas le mouvement — qui se vérifie ici.
+ * Deux signatures de la refonte s'y accrochent : la cloche de départ, qui
+ * sonne quand un cheval quitte son écurie, et les marches de l'échelle qui
+ * s'allument devant un cheval dans la dernière ligne droite. Toutes deux
+ * répondent à l'état du jeu, et c'est cette correspondance — pas le
+ * mouvement — qui se vérifie ici.
  */
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { createGame, DEFAULT_OPTIONS, STABLE, viewFor } from '@lutom/engine';
+import { createGame, DEFAULT_OPTIONS, STABLE, TRACK, viewFor } from '@lutom/engine';
 
 import type { BeatView } from '../lib/store.js';
 import { Board } from './Board.js';
@@ -44,5 +46,21 @@ describe('La cloche de départ', () => {
     pawns[1] = [0, STABLE, STABLE, STABLE];
     render(plateau(pawns, { id: 2, event: { type: 'pawn-out', seat: 1, pawn: 0 } }));
     expect(screen.getAllByTestId('cloche-depart')).toHaveLength(1);
+  });
+});
+
+describe('La dernière ligne droite', () => {
+  it('allume une marche par pas restant devant un cheval en échelle', () => {
+    const pawns = AU_PRE();
+    // L'échelle compte six marches (`TRACK` à `TRACK + 5`) : posé sur la
+    // quatrième, il lui en reste deux devant lui.
+    pawns[0] = [TRACK + 3, STABLE, STABLE, STABLE];
+    render(plateau(pawns, null));
+    expect(screen.getAllByTestId('marche-allumee')).toHaveLength(2);
+  });
+
+  it('n’allume rien tant que personne n’est entré dans l’échelle', () => {
+    render(plateau(AU_PRE(), null));
+    expect(screen.queryAllByTestId('marche-allumee')).toHaveLength(0);
   });
 });

@@ -90,6 +90,14 @@ export function Board({ game, pawns, moves, beat, awaiting, onPick }: BoardProps
     [pawns, game.quadrants],
   );
 
+  // La dernière ligne droite : les marches restant devant un cheval en échelle
+  // s'allument. Le calcul vit ici, avec les positions affichées, pour que
+  // l'échelle suive le cheval pas à pas plutôt que l'état du serveur.
+  const litSteps = useMemo(
+    () => ladderGlow(pawns, (seat) => game.quadrants[seat] ?? 0),
+    [pawns, game.quadrants],
+  );
+
   // La cloche ne sonne qu'au-dessus de l'écurie concernée : on retient le
   // quadrant du cheval qui sort, pas le fait qu'un cheval soit sorti. Quatre
   // cloches qui sonnent ensemble ne diraient plus qui part.
@@ -182,7 +190,11 @@ export function Board({ game, pawns, moves, beat, awaiting, onPick }: BoardProps
       <g transform={`rotate(${String(rotation)} 50 50)`}>
         <TrackCells options={game.options} quadrantsInPlay={quadrantsInPlay} />
         {quadrantsInPlay.map((quadrant) => (
-          <Ladder key={`ladder-${String(quadrant)}`} quadrant={quadrant} />
+          <Ladder
+            key={`ladder-${String(quadrant)}`}
+            quadrant={quadrant}
+            lit={litSteps.get(quadrant) ?? EMPTY_STEPS}
+          />
         ))}
         <Center quadrantsInPlay={quadrantsInPlay} />
         {quadrantsInPlay.map((quadrant) => (
@@ -342,8 +354,14 @@ function ExitMark({
   );
 }
 
-/** L'échelle d'une couleur : six marches privées, de plus en plus lumineuses. */
-function Ladder({ quadrant }: { quadrant: number }) {
+/**
+ * L'échelle d'une couleur : six marches privées, de plus en plus lumineuses.
+ *
+ * Les marches restant devant un cheval engagé s'allument de laiton, de plus en
+ * plus fort à l'approche du centre : c'est la dernière ligne droite, et la
+ * seule chose du plateau qui dise, sans chiffre, ce qu'il reste à faire.
+ */
+function Ladder({ quadrant, lit }: { quadrant: number; lit: ReadonlySet<number> }) {
   const camp = campOf(quadrant);
   return (
     <g>
@@ -351,22 +369,75 @@ function Ladder({ quadrant }: { quadrant: number }) {
         const step = offset + 1;
         const point = ladderXY(quadrant, step);
         return (
-          <rect
-            key={`step-${String(step)}`}
-            x={point.x - TILE / 2}
-            y={point.y - TILE / 2}
-            width={TILE}
-            height={TILE}
-            rx={CELL * 0.22}
-            fill={camp.color}
-            fillOpacity={0.3 + (step / LADDER) * 0.5}
-            stroke="rgb(16 24 31 / 0.2)"
-            strokeWidth={0.28}
-          />
+          <g key={`step-${String(step)}`}>
+            <rect
+              x={point.x - TILE / 2}
+              y={point.y - TILE / 2}
+              width={TILE}
+              height={TILE}
+              rx={CELL * 0.22}
+              fill={camp.color}
+              fillOpacity={0.3 + (step / LADDER) * 0.5}
+              stroke="rgb(16 24 31 / 0.2)"
+              strokeWidth={0.28}
+            />
+            {lit.has(step) && (
+              <motion.rect
+                data-testid="marche-allumee"
+                x={point.x - TILE / 2}
+                y={point.y - TILE / 2}
+                width={TILE}
+                height={TILE}
+                rx={CELL * 0.22}
+                fill="var(--laiton-sur-ardoise)"
+                stroke="var(--laiton-sur-ardoise)"
+                strokeWidth={0.42}
+                // Le halo monte avec la marche : la dernière, celle qui touche
+                // le centre, est la plus chaude des six.
+                animate={{ fillOpacity: [0.1, 0.16 + (step / LADDER) * 0.3, 0.1] }}
+                transition={{
+                  duration: 1.6,
+                  repeat: Infinity,
+                  ease: 'easeInOut',
+                  // Les marches s'allument l'une après l'autre, du cheval vers
+                  // l'arrivée : l'échelle indique un sens, pas une zone.
+                  delay: step * 0.08,
+                }}
+              />
+            )}
+          </g>
         );
       })}
     </g>
   );
+}
+
+/** Aucune marche allumée : la même instance pour toutes les échelles au repos. */
+const EMPTY_STEPS: ReadonlySet<number> = new Set<number>();
+
+/**
+ * Les marches allumées de chaque couleur, quadrant par quadrant.
+ *
+ * On n'allume que les marches **devant** le cheval : celle où il est posé
+ * resterait comptée dans « ce qu'il lui reste », et le joueur lirait un pas de
+ * trop. Deux chevaux d'une même couleur partagent l'allumage — une marche est
+ * allumée ou elle ne l'est pas, elle ne l'est pas deux fois.
+ */
+function ladderGlow(
+  pawns: readonly (readonly number[])[],
+  quadrantOf: (seat: number) => number,
+): Map<number, Set<number>> {
+  const lit = new Map<number, Set<number>>();
+  pawns.forEach((row, seat) => {
+    const quadrant = quadrantOf(seat);
+    for (const position of row) {
+      if (!isOnLadder(position)) continue;
+      const steps = lit.get(quadrant) ?? new Set<number>();
+      for (let step = position - TRACK + 2; step <= LADDER; step += 1) steps.add(step);
+      lit.set(quadrant, steps);
+    }
+  });
+  return lit;
 }
 
 /** L'arrivée : quatre quartiers qui pointent vers les quatre échelles. */
