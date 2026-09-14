@@ -35,7 +35,7 @@ import {
   type Point,
 } from '@lutom/engine';
 
-import { campOf } from '../anim/tokens.js';
+import { campOf, SPRING, type Camp } from '../anim/tokens.js';
 import {
   boardRotation,
   HOME_SCALE,
@@ -43,6 +43,7 @@ import {
   pawnPoint,
   PAWN_RADIUS,
   stablePen,
+  type Rect,
 } from '../lib/layout.js';
 import type { BeatView } from '../lib/store.js';
 import { Pawn, type PawnAccent } from './Pawn.js';
@@ -88,6 +89,14 @@ export function Board({ game, pawns, moves, beat, awaiting, onPick }: BoardProps
     () => layoutPawns(pawns, (seat) => game.quadrants[seat] ?? 0),
     [pawns, game.quadrants],
   );
+
+  // La cloche ne sonne qu'au-dessus de l'écurie concernée : on retient le
+  // quadrant du cheval qui sort, pas le fait qu'un cheval soit sorti. Quatre
+  // cloches qui sonnent ensemble ne diraient plus qui part.
+  const bell =
+    beat !== null && beat.event.type === 'pawn-out'
+      ? { id: beat.id, quadrant: quadrantOf(beat.event.seat) }
+      : null;
 
   // Le coup désigné : celui que la souris ou le clavier vise. Il n'engage rien,
   // il montre seulement où le cheval irait et ce qu'il écraserait au passage.
@@ -177,7 +186,12 @@ export function Board({ game, pawns, moves, beat, awaiting, onPick }: BoardProps
         ))}
         <Center quadrantsInPlay={quadrantsInPlay} />
         {quadrantsInPlay.map((quadrant) => (
-          <Stable key={`stable-${String(quadrant)}`} quadrant={quadrant} rotation={rotation} />
+          <Stable
+            key={`stable-${String(quadrant)}`}
+            quadrant={quadrant}
+            rotation={rotation}
+            ringing={bell !== null && bell.quadrant === quadrant ? bell.id : null}
+          />
         ))}
 
         {/* Trajet en aperçu : il se dessine tout seul de la case de départ à
@@ -423,7 +437,16 @@ function Center({ quadrantsInPlay }: { quadrantsInPlay: readonly number[] }) {
 }
 
 /** L'écurie : un enclos de feutrine et ses quatre logements creusés. */
-function Stable({ quadrant, rotation }: { quadrant: number; rotation: number }) {
+function Stable({
+  quadrant,
+  rotation,
+  ringing,
+}: {
+  quadrant: number;
+  rotation: number;
+  /** Identifiant du battement qui fait sonner la cloche ici, `null` sinon. */
+  ringing: number | null;
+}) {
   const camp = campOf(quadrant);
   const pen = stablePen(quadrant);
   return (
@@ -467,6 +490,107 @@ function Stable({ quadrant, rotation }: { quadrant: number; rotation: number }) 
       >
         {camp.label.toUpperCase()}
       </text>
+
+      {ringing !== null && (
+        <StartBell key={`cloche-${String(ringing)}`} pen={pen} camp={camp} rotation={rotation} />
+      )}
+    </g>
+  );
+}
+
+/**
+ * La cloche de départ, et la barrière du box qui s'ouvre sous elle.
+ *
+ * La sortie d'écurie est le seul moment où un cheval apparaît sur la piste :
+ * sans marque au-dessus de l'enclos, on le découvre déjà parti. La cloche se
+ * monte comme le pion — un groupe qui entre, un groupe qui oscille — pour que
+ * le balancement tourne autour de l'anse et non autour d'une boîte qui bouge.
+ * Elle se relit droite quel que soit le camp regardé : la rotation du plateau
+ * lui est retirée, comme à l'étiquette de l'enclos.
+ */
+function StartBell({
+  pen,
+  camp,
+  rotation,
+}: {
+  pen: Rect;
+  camp: Camp;
+  rotation: number;
+}) {
+  const x = pen.x + pen.width / 2;
+  const y = pen.y - CELL * 0.46;
+  const size = CELL * 0.34;
+
+  return (
+    <g>
+      {/* La barrière bascule vers l'avant : le box s'ouvre, il ne s'efface pas. */}
+      <motion.rect
+        x={pen.x + pen.width * 0.2}
+        y={pen.y - 0.22}
+        width={pen.width * 0.6}
+        height={0.44}
+        rx={0.22}
+        fill={camp.shade}
+        stroke="var(--laiton-sur-tole)"
+        strokeWidth={0.18}
+        initial={{ rotateX: 0, opacity: 0.9 }}
+        animate={{ rotateX: -78, opacity: 0.35 }}
+        transition={{ duration: 0.34, ease: 'easeOut' }}
+        style={{ transformBox: 'fill-box', transformOrigin: 'top' }}
+      />
+
+      {/* La rotation du plateau est retirée sur un groupe à part : posée sur le
+          groupe animé, l'attribut `transform` serait écrasé par le `transform`
+          CSS que le ressort écrit, et la cloche sonnerait la tête en bas pour
+          le joueur d'en face. */}
+      <g transform={`rotate(${String(-rotation)} ${String(x)} ${String(y)})`}>
+        <motion.g
+          data-testid="cloche-depart"
+          initial={{ scale: 0.3, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={SPRING.badge}
+          style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+        >
+          {/* Le balancement pend de l'anse : l'origine est en haut, sinon la
+              cloche pivoterait autour de sa propre taille, comme une toupie. */}
+          <motion.g
+            animate={{ rotate: [0, -22, 17, -9, 4, 0] }}
+            transition={{ duration: 0.72, ease: 'easeOut' }}
+            style={{ transformBox: 'fill-box', transformOrigin: 'top' }}
+          >
+            {/* L'anse, la robe, la lèvre, le battant : quatre traits suffisent à
+                faire une cloche de laiton à cette taille. */}
+            <path
+              d={`M${String(x)} ${String(y - size * 1.05)} a${String(size * 0.24)} ${String(size * 0.24)} 0 0 1 0 ${String(size * 0.34)}`}
+              fill="none"
+              stroke="var(--laiton-sur-tole)"
+              strokeWidth={size * 0.16}
+              strokeLinecap="round"
+            />
+            <path
+              d={
+                `M${String(x - size)} ${String(y + size * 0.62)}` +
+                ` q0 ${String(-size * 1.5)} ${String(size)} ${String(-size * 1.5)}` +
+                ` q${String(size)} 0 ${String(size)} ${String(size * 1.5)} Z`
+              }
+              fill="#e8b23a"
+              stroke="var(--laiton-sur-tole)"
+              strokeWidth={size * 0.12}
+            />
+            <rect
+              x={x - size * 1.12}
+              y={y + size * 0.62}
+              width={size * 2.24}
+              height={size * 0.3}
+              rx={size * 0.15}
+              fill="#e8b23a"
+              stroke="var(--laiton-sur-tole)"
+              strokeWidth={size * 0.1}
+            />
+            <circle cx={x} cy={y + size * 1.08} r={size * 0.2} fill="var(--laiton-sur-tole)" />
+          </motion.g>
+        </motion.g>
+      </g>
     </g>
   );
 }
