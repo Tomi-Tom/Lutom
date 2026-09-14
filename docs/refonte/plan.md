@@ -2442,22 +2442,27 @@ paresseux de l'`AudioContext`).
 
 ### Tâche 6.1 : `npm test`, `typecheck`, `build`
 
-- [ ] **Étape 1 :** depuis la racine du dépôt Lutom : `npm test`
+- [x] **Étape 1 :** depuis la racine du dépôt Lutom : `npm test`
   Attendu : les trois paquets testés (engine, server, client) verts, y
   compris tous les tests ajoutés par ce plan.
-- [ ] **Étape 2 :** `npm run typecheck`
+- [x] **Étape 2 :** `npm run typecheck`
   Attendu : 5 paquets, 0 erreur (engine, server, client, worker, et la
   compilation de l'engine qui précède son propre typecheck — voir
   `package.json:12`).
-- [ ] **Étape 3 :** `npm run build`
+- [x] **Étape 3 :** `npm run build`
   Attendu : succès ; noter le nouveau poids de `packages/client/dist` et le
   comparer au 1,3 Mio mesuré par le rapport (les polices ne sont plus
   bundlées, tâche 5.2 ; le voile du dé disparaît, tâche 5.7 — le poids doit
   baisser, pas nécessairement le nombre de requêtes de l'accueil, qui perd le
   moteur 3D — tâche 1.3 — mais gagne les liens Google Fonts).
-- [ ] **Étape 4 : commit**
+- [x] **Étape 4 : commit**
   Aucun commit dédié : cette tâche valide, elle ne modifie rien. Si un écart
   est trouvé, revenir à la tâche fautive plutôt que de corriger ici.
+
+  *Fait le 14 septembre 2026 au soir : `npm run typecheck` vert (5 paquets),
+  `npm run test` vert — 158 moteur, 54 serveur, 113 client, soit **325** —,
+  `npm run build` vert. `packages/client/dist` pèse **1,1 Mio**, contre 1,3
+  Mio à l'audit.*
 
 ### Tâche 6.2 : audit mobile sur un état semé
 

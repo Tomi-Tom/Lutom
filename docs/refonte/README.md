@@ -57,6 +57,9 @@ attendre la publication.
 - `ff2bf06` Ajoute la cloche de départ à la sortie d'écurie — tâche 5.9
 - `ce3a667` Allume les marches restantes d'un cheval en échelle — tâche 5.11
 
+**Commits de la vérification du 14 septembre au soir** (voir la section
+suivante) : `6c4c8af`, `8e1eeef`, `d3055a2`.
+
 **Rien en cours :** l'arbre de travail est propre. Vérifié le 14 septembre
 2026 : `npm run typecheck` passe, `npm run test` passe (157 tests moteur, 54
 serveur, 105 client, soit 316), `npm run build` passe. Aucun commit n'est
@@ -77,6 +80,75 @@ n'ont jamais été cochées dans `plan.md`, alors que le journal de vague 1
 cases pour ces parties. Et l'étape 3 de la tâche 5.11 disait `HOME - position`
 là où le nombre de marches devant un cheval vaut `HOME - 1 - position` ; elle a
 été corrigée en même temps que la tâche.
+
+## Vérifié en ligne le 14 septembre 2026 au soir
+
+Première vérification **visuelle** de ce dépôt : jusqu'ici, chaque tâche était
+close sur un test de rendu vert, jamais sur une capture. Parcours joué au
+navigateur (Playwright, sans tête), en local sur le client buildé et en
+production sur `https://ludotom.tombp.fr`, aux formats 390×844, 820×1180 et
+1280×800. Captures et journaux hors dépôt (`scratchpad/verif/Lutom/`).
+
+**Ce qui marche, vu à l'écran.** Accueil (0 canevas WebGL, 0 erreur console,
+aucune requête ≥ 400, aucun débordement horizontal à aucun des trois formats,
+aucune cible sous 44 px) ; « Courir seul contre les robots » ; le salon et ses
+trois formules avec leur durée mesurée, « Course courte » présélectionnée,
+« Régler à la main » replié ; une partie complète à quatre menée **jusqu'au
+podium en 194 s** ; l'écran de fin (podium, REJOUER · ARCADE · PARTAGER,
+REVANCHE COURTE, QUITTER LA TABLE) ; le lien vers l'arcade sur l'accueil et à
+la fin, **nulle part** pendant le jeu ; le bouton de son sur les trois écrans ;
+le fil `TBP-003` sur l'onglet. La cloche de départ sonne **au-dessus d'une
+seule écurie** et se relit droite sur un plateau tourné (contre-rotation
+`rotate(-180 …)` observée dans le DOM et à l'écran). Les marches de l'échelle
+s'allument bien au nombre de pas restant devant le cheval. La table n'est plus
+voilée que **12,2 % du temps** contre 65 % à l'audit.
+
+**Ce qui était cassé, et qui est réparé.**
+
+- `6c4c8af` **Le multijoueur en ligne ne fonctionnait pas.** Le canal de
+  production est un Worker Cloudflare déployé à part de Vercel ; il est plus
+  ancien que le client et répond « Demande inconnue » au battement applicatif
+  (`ping`, tâche 1.2). Le client prenait ce refus pour une coupure, refermait
+  sa socket toutes les trois secondes et perdait la table à chaque
+  reconnexion : « Aucune table avec ce code », y compris pour l'hôte. Le défaut
+  est dans le battement — un refus est une réponse, seul le silence vaut
+  coupure. Corrigé côté client, prouvé contre le Worker de production.
+- `8e1eeef` **Archivo Black était chargée et n'habillait rien.** `.affiche`
+  existait depuis la tâche 5.2, posée sur aucune classe : « LUTOM » et
+  « GAGNÉ » s'affichaient en Archivo ordinaire.
+- `d3055a2` **La cloche débordait sa pose** : 720 ms de balancement dans un
+  battement de 380 ms, entrée en ressort sans durée. On voyait un reflet, pas
+  une cloche.
+
+**Ce qui reste cassé et qui n'est pas de ce dépôt.** Le **Worker de production
+n'a pas été redéployé depuis le 8 septembre** : `wrangler deploy` depuis
+`packages/worker` (identifiants Cloudflare de Tom). Le correctif `6c4c8af`
+rend le jeu jouable sans lui, mais les deux moitiés de la production restent
+désaccordées.
+
+**Ce qui reste à décider** (aucune supposition prise) :
+
+1. **Le halo des marches d'échelle est presque invisible.** Il est peint en
+   `--laiton-sur-ardoise` (`#f5cc6b`) sur un plateau de tôle crème, et
+   `anim/contraste.test.ts` exige justement que cette paire reste **sous
+   3:1** — mesuré 1,25:1. Cinq autres marques du plateau (l'étoile de
+   l'arrivée, le cadre du centre, l'anneau des coups jouables, le refuge) font
+   la même chose. Basculer tout le plateau sur `--laiton-sur-tole` est un
+   choix de peinture, pas une correction mécanique.
+2. **Le plateau occupe 57,6 % de la hauteur en 1280×800**, pour une cible de
+   60 % (tâche 5.5) : `packages/client/scripts/mesurer-plateau.mjs` échouerait.
+3. **« Courir seul contre les robots » est sous la ligne de flottaison** en
+   1280×800, sur l'accueil : le geste que l'audit réclamait demande de faire
+   défiler pour être vu.
+4. **Le dé roule dans le coin bas-droit de la fenêtre**, pas du plateau
+   (`.dice-stage` est en `position: fixed`) : sur un bureau large, il est loin
+   de la table qu'il concerne.
+
+Deux notes d'outillage : `packages/client/scripts/mesurer-plateau.mjs` et les
+scripts du plan (tâches 6.2 et 6.3) attendent un écran de fin annoncé « Fin de
+la partie » ; le cadre commun écrit « GAGNÉ » / « PERDU » / « PARTIE
+TERMINÉE ». Et `packages/client/src/components/BackToHub.tsx` n'est plus
+importé nulle part depuis la tâche 3.2 : fichier orphelin.
 
 ## Reprendre (vague 2)
 
