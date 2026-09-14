@@ -35,7 +35,14 @@ import {
   type Point,
 } from '@lutom/engine';
 
-import { campOf, SPRING, type Camp } from '../anim/tokens.js';
+import {
+  campOf,
+  CLOCHE_BALANCEMENT_MS,
+  CLOCHE_BARRIERE_MS,
+  CLOCHE_ENTREE_MS,
+  SPRING,
+  type Camp,
+} from '../anim/tokens.js';
 import {
   boardRotation,
   HOME_SCALE,
@@ -606,7 +613,7 @@ function StartBell({
         strokeWidth={0.18}
         initial={{ rotateX: 0, opacity: 0.9 }}
         animate={{ rotateX: -78, opacity: 0.35 }}
-        transition={{ duration: 0.34, ease: 'easeOut' }}
+        transition={{ duration: CLOCHE_BARRIERE_MS / 1000, ease: 'easeOut' }}
         style={{ transformBox: 'fill-box', transformOrigin: 'top' }}
       />
 
@@ -615,18 +622,29 @@ function StartBell({
           CSS que le ressort écrit, et la cloche sonnerait la tête en bas pour
           le joueur d'en face. */}
       <g transform={`rotate(${String(-rotation)} ${String(x)} ${String(y)})`}>
+        {/* Entrée en fondu court, pas en ressort : un ressort n'a pas de durée,
+            et le battement de `pawn-out` démonte la cloche au bout de
+            `HOLD['pawn-out']`. Avec `SPRING.badge`, elle disparaissait à demi
+            transparente avant d'avoir fini d'apparaître — vérifié à l'écran le
+            14 septembre 2026, trois captures d'une sortie d'écurie sans la
+            moindre cloche. Les durées vivent dans `anim/tokens.ts`, et
+            `anim/signatures.test.ts` les tient sous la pose. */}
         <motion.g
           data-testid="cloche-depart"
-          initial={{ scale: 0.3, opacity: 0 }}
+          initial={{ scale: 0.55, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          transition={SPRING.badge}
+          transition={{ duration: CLOCHE_ENTREE_MS / 1000, ease: 'easeOut' }}
           style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
         >
           {/* Le balancement pend de l'anse : l'origine est en haut, sinon la
               cloche pivoterait autour de sa propre taille, comme une toupie. */}
           <motion.g
             animate={{ rotate: [0, -22, 17, -9, 4, 0] }}
-            transition={{ duration: 0.72, ease: 'easeOut' }}
+            transition={{
+              duration: CLOCHE_BALANCEMENT_MS / 1000,
+              delay: CLOCHE_ENTREE_MS / 1000,
+              ease: 'easeOut',
+            }}
             style={{ transformBox: 'fill-box', transformOrigin: 'top' }}
           >
             {/* L'anse, la robe, la lèvre, le battant : quatre traits suffisent à
