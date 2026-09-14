@@ -77,7 +77,7 @@ export function GameOver({
             y a de joueurs — jamais réduit aux trois lignes du gabarit. */}
         <EcranFin
           id="TBP-003"
-          className="relative"
+          className="lutom-fin relative"
           verdict={winner === null ? 'PARTIE TERMINÉE' : iWon ? 'GAGNÉ' : 'PERDU'}
           chiffre={place}
           lignes={[
