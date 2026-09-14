@@ -134,6 +134,23 @@ export const HOLD: Record<GameEvent['type'], number> = {
 };
 
 /** Durée de vie d'un message éphémère, en millisecondes. */
+/**
+ * La cloche de départ, en millisecondes.
+ *
+ * Trois durées séparées parce qu'elles sont trois mouvements — l'entrée de la
+ * cloche, son balancement, la bascule de la barrière — mais **une seule
+ * contrainte** : elles vivent toutes dans le battement de `pawn-out`, et ce
+ * battement les démonte à son terme, qu'elles soient finies ou non.
+ *
+ * C'est ce qui manquait : écrite pour 720 ms de balancement dans un battement
+ * de 380, la cloche disparaissait à mi-course et à demi transparente. Elle
+ * était dans le DOM — le test de rendu la trouvait — et invisible à l'écran.
+ * `anim/signatures.test.ts` tient désormais les deux bouts ensemble.
+ */
+export const CLOCHE_ENTREE_MS = 90;
+export const CLOCHE_BALANCEMENT_MS = 260;
+export const CLOCHE_BARRIERE_MS = 340;
+
 export const NOTICE_MS = 3600;
 /** Durée de vie d'une bannière d'annonce. */
 export const ANNOUNCEMENT_MS = 2000;
