@@ -142,8 +142,11 @@
  * objet : un liseré clair en haut, une ombre portée franche en bas.
  */
 .dice-numeral {
-  font-family: var(--font-sans);
-  font-weight: 800;
+  /* Archivo Black, comme les titres : le rapport range la valeur du dé avec
+     eux. `font-weight: 800` sur Archivo demandait une graisse qui n'est pas
+     chargée — le navigateur la fabriquait en épaississant du 700. */
+  font-family: var(--font-display);
+  font-weight: 400;
   font-size: clamp(3rem, 11vmin, 5.5rem);
   line-height: 0.86;
   letter-spacing: -0.04em;

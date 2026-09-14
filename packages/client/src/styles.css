@@ -302,10 +302,19 @@ svg [role='button'] {
  *
  * Archivo Black n'a qu'une graisse et pas d'italique : c'est une famille à
  * part, pas un `font-weight: 900` sur la famille de texte. Elle est réservée
- * aux titres — le nom du jeu, le code de la table, le verdict — et n'apparaît
- * jamais dans une phrase.
+ * aux titres — le nom du jeu, le verdict, le rang — et n'apparaît jamais dans
+ * une phrase. Le code de la table garde le monospace : sa fonction est de se
+ * recopier, pas de s'afficher.
+ *
+ * Les deux plus gros caractères du jeu viennent du cadre commun, qui n'écrit
+ * aucune police : c'est donc ici, et nulle part ailleurs, qu'ils la reçoivent.
+ * La vérification en ligne du 14 septembre 2026 a trouvé « LUTOM » et
+ * « GAGNÉ » en Archivo ordinaire — la règle existait, posée sur une classe que
+ * rien ne portait (`anim/polices.test.ts` l'exige désormais).
  */
-.affiche {
+.lutom-dos .arcade-dos-titre,
+.lutom-fin .arcade-fin-verdict,
+.lutom-fin .arcade-fin-chiffre {
   font-family: var(--font-display);
   font-weight: 400;
   letter-spacing: -0.01em;
