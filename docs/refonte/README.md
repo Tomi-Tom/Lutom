@@ -17,6 +17,11 @@ sous `docs/refonte/`.
 
 ## Où en est-on
 
+**`@tombp/arcade` est passé en 0.1.1 le 14 septembre 2026 au soir** (le bouton
+de son suit le bus hors React, le réglage traverse les sous-domaines par
+cookie) ; le contournement `deps.server.inline` dans `vite.config.ts` n'a
+plus lieu d'être et a été retiré.
+
 **Vague 1, lancée le 8 septembre 2026, terminée le 9 septembre 2026.** Le
 périmètre de cette vague pour ce dépôt : les parties 1, 2 et 4 du plan
 (corrections qui rendent le jeu vrai, socle de test de rendu, rythme). Elles
