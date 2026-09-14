@@ -33,15 +33,6 @@ export default defineConfig({
   ...configVitestRendu({
     test: {
       setupFiles: ['./src/setupTests.ts'],
-      server: {
-        // `@tombp/arcade` 0.1.0 publie un `dist/` dont les imports relatifs
-        // n'ont pas d'extension (`./fiches`) : valide pour un bundler, refusé
-        // par la résolution ESM de Node, qui est celle que Vitest emploie pour
-        // les dépendances externalisées. Les transformer par Vite contourne le
-        // défaut sans toucher au paquet, qui est en lecture seule ici ; à
-        // retirer quand une version publiée corrigera ses extensions.
-        deps: { inline: ['@tombp/arcade'] },
-      },
     },
   }),
 });
