@@ -2131,25 +2131,27 @@ son honnêteté qui est précieuse, pas son emprise à l'écran actuelle.
 **Fichiers :**
 - Modifier : `packages/client/src/components/Board.tsx` (`Ladder`, ligne 330)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   ```tsx
   it('les marches devant un cheval en échelle s’allument une à une', () => {
     render(<Board {...fixtureBoardEnEchelle(2)} />);
     expect(screen.getAllByTestId(/marche-allumee/)).toHaveLength(2);
   });
   ```
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @lutom/client -- Board`
   Attendu : ÉCHEC.
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
   Dans `Ladder`, calculer, pour chaque cheval en échelle, le nombre de
-  marches restantes (`HOME - position`) et poser `data-testid="marche-allumee"`
-  sur autant de marches, avec un halo laiton progressif.
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+  marches restantes (`HOME - 1 - position` : les marches **devant** lui, celle
+  où il est posé exclue — `HOME - position` en compterait une de trop) et poser
+  `data-testid="marche-allumee"` sur autant de marches, avec un halo laiton
+  progressif.
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @lutom/client -- Board`
   Attendu : test vert. Vérification visuelle : capture d'un cheval entrant en
   échelle.
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Allume les marches restantes d'un cheval en échelle"`
 
 ### Tâche 5.12 : signature 6 — la photo-finish
