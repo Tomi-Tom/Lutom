@@ -2074,25 +2074,25 @@ son honnêteté qui est précieuse, pas son emprise à l'écran actuelle.
 - Modifier : `packages/client/src/components/Board.tsx` (`Stable`, ligne 424)
   — ajoute une cloche animée à la sortie d'écurie
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
   ```tsx
   it('la sortie d’écurie affiche la cloche de départ', () => {
     render(<Board {...fixtureBoardSortieDEcurie()} />);
     expect(screen.getByTestId('cloche-depart')).toBeInTheDocument();
   });
   ```
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @lutom/client -- Board`
   Attendu : ÉCHEC.
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
   Ajouter, dans `Stable`, un élément `data-testid="cloche-depart"` déclenché
   par l'évènement `pawn-out` (déjà présent dans `GameEvent`), qui oscille
   brièvement (`rotate` CSS, `SPRING.badge`) au-dessus de l'écurie concernée,
   et une barrière de box qui bascule (`rotateX`).
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @lutom/client -- Board`
   Attendu : test vert. Vérification visuelle : capture d'une sortie d'écurie.
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Ajoute la cloche de départ à la sortie d'écurie"`
 
 ### Tâche 5.10 : signature 4 — la prise
