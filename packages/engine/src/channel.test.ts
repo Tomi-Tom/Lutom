@@ -322,4 +322,26 @@ describe('battement de connexion', () => {
 
     expect(channel.connected).toBe(true);
   });
+
+  it('un battement refusé prouve aussi que la liaison est vivante', async () => {
+    connect();
+    const socket = FakeSocket.last!;
+
+    // Un serveur peut refuser le battement — plus ancien que le client et
+    // ignorant la demande (« Demande inconnue »), ou en train de brider un
+    // client trop bavard. Le refus est une **réponse** : elle a fait
+    // l'aller-retour, donc la liaison tient. Seul le silence vaut coupure.
+    // Constaté en production le 14 septembre 2026 : le salon déployé
+    // répondait « Demande inconnue » au battement, le client refermait sa
+    // socket toutes les trois secondes, et la table se perdait à chaque
+    // reconnexion — le multijoueur en ligne était inutilisable.
+    for (let cycle = 0; cycle < 3; cycle += 1) {
+      await vi.advanceTimersByTimeAsync(HEARTBEAT_MS);
+      const { id } = socket.lastRequest();
+      socket.receive({ t: 'ack', id, r: { ok: false, error: 'Demande inconnue' } });
+    }
+
+    expect(channel.connected).toBe(true);
+    expect(socket.closed).toBe(false);
+  });
 });

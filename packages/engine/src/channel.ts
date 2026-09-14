@@ -78,6 +78,21 @@ export const HEARTBEAT_MS = 3_000;
 const RETRY_MIN_MS = 500;
 const RETRY_MAX_MS = 10_000;
 
+/**
+ * Un refus du serveur, par opposition à un silence.
+ *
+ * La différence n'est pas cosmétique : un refus a fait l'aller-retour, donc la
+ * liaison est vivante ; un silence ne prouve rien d'autre que le silence. Le
+ * battement en dépend (`beat`), et lui seul — partout ailleurs, un refus reste
+ * une `Error` comme une autre, attrapée par les mêmes `catch`.
+ */
+export class RefusDuServeur extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'RefusDuServeur';
+  }
+}
+
 interface Pending {
   resolve: (value: never) => void;
   reject: (reason: Error) => void;
@@ -252,7 +267,17 @@ export class Channel {
     if (!this.connected) return;
     this.request<null>('ping', {}).then(
       () => this.startHeartbeat(),
-      () => {
+      (cause: unknown) => {
+        // Un refus est une réponse : elle est revenue, donc la liaison tient,
+        // et le battement a fait exactement son office. Un serveur plus ancien
+        // que le client (« Demande inconnue ») ou un bridage passager doivent
+        // laisser la table en place, pas la faire tomber — mesuré en
+        // production le 14 septembre 2026, où ce rejet refermait la socket
+        // toutes les trois secondes et perdait la table à chaque reconnexion.
+        if (cause instanceof RefusDuServeur) {
+          this.startHeartbeat();
+          return;
+        }
         this.socket?.close();
         this.handleClose();
       },
@@ -300,5 +325,5 @@ export class Channel {
 /** Résout ou rejette, en conservant le message que le serveur a écrit. */
 function settle(waiting: Pending, result: Ack<unknown>): void {
   if (result.ok) waiting.resolve(result.data as never);
-  else waiting.reject(new Error(result.error));
+  else waiting.reject(new RefusDuServeur(result.error));
 }
