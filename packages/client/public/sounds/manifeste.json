@@ -1,0 +1,269 @@
+{
+ "version": 1,
+ "format": {
+  "principal": "ogg (Opus, mono, 48 kHz)",
+  "repli": "m4a (AAC, mono, 48 kHz)",
+  "chargement": "essayer .ogg, sinon .m4a (Safari < 18.4 ne lit pas Opus en .ogg)"
+ },
+ "regles": {
+  "rotation": "tirer au hasard parmi les fichiers du moment, sans rejouer celui qui vient de passer",
+  "gainDb": "gain conseillé par fichier, relatif au volume maître (0 dB = pleine échelle du fichier, crête −3 dB) ; cible mesurée sur la fenêtre de 100 ms la plus forte",
+  "pas": "hauteur +2 % par case du trajet (1,02^i), sans variation aléatoire ; repart de 0 à chaque déplacement",
+  "prise": "choc (prise-1 ou prise-2) à t=0, puis « boing » superposé à t=+80 ms",
+  "ambiance": "boucle, coupée par défaut ; interrupteur « Ambiance » mémorisé côté client"
+ },
+ "moments": {
+  "de-secoue": {
+   "description": "Dé secoué dans la main, au clic « Lancer » (coupé en fondu quand le dé part)",
+   "fichiers": [
+    {
+     "nom": "de-secoue-1",
+     "ogg": "de-secoue-1.ogg",
+     "m4a": "de-secoue-1.m4a",
+     "dureeS": 0.82,
+     "gainDb": -2.9,
+     "octetsOgg": 5667,
+     "octetsM4a": 8073
+    },
+    {
+     "nom": "de-secoue-2",
+     "ogg": "de-secoue-2.ogg",
+     "m4a": "de-secoue-2.m4a",
+     "dureeS": 0.72,
+     "gainDb": 3.3,
+     "octetsOgg": 4852,
+     "octetsM4a": 7066
+    },
+    {
+     "nom": "de-secoue-3",
+     "ogg": "de-secoue-3.ogg",
+     "m4a": "de-secoue-3.m4a",
+     "dureeS": 0.88,
+     "gainDb": -11.7,
+     "octetsOgg": 7467,
+     "octetsM4a": 8631
+    }
+   ],
+   "volumeDb": -3.8,
+   "variationHauteurPct": 4
+  },
+  "de-jete": {
+   "description": "Dé jeté sur le plateau, au début du jet (`dice-rolled`)",
+   "fichiers": [
+    {
+     "nom": "de-jete-1",
+     "ogg": "de-jete-1.ogg",
+     "m4a": "de-jete-1.m4a",
+     "dureeS": 0.97,
+     "gainDb": 2.9,
+     "octetsOgg": 6065,
+     "octetsM4a": 8807
+    },
+    {
+     "nom": "de-jete-2",
+     "ogg": "de-jete-2.ogg",
+     "m4a": "de-jete-2.m4a",
+     "dureeS": 0.58,
+     "gainDb": 1.2,
+     "octetsOgg": 3465,
+     "octetsM4a": 5853
+    },
+    {
+     "nom": "de-jete-3",
+     "ogg": "de-jete-3.ogg",
+     "m4a": "de-jete-3.m4a",
+     "dureeS": 0.89,
+     "gainDb": 2.2,
+     "octetsOgg": 7463,
+     "octetsM4a": 8674
+    }
+   ],
+   "volumeDb": 2.1,
+   "variationHauteurPct": 4
+  },
+  "pas": {
+   "description": "Pas du pion, un par case du trajet",
+   "fichiers": [
+    {
+     "nom": "pas",
+     "ogg": "pas.ogg",
+     "m4a": "pas.m4a",
+     "dureeS": 0.27,
+     "gainDb": -5.3,
+     "octetsOgg": 1773,
+     "octetsM4a": 3371
+    }
+   ],
+   "volumeDb": -5.3,
+   "variationHauteurPct": 0,
+   "progressionPct": 2
+  },
+  "pion-pose": {
+   "description": "Pion posé sur sa dernière case",
+   "fichiers": [
+    {
+     "nom": "pion-pose",
+     "ogg": "pion-pose.ogg",
+     "m4a": "pion-pose.m4a",
+     "dureeS": 0.11,
+     "gainDb": -4.7,
+     "octetsOgg": 1063,
+     "octetsM4a": 1957
+    }
+   ],
+   "volumeDb": -4.7,
+   "variationHauteurPct": 3
+  },
+  "sortie": {
+   "description": "Pion sorti de l'écurie (`pawn-out`)",
+   "fichiers": [
+    {
+     "nom": "sortie",
+     "ogg": "sortie.ogg",
+     "m4a": "sortie.m4a",
+     "dureeS": 0.57,
+     "gainDb": 2.1,
+     "octetsOgg": 3366,
+     "octetsM4a": 5771
+    }
+   ],
+   "volumeDb": 2.1,
+   "variationHauteurPct": 3
+  },
+  "prise": {
+   "description": "Prise : le choc sur le pion mangé (`pawn-captured`)",
+   "fichiers": [
+    {
+     "nom": "prise-1",
+     "ogg": "prise-1.ogg",
+     "m4a": "prise-1.m4a",
+     "dureeS": 0.24,
+     "gainDb": -3.5,
+     "octetsOgg": 1733,
+     "octetsM4a": 3067
+    },
+    {
+     "nom": "prise-2",
+     "ogg": "prise-2.ogg",
+     "m4a": "prise-2.m4a",
+     "dureeS": 0.57,
+     "gainDb": 6.0,
+     "octetsOgg": 2970,
+     "octetsM4a": 5788
+    }
+   ],
+   "volumeDb": 1.2,
+   "variationHauteurPct": 3,
+   "couche": {
+    "moment": "boing",
+    "decalageMs": 80
+   }
+  },
+  "boing": {
+   "description": "Couche comique de la prise, jouée 80 ms après le choc",
+   "fichiers": [
+    {
+     "nom": "boing",
+     "ogg": "boing.ogg",
+     "m4a": "boing.m4a",
+     "dureeS": 1.01,
+     "gainDb": -10.8,
+     "octetsOgg": 6768,
+     "octetsM4a": 9657
+    }
+   ],
+   "volumeDb": -10.8,
+   "variationHauteurPct": 3
+  },
+  "six": {
+   "description": "Un 6 qui fait rejouer (`extra-turn`)",
+   "fichiers": [
+    {
+     "nom": "six",
+     "ogg": "six.ogg",
+     "m4a": "six.m4a",
+     "dureeS": 1.0,
+     "gainDb": -13.9,
+     "octetsOgg": 6593,
+     "octetsM4a": 9366
+    }
+   ],
+   "volumeDb": -13.9,
+   "variationHauteurPct": 0
+  },
+  "escalier": {
+   "description": "Le pion entre dans l'escalier final (glissando de harpe)",
+   "fichiers": [
+    {
+     "nom": "escalier",
+     "ogg": "escalier.ogg",
+     "m4a": "escalier.m4a",
+     "dureeS": 1.5,
+     "gainDb": -13.3,
+     "octetsOgg": 11665,
+     "octetsM4a": 13486
+    }
+   ],
+   "volumeDb": -13.3,
+   "variationHauteurPct": 0
+  },
+  "arrive": {
+   "description": "Pion arrivé au centre (`pawn-home`)",
+   "fichiers": [
+    {
+     "nom": "arrive",
+     "ogg": "arrive.ogg",
+     "m4a": "arrive.m4a",
+     "dureeS": 0.81,
+     "gainDb": -14.0,
+     "octetsOgg": 9134,
+     "octetsM4a": 7768
+    }
+   ],
+   "volumeDb": -14.0,
+   "variationHauteurPct": 0
+  },
+  "victoire": {
+   "description": "Victoire (`game-end`)",
+   "fichiers": [
+    {
+     "nom": "victoire",
+     "ogg": "victoire.ogg",
+     "m4a": "victoire.m4a",
+     "dureeS": 4.0,
+     "gainDb": -0.3,
+     "octetsOgg": 24024,
+     "octetsM4a": 34023
+    }
+   ],
+   "volumeDb": -0.3,
+   "variationHauteurPct": 0
+  },
+  "ambiance": {
+   "description": "Feu de cheminée, en boucle (coupé par défaut)",
+   "fichiers": [
+    {
+     "nom": "ambiance",
+     "ogg": "ambiance.ogg",
+     "m4a": "ambiance.m4a",
+     "dureeS": 20.01,
+     "gainDb": -15.0,
+     "octetsOgg": 73423,
+     "octetsM4a": 106764
+    }
+   ],
+   "volumeDb": -15.0,
+   "boucle": true,
+   "parDefaut": false,
+   "loudnessLufsFichier": -30,
+   "note": "Boucle de 20 s : la dernière seconde et demie est fondue sur la première (aucune couture). Jouer en loop=true. Fichier à −30 LUFS ; gainDb −15 le tient très bas sous les pions."
+  }
+ },
+ "poidsTotal": {
+  "oggOctets": 177491,
+  "m4aOctets": 248122,
+  "oggKo": 173.3,
+  "m4aKo": 242.3,
+  "nbFichiersParFormat": 17
+ }
+}

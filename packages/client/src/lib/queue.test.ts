@@ -56,6 +56,18 @@ describe('expand', () => {
     expect(beats[3]).toEqual({ event: null, move: null, hold: 0 });
   });
 
+  it('numérote chaque case du trajet, même quand un rebond repasse par la même', () => {
+    // 60 → 61 → 62 (centre) → 61 → 60 : la position ne suffit pas à dire le rang.
+    const beats = expand(
+      payload([
+        { type: 'pawn-moved', seat: 0, pawn: 0, from: 59, to: 60, path: [60, 61, 62, 61, 60] },
+      ]),
+    );
+    expect(beats.slice(0, 5).map((beat) => beat.step)).toEqual(
+      [0, 1, 2, 3, 4].map((index) => ({ index, count: 5 })),
+    );
+  });
+
   it('renvoie le cheval mangé à l’écurie et celui qui rentre au centre', () => {
     const beats = expand(
       payload([

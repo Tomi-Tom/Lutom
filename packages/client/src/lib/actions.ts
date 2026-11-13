@@ -2,6 +2,7 @@
 
 import type { JoinResult, RoomOptions } from '@lutom/engine';
 
+import { deSecoue } from '../audio/bruitages.js';
 import { forgetToken, loadToken, saveName, saveToken } from './identity.js';
 import { goHome, goToTable } from './router.js';
 import { request } from './socket.js';
@@ -134,7 +135,12 @@ export async function revancheCourte(options: RoomOptions): Promise<void> {
 }
 
 /** Lancer le dé. Le serveur seul tire la valeur (R25, D18). */
-export const roll = () => runOnce(() => request<'game:roll', null>('game:roll', {}));
+/** Le dé se secoue tout de suite, au geste ; il sonnera jeté quand la file jouera son jet. */
+export const roll = () =>
+  runOnce(() => {
+    deSecoue();
+    return request<'game:roll', null>('game:roll', {});
+  });
 
 /** Déplacer un cheval du nombre exact du dé déjà lancé. */
 export const move = (pawn: number) =>

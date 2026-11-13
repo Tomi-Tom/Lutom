@@ -23,6 +23,7 @@ import { GameOver, NotSeated, TablePaused } from '../components/Overlays.js';
 import { SeatPanel } from '../components/SeatPanel.js';
 import { describeTarget } from './moveLabels.js';
 import { TurnBanner } from '../components/TurnBanner.js';
+import { AmbianceToggle } from '../components/AmbianceToggle.js';
 import { move as playPawn, leaveTable, roll as rollDice } from '../lib/actions.js';
 import { seatSide, useSquareArea, useViewport, type Side } from '../lib/layout.js';
 import { campAtSeat, nameAtSeat, selectMe, useStore } from '../lib/store.js';
@@ -130,6 +131,7 @@ export function Table({ room }: { room: RoomView }) {
           {/* En haut, jamais dans `.lutom-actions` : la bande basse est
               réservée au geste de jeu (docs/mobile.md, « rien de dangereux sur
               le trajet du pouce »). */}
+          <AmbianceToggle />
           <BoutonSon />
           <button
             type="button"
