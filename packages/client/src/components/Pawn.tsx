@@ -90,7 +90,7 @@ export function Pawn({
 
   // La prise tient dans son battement, un souffle de marge compris ; entre
   // deux autres joueurs, elle est jouée plus vite.
-  const captureS = (Math.min(HOLD['pawn-captured'], 760) / 1000) * (accent?.quick === true ? 0.72 : 0.94);
+  const captureS = (Math.min(HOLD['pawn-captured'], 800) / 1000) * (accent?.quick === true ? 0.72 : 0.94);
   const outS = Math.min(HOLD['pawn-out'], 420) / 1000;
 
   const travel = captured
@@ -203,9 +203,9 @@ export function Pawn({
           {[0, 120, 240].map((angle) => (
             <text
               key={angle}
-              x={Math.cos((angle * Math.PI) / 180) * radius * 1.5}
-              y={-radius * 1.2 + Math.sin((angle * Math.PI) / 180) * radius * 0.55}
-              fontSize={radius * 1.1}
+              x={Math.cos((angle * Math.PI) / 180) * radius * 1.8}
+              y={-radius * 1.6 + Math.sin((angle * Math.PI) / 180) * radius * 0.6}
+              fontSize={radius * 1.7}
               textAnchor="middle"
             >
               ✶

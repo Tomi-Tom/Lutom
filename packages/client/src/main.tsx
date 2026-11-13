@@ -14,6 +14,7 @@ import '@fontsource/im-fell-french-canon/latin-400-italic.css';
 import '@fontsource/reenie-beanie/latin-400.css';
 import './styles.css';
 import './grenier/grenier.css';
+import './grenier/accueil.css';
 import { qualite } from './lib/qualite/index.js';
 import { useStore } from './lib/store.js';
 

@@ -1,213 +1,186 @@
 /**
- * Accueil : le dos de la boîte, et le guichet où l'on prend son billet.
+ * Accueil : le couvercle de la boîte, posé sur le plancher du grenier.
  *
- * Le gabarit vient du cadre commun — `<DosDeBoite id="TBP-003">` porte le
- * numéro de série, le titre, le sous-titre, le pitch et la fiche technique,
- * tous lus dans le catalogue de `@tombp/arcade`. Le pitch vient de là et de
- * nulle part ailleurs : c'est ce qui empêche le hub d'annoncer un jeu que le
- * jeu ne tient pas. Les `children` sont les commandes de Lutom, et rien
- * d'autre.
+ * C'est la vieille boîte de petits chevaux qu'on ressort un mercredi de pluie :
+ * le titre en litho sur bandeau rouge, l'étiquette « Ce jeu appartient à » où
+ * l'on écrit son nom, le prix du bazar, deux bouts de scotch, et le mot de
+ * Jojo collé dessus — le cheval jaune est perdu, c'est un bouton du manteau de
+ * Mamie qui le remplace. Le couvercle est posé exactement là où le plateau
+ * s'ouvrira : du couvercle à la partie, la boîte ne bouge pas.
  *
- * Le décor n'est plus une pile centrée dans le vide : la piste part du bas de
- * l'écran et fuit vers l'horizon (`.piste`, feuille de style — un plan
- * incliné, aucune image), et le guichet est posé dessus.
+ * Les trois portes sont des onglets de carton : ouvrir une table, rejoindre une
+ * table par son code, courir seul contre les robots. Le pitch vient du
+ * catalogue de `@tombp/arcade` et de nulle part ailleurs, et le lien vers
+ * l'arcade porte le fil `TBP-003`.
  *
- * Aucune variante ne se règle ici. Les huit cases à cocher vivent au salon,
- * une fois la table ouverte : c'est là qu'on discute des règles de la famille,
- * et c'est là que les autres joueurs peuvent les lire avant de commencer.
- * L'exception est « Courir seul » : personne n'est là pour discuter, donc la
- * formule par défaut s'applique sans demander.
+ * Aucune variante ne se règle ici : les règles de la famille se discutent au
+ * salon, une fois la table ouverte. L'exception est « Courir seul » : personne
+ * n'est là pour discuter, la formule par défaut s'applique sans demander.
  */
 
 import { motion } from 'motion/react';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { DEFAULT_OPTIONS } from '@lutom/engine';
-import { DosDeBoite } from '@tombp/arcade';
+import { BoutonSon, fiche, LienArcade } from '@tombp/arcade';
 
 import { FORMULE_PAR_DEFAUT } from '../anim/formules.js';
 import { CAMPS, SPRING } from '../anim/tokens.js';
+import { Signature } from '../components/Signature.js';
+import { ChoixRendu } from '../grenier/ChoixRendu.js';
+import { CHEVAL_D } from '../grenier/silhouette.js';
 import { courirSeul, createTable, joinTable } from '../lib/actions.js';
 import { loadName } from '../lib/identity.js';
 
 const MAX_NAME = 16;
+const ID = 'TBP-003';
 
 export function Home({ initialCode }: { initialCode: string }) {
   const [name, setName] = useState(loadName);
   const [code, setCode] = useState(initialCode);
-  const [mode, setMode] = useState<'create' | 'join'>(initialCode ? 'join' : 'create');
   const [busy, setBusy] = useState(false);
+  // Sans nom sur l'étiquette, on ne grise rien : on montre l'étiquette.
+  const [reclame, setReclame] = useState(0);
+  const champ = useRef<HTMLInputElement>(null);
+  const f = fiche(ID);
+
+  useEffect(() => {
+    document.title = `Lutom · ${f.id}`;
+  }, [f.id]);
 
   const trimmed = name.trim();
   const named = trimmed.length > 0 && !busy;
-  const ready = named && (mode === 'create' || code.trim().length === 4);
+  const codeOk = code.trim().length === 4;
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!ready) return;
+  /** Vrai si l'on peut y aller ; sinon, l'étiquette se rappelle au joueur. */
+  const nomPret = (): boolean => {
+    if (named) return true;
+    if (!busy) {
+      setReclame((n) => n + 1);
+      champ.current?.focus();
+    }
+    return false;
+  };
+
+  const ouvrir = async () => {
+    if (!nomPret()) return;
     setBusy(true);
     // Les actions signalent elles-mêmes leurs échecs au joueur.
-    if (mode === 'create') await createTable(trimmed, DEFAULT_OPTIONS);
-    else await joinTable(code, trimmed);
+    await createTable(trimmed, DEFAULT_OPTIONS);
+    setBusy(false);
+  };
+
+  const rejoindre = async (event?: FormEvent) => {
+    event?.preventDefault();
+    if (!codeOk || !nomPret()) return;
+    setBusy(true);
+    await joinTable(code, trimmed);
     setBusy(false);
   };
 
   const seul = async () => {
-    if (!named) return;
+    if (!nomPret()) return;
     setBusy(true);
     await courirSeul(trimmed, FORMULE_PAR_DEFAUT.options);
     setBusy(false);
   };
 
   return (
-    <div className="turf piste relative min-h-full overflow-x-hidden">
-      <DosDeBoite id="TBP-003" className="lutom-dos relative z-10">
-        <motion.div
-          initial={{ y: 24, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={SPRING.panel}
-          className="panel w-full rounded-[26px] p-5"
-        >
-          <Herd />
+    <div className="accueil">
+      <header className="accueil-barre">
+        <LienArcade id={ID} />
+        <span className="accueil-barre-droite">
+          <BoutonSon />
+          <ChoixRendu />
+        </span>
+      </header>
 
-          <form onSubmit={submit} className="mt-4 flex flex-col gap-4">
-            <Field label="Votre pseudo">
-              <input
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                maxLength={MAX_NAME}
-                autoFocus
-                placeholder="Jean-Mi"
-                className="carved min-h-11 w-full rounded-xl px-3.5 py-3 text-sm outline-none"
-              />
-            </Field>
-
-            <div className="carved flex gap-1 rounded-2xl p-1">
-              <Tab active={mode === 'create'} onClick={() => setMode('create')}>
-                Ouvrir une table
-              </Tab>
-              <Tab active={mode === 'join'} onClick={() => setMode('join')}>
-                Rejoindre
-              </Tab>
-            </div>
-
-            {mode === 'join' ? (
-              <Field label="Code de la table">
-                <input
-                  value={code}
-                  onChange={(event) => setCode(event.target.value.toUpperCase().slice(0, 4))}
-                  placeholder="ABCD"
-                  autoComplete="off"
-                  spellCheck={false}
-                  className="carved tnum w-full rounded-xl px-3 py-3 text-center text-3xl font-bold tracking-[0.35em] outline-none"
-                />
-              </Field>
-            ) : (
-              <p
-                className="rounded-xl px-3.5 py-3 text-xs leading-relaxed"
-                style={{ background: 'rgb(4 16 12 / 0.25)', color: 'var(--ink-lo)' }}
-              >
-                Vous serez l’hôte : c’est vous qui choisirez les variantes, ajouterez des
-                robots et lancerez la partie.
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={!ready}
-              className="laiton relative min-h-11 overflow-hidden rounded-2xl px-4 py-3.5 text-base font-bold"
-            >
-              {mode === 'create' ? 'Ouvrir la table' : 'Rejoindre la table'}
-            </button>
-          </form>
-
-          {/* Le troisième bouton, celui qui manquait : ouvrir une table, y
-              asseoir trois robots et lancer faisaient quatre gestes pour jouer
-              tout de suite. La formule est la course courte, dix minutes. */}
-          <button
-            type="button"
-            onClick={() => void seul()}
-            disabled={!named}
-            className="mt-3 min-h-11 w-full rounded-xl px-4 py-2.5 text-sm font-bold transition disabled:opacity-45"
-            style={{
-              background: 'transparent',
-              border: '1px solid var(--laiton-sur-ardoise)',
-              color: 'var(--laiton-sur-ardoise)',
-            }}
-          >
-            Courir seul contre les robots
-            <span className="ml-2 text-[11px] font-semibold opacity-70">
-              {FORMULE_PAR_DEFAUT.duree}
-            </span>
-          </button>
-        </motion.div>
-      </DosDeBoite>
-    </div>
-  );
-}
-
-/**
- * Quatre casaques de jockey qui piaffent.
- *
- * C'est l'unique élément décoratif du guichet, et il porte à lui seul la
- * promesse : de la couleur, du volume, et ça bouge.
- */
-function Herd() {
-  return (
-    <div className="flex items-end gap-2.5" aria-hidden="true">
-      {CAMPS.map((camp, index) => (
-        <motion.span
-          key={camp.quadrant}
-          className="lacquer block size-7"
-          style={{ background: `radial-gradient(120% 120% at 32% 24%, ${camp.color}, ${camp.shade})` }}
-          initial={{ y: -14, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ ...SPRING.badge, delay: 0.06 * index }}
-        />
-      ))}
-    </div>
-  );
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="flex flex-col gap-1.5">
-      <span
-        className="text-[11px] font-bold tracking-[0.12em] uppercase"
-        style={{ color: 'var(--ink-lo)' }}
+      <motion.section
+        className="couvercle-boite"
+        aria-label="Lutom, jeu de petits chevaux"
+        initial={{ y: -40, opacity: 0, rotate: -6 }}
+        animate={{ y: 0, opacity: 1, rotate: -2.4 }}
+        transition={SPRING.panel}
       >
-        {label}
-      </span>
-      {children}
-    </label>
-  );
-}
+        <div className="couvercle-litho">
+          <div className="couvercle-bandeau">
+            <h1 className="couvercle-titre">Lutom</h1>
+            <p className="couvercle-sous">Jeu de petits chevaux</p>
+          </div>
+          <span className="couvercle-prix" aria-hidden="true">
+            12,50 F
+          </span>
+          <span className="couvercle-scotch couvercle-scotch-1" aria-hidden="true" />
+          <span className="couvercle-scotch couvercle-scotch-2" aria-hidden="true" />
 
-function Tab({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="relative min-h-11 flex-1 rounded-xl py-2.5 text-xs font-bold transition"
-      style={{ color: active ? 'var(--paper-hi)' : 'var(--ink-lo)' }}
-    >
-      {active && (
-        <motion.span
-          layoutId="home-tab"
-          className="absolute inset-0 rounded-xl"
-          style={{ background: 'var(--color-tole-100)' }}
-          transition={SPRING.toggle}
-        />
-      )}
-      <span className="relative">{children}</span>
-    </button>
+          <label className="couvercle-etiquette" data-reclame={reclame > 0 && !named ? 'oui' : 'non'} key={`etiquette-${String(reclame)}`}>
+            <span>Ce jeu appartient à</span>
+            <input
+              ref={champ}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              maxLength={MAX_NAME}
+              autoFocus
+              placeholder="Jojo"
+              autoComplete="nickname"
+              spellCheck={false}
+              aria-label="Votre pseudo"
+            />
+            {reclame > 0 && !named && <em className="couvercle-etiquette-rappel">Écrivez votre nom ici, d’abord.</em>}
+          </label>
+
+          <div className="couvercle-course" aria-hidden="true">
+            <svg viewBox="0 0 560 150">
+              {[3, 2, 1, 0].map((q, i) => (
+                <g key={q} transform={`translate(${String(20 + i * 134)} ${String([22, 30, 14, 26][i] ?? 20)}) scale(1.18)`}>
+                  <path d={CHEVAL_D} fill={CAMPS[q]?.color} />
+                  <path d={CHEVAL_D} fill="none" stroke="#2B2620" strokeWidth="2.4" transform="translate(1.6 1.1)" />
+                  <circle cx="40.6" cy="31" r="2.6" fill="#2B2620" />
+                </g>
+              ))}
+              <path d="M0 146 H560" stroke="#2B2620" strokeWidth="3" />
+            </svg>
+          </div>
+
+          <p className="couvercle-age">De 2 à 4 joueurs, dès 6 ans. La règle est sous le couvercle.</p>
+          <p className="couvercle-pitch">{f.blurb}</p>
+
+          <div className="couvercle-onglets">
+            <button type="button" className="onglet onglet-prem" disabled={busy} onClick={() => void ouvrir()}>
+              Ouvrir une table
+              <small>vous choisirez les règles</small>
+            </button>
+            <form className="onglet onglet-code" onSubmit={(event) => void rejoindre(event)}>
+              <label htmlFor="code-table">Rejoindre la table</label>
+              <input
+                id="code-table"
+                value={code}
+                onChange={(event) => setCode(event.target.value.toUpperCase().slice(0, 4))}
+                placeholder="KBRT"
+                autoComplete="off"
+                spellCheck={false}
+                maxLength={4}
+              />
+              <button type="submit" disabled={busy || !codeOk} aria-label="Rejoindre la table">
+                Entrer
+              </button>
+            </form>
+            <button type="button" className="onglet" disabled={busy} onClick={() => void seul()}>
+              Courir seul contre les robots
+              <small>{FORMULE_PAR_DEFAUT.duree}</small>
+            </button>
+          </div>
+        </div>
+        <p className="couvercle-mot">
+          Il manque un cheval jaune.
+          <br />
+          J’ai mis un bouton du manteau de Mamie.
+          <br />
+          Jojo
+        </p>
+      </motion.section>
+
+      <Signature className="accueil-signature" />
+    </div>
   );
 }

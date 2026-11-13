@@ -107,6 +107,9 @@ export const STEP_MS = 115;
  * cesse de compiler tant qu'on ne lui a pas donné son temps de pose.
  */
 export const HOLD: Record<GameEvent['type'], number> = {
+  // Sortie, prise, arrivée et victoire suivent le tempo partagé avec le
+  // serveur (`engine/src/pacing.ts`, PACE) : la table attend la fin de leur
+  // mise en scène — la prise comique et les fêtes plein écran y tiennent.
   /**
    * Le dé doit rouler, s'immobiliser, **puis se laisser lire**.
    *
@@ -124,15 +127,15 @@ export const HOLD: Record<GameEvent['type'], number> = {
    */
   'dice-rolled': 780,
   /** Un cheval qui sort jaillit de l'écurie : bref, mais visible. */
-  'pawn-out': 380,
+  'pawn-out': 450,
   /** Pause d'arrivée, une fois le dernier pas du trajet joué. */
   'pawn-moved': 220,
   /** Le demi-tour au centre mérite qu'on s'arrête dessus. */
   'pawn-bounced': 420,
   /** Se faire manger est l'évènement le plus violent du jeu. */
-  'pawn-captured': 640,
+  'pawn-captured': 770,
   /** Un cheval rentré, c'est un quart de la victoire. */
-  'pawn-home': 700,
+  'pawn-home': 900,
   /** « Vous rejouez » : l'information change ce que le joueur doit faire. */
   'extra-turn': 480,
   /** Coup annulé au troisième 6 : sans pause, on croit à un bug. */
@@ -140,7 +143,7 @@ export const HOLD: Record<GameEvent['type'], number> = {
   /** Main passée faute de coup jouable. */
   'turn-passed': 520,
   /** Fin de partie : on tient l'écran avant le tableau final. */
-  'game-end': 900,
+  'game-end': 1400,
 };
 
 /** Durée de vie d'un message éphémère, en millisecondes. */

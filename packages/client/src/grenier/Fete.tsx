@@ -13,7 +13,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 
-import { CAMPS, HOLD } from '../anim/tokens.js';
+import { CAMPS, HOLD, prefersReducedMotion, REDUCED_TEMPO } from '../anim/tokens.js';
 import { useQualite } from '../lib/qualite/index.js';
 import { nameAtSeat, useStore } from '../lib/store.js';
 import { CHEVAL_D } from './silhouette.js';
@@ -43,7 +43,10 @@ export function Fete() {
     const { game, room } = useStore.getState();
     const seat = event.type === 'pawn-home' ? event.seat : event.winner;
     const genre = event.type === 'pawn-home' ? 'rentre' : 'victoire';
-    const duree = Math.max(300, HOLD[event.type] - MARGE_MS);
+    // Le battement est raccourci en mouvement réduit (la file joue au quart) :
+    // l'état final reste alors posé un peu plus longtemps, le temps de le lire.
+    const tempo = prefersReducedMotion() ? REDUCED_TEMPO : 1;
+    const duree = tempo < 1 ? 700 : Math.max(300, HOLD[event.type] * tempo - MARGE_MS);
     setMoment({ id: beat.id, genre, quadrant: game?.quadrants[seat] ?? seat, nom: nameAtSeat(room, seat), duree });
     const id = setTimeout(() => setMoment((m) => (m?.id === beat.id ? null : m)), duree);
     return () => clearTimeout(id);

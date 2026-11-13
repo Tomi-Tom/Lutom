@@ -1,18 +1,17 @@
 /**
  * Les polices chargées habillent-elles vraiment quelque chose ?
  *
- * `index.html` demande trois familles à Google Fonts, et le joueur les paie à
- * chaque visite. La direction artistique (docs/refonte/audits/lutom.md,
- * section D) leur donne à chacune un emploi : Archivo pour le corps, **Archivo
- * Black pour les titres et la valeur du dé**, JetBrains Mono pour le seul code
- * de table. Une famille chargée que personne ne pose est deux fois un défaut :
- * un téléchargement pour rien, et un titre qui ment sur l'identité.
+ * La direction « Le Grenier » emploie trois familles, servies avec le jeu (en
+ * latin seulement) : Gloock pour les titres, les étiquettes et le nom du jeu,
+ * IM Fell French Canon pour le texte imprimé, Reenie Beanie pour tout ce qui
+ * est écrit à la main. Une famille chargée que personne ne pose est deux fois
+ * un défaut : un téléchargement pour rien, et un titre qui ment sur
+ * l'identité.
  *
- * Vérification visuelle du 14 septembre 2026, sur https://ludotom.tombp.fr :
- * les 46 éléments de texte de l'accueil calculaient tous la même famille,
- * `Archivo` — « LUTOM » et « GAGNÉ » compris. La règle `.affiche` existait
- * depuis la tâche 5.2 mais n'était posée sur aucun sélecteur atteint par le
- * rendu. D'où ce test, qui tient l'emploi et pas seulement le chargement.
+ * Vérification visuelle du 14 septembre 2026 : « LUTOM » et « GAGNÉ »
+ * calculaient la police du corps de texte, la règle d'affiche n'étant posée
+ * sur aucune classe rendue. D'où ce test, qui tient l'emploi et pas seulement
+ * le chargement.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,9 +23,9 @@ import { describe, expect, it } from 'vitest';
 const racine = process.cwd();
 const lire = (chemin: string): string => readFileSync(join(racine, chemin), 'utf8');
 
-const HTML = lire('index.html');
+const MAIN = lire('src/main.tsx');
 // Commentaires retirés : sans cela, ils se collent au sélecteur qui les suit.
-const CSS = `${lire('src/styles.css')}\n${lire('src/dice/dice.css')}`.replace(
+const CSS = `${lire('src/styles.css')}\n${lire('src/grenier/grenier.css')}\n${lire('src/grenier/accueil.css')}`.replace(
   /\/\*[\s\S]*?\*\//g,
   ' ',
 );
@@ -89,37 +88,27 @@ const classesDe = (selecteur: string): string[] =>
   [...selecteur.matchAll(/\.([A-Za-z][\w-]*)/g)].map((trouve) => trouve[1] ?? '');
 
 describe('les polices annoncées servent vraiment', () => {
-  it('index.html charge bien les trois familles de la direction artistique', () => {
-    expect(HTML).toContain('family=Archivo:');
-    expect(HTML).toContain('family=Archivo+Black');
-    expect(HTML).toContain('family=JetBrains+Mono');
+  it('main.tsx sert les trois familles du Grenier, en latin seulement', () => {
+    expect(MAIN).toContain('@fontsource/gloock/latin-400.css');
+    expect(MAIN).toContain('@fontsource/im-fell-french-canon/latin-400.css');
+    expect(MAIN).toContain('@fontsource/reenie-beanie/latin-400.css');
   });
 
-  it('la police d’affiche est posée par au moins une règle', () => {
-    expect(selecteursPosant('--font-display').length).toBeGreaterThan(0);
-  });
-
-  it('et chacune de ces règles atteint quelque chose que le jeu rend', () => {
-    // Une règle dont aucune classe n'apparaît dans un composant ne peindra
-    // jamais rien : c'est exactement ce qui est arrivé à `.affiche`.
-    for (const selecteur of selecteursPosant('--font-display')) {
-      const classes = classesDe(selecteur);
+  it('chacune est posée par au moins une règle qui atteint une classe rendue', () => {
+    for (const jeton of ['--font-titre', '--font-texte', '--font-main']) {
+      const poses = selecteursPosant(jeton);
+      expect(poses.length, jeton).toBeGreaterThan(0);
       expect(
-        classes.some((classe) => CLASSES_RENDUES.has(classe)),
-        `« ${selecteur} » ne rencontre aucune classe posée par un composant`,
+        poses.some((selecteur) => classesDe(selecteur).some((classe) => CLASSES_RENDUES.has(classe))),
+        `${jeton} ne rencontre aucune classe posée par un composant`,
       ).toBe(true);
     }
   });
 
-  it('le nom du jeu et le verdict de fin portent l’affiche, pas le corps de texte', () => {
-    // Les deux plus gros caractères du jeu ; ils viennent du cadre commun,
-    // qui n'écrit aucune police — c'est donc ici qu'ils la reçoivent.
-    const poses = selecteursPosant('--font-display').join(' | ');
-    expect(poses).toContain('arcade-dos-titre');
+  it('le nom du jeu, le verdict de fin et l’étiquette du tour portent le titre', () => {
+    const poses = selecteursPosant('--font-titre').join(' | ');
+    expect(poses).toContain('couvercle-titre');
     expect(poses).toContain('arcade-fin-verdict');
-  });
-
-  it('la valeur du dé aussi : c’est un chiffre d’affiche, pas une phrase', () => {
-    expect(selecteursPosant('--font-display').join(' | ')).toContain('dice-numeral');
+    expect(poses).toContain('etiquette-titre');
   });
 });

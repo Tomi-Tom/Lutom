@@ -28,6 +28,24 @@
 
 /* --- La pièce ----------------------------------------------------------- */
 
+/* Le cadre commun lit ces quatre variables : il prend l'encre et le papier. */
+.grenier {
+  --arcade-encre: var(--encre);
+  --arcade-fond: var(--papier-clair);
+  --arcade-trait: var(--encre);
+  --arcade-accent: var(--rouge-tampon);
+  --arcade-fond-sur-accent: var(--papier-clair);
+}
+
+.grenier .arcade-son-bouton {
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--encre);
+  border-radius: 0;
+  background: var(--papier-clair);
+  box-shadow: 3px 4px 0 var(--encre);
+}
+
 .grenier {
   position: fixed;
   inset: 0;
@@ -337,9 +355,9 @@
 [data-format='paysage'] .table-actions { left: 1490px; top: 690px; width: 360px; }
 
 [data-format='portrait'] .table-entete { left: 24px; right: 24px; top: 20px; }
-[data-format='portrait'] .table-etiquette { left: 40px; right: 40px; top: 120px; }
-[data-format='portrait'] .table-plateau { left: 40px; top: 360px; width: 1000px; height: 1000px; }
-[data-format='portrait'] .table-fiche { top: 1372px; width: 250px; }
+[data-format='portrait'] .table-etiquette { left: 40px; right: 40px; top: 200px; }
+[data-format='portrait'] .table-plateau { left: 40px; top: 400px; width: 1000px; height: 1000px; }
+[data-format='portrait'] .table-fiche { top: 1412px; width: 250px; }
 [data-format='portrait'] .table-fiche[data-coin='bas-gauche'] { left: 18px; --r: 1.5deg; }
 [data-format='portrait'] .table-fiche[data-coin='haut-gauche'] { left: 284px; --r: -2deg; }
 [data-format='portrait'] .table-fiche[data-coin='haut-droite'] { left: 550px; --r: 1deg; }
@@ -365,8 +383,11 @@
 .table-entete-droite {
   margin-left: auto;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 10px;
+  max-width: 440px;
 }
 
 .tampon-code {
@@ -403,7 +424,6 @@
 
 .bouton-papier,
 .choix-rendu,
-.table-entete .arcade-son,
 .table-entete-droite > button {
   min-height: 48px;
   padding: 6px 16px;
@@ -414,6 +434,12 @@
   border: 2px solid var(--encre);
   box-shadow: 3px 4px 0 var(--encre);
   transition: translate 0.08s, box-shadow 0.08s;
+}
+
+.bouton-ambiance[aria-pressed='true'] {
+  background: #f3e3bc;
+  border-color: var(--rouge-tampon);
+  box-shadow: 3px 4px 0 var(--rouge-tampon);
 }
 
 .bouton-papier:active,
@@ -544,6 +570,13 @@
   content: 'à vous !';
 }
 
+/* Les fiches du haut ont l'en-tête au-dessus d'elles : la note passe dessous. */
+[data-coin^='haut'] .fiche-active::after {
+  top: auto;
+  bottom: -40px;
+  rotate: 5deg;
+}
+
 .fiche-punaise {
   position: absolute;
   left: 50%;
@@ -608,6 +641,7 @@
 
 .fiche-chevaux {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   font-size: 15px;
@@ -643,7 +677,8 @@
 }
 
 .fiche-compte {
-  margin-left: 6px;
+  flex-basis: 100%;
+  margin-top: 1px;
 }
 
 .fiche-progres {
@@ -1133,4 +1168,21 @@
 [data-mouvement='reduit'] .croix-prise,
 [data-mouvement='reduit'] .marche-allumee {
   animation: none;
+}
+
+/* Les avis (lien copié, erreur réseau) : un bout de papier qui tombe d'en haut. */
+.avis-papier {
+  padding: 8px 18px;
+  font-family: 'Reenie Beanie', cursive;
+  font-size: 26px;
+  line-height: 1.1;
+  color: #2b2620;
+  background: #f0e2aa;
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.45);
+  rotate: -1deg;
+}
+
+.avis-erreur {
+  color: #fbf1de;
+  background: #b8432f;
 }

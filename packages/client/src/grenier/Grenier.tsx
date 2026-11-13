@@ -37,7 +37,7 @@ export interface Cadre {
 export const PORTRAIT_W = 1080;
 
 /** Le plateau dans la scène portrait : 1000 px de côté, centré, sous le bandeau. */
-export const PLATEAU_PORTRAIT = { cote: 1000, cx: 540, cy: 860 } as const;
+export const PLATEAU_PORTRAIT = { cote: 1000, cx: 540, cy: 900 } as const;
 
 function lireCadre(): Cadre {
   if (typeof window === 'undefined') return { format: 'paysage', w: SCENE.w, h: SCENE.h, k: 1 };
@@ -97,10 +97,15 @@ export function Grenier({ children, ecran }: { children: ReactNode; ecran: strin
   const dx = (W - cadre.w * cadre.k) / 2;
   const dy = cadre.format === 'portrait' ? 0 : (H - cadre.h * cadre.k) / 2;
 
-  // En portrait, le plancher suit le plateau, plus grand et plus bas.
-  const sk = cadre.format === 'portrait' ? PLATEAU_PORTRAIT.cote / PLATEAU.cote : 1;
-  const sx = cadre.format === 'portrait' ? PLATEAU_PORTRAIT.cx - PLATEAU.cx * sk : 0;
-  const sy = cadre.format === 'portrait' ? PLATEAU_PORTRAIT.cy - PLATEAU.cy * sk : 0;
+  // En portrait, le plancher suit le plateau, plus grand et plus bas, et
+  // couvre toute la hauteur de la scène.
+  const portrait = cadre.format === 'portrait';
+  const sk = portrait ? Math.max(PLATEAU_PORTRAIT.cote / PLATEAU.cote, (cadre.h * 1.02) / ZONE_PLANCHER.h) : 1;
+  const sx = portrait ? PLATEAU_PORTRAIT.cx - PLATEAU.cx * sk : 0;
+  const syVoulu = PLATEAU_PORTRAIT.cy - PLATEAU.cy * sk;
+  const sy = portrait
+    ? Math.max(cadre.h - (ZONE_PLANCHER.y + ZONE_PLANCHER.h) * sk, Math.min(syVoulu, -ZONE_PLANCHER.y * sk))
+    : 0;
 
   const poussieres = useMemo(() => grainsDePoussiere(palier === 'haut' ? 40 : palier === 'moyen' ? 12 : 0), [palier]);
 
