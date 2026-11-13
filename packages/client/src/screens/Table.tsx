@@ -18,6 +18,7 @@ import { dedupeEquivalentMoves, type LegalMove, type RoomView } from '@lutom/eng
 import { BoutonSon } from '@tombp/arcade';
 
 import { OPTION_COPY, type Camp } from '../anim/tokens.js';
+import { AnnouncementSlot } from '../components/Annonces.js';
 import { Board } from '../components/Board.js';
 import { GameOver, NotSeated, TablePaused } from '../components/Overlays.js';
 import { SeatPanel } from '../components/SeatPanel.js';
@@ -200,6 +201,7 @@ export function Table({ room }: { room: RoomView }) {
           <div className="lutom-sieges flex flex-wrap justify-center gap-1.5">
             {seats.map((seat) => panel(seat))}
           </div>
+          <AnnouncementSlot compact />
           <div ref={area.ref} className="lutom-plateau flex min-h-0 items-center justify-center">
             {/* Sans panneaux autour, le SVG se débrouille seul : sa `viewBox`
                 carrée le centre et le met à l'échelle sans qu'on mesure rien. */}
@@ -244,6 +246,7 @@ export function Table({ room }: { room: RoomView }) {
             <div data-de-ancre="" className="piste-de" aria-hidden="true" />
             {banner}
             {actions}
+            <AnnouncementSlot compact={false} />
             <ActiveOptions room={room} />
           </aside>
         </main>
