@@ -12,7 +12,7 @@
  */
 
 import { AnimatePresence } from 'motion/react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { dedupeEquivalentMoves, type LegalMove, type RoomView } from '@lutom/engine';
 import { BoutonSon } from '@tombp/arcade';
@@ -68,6 +68,8 @@ export function Table({ room }: { room: RoomView }) {
   const clockOffset = useStore((state) => state.clockOffset);
   const playerId = useStore((state) => state.playerId);
   const { compact } = useViewport();
+  // Le cheval désigné : partagé entre le plateau et les boutons de coup.
+  const [aim, setAim] = useState<number | null>(null);
   // Mesuré avant toute sortie anticipée : les hooks ne se sautent pas.
   const area = useSquareArea(2 * (SEAT_WIDTH + SEAT_GAP), 2 * (SEAT_HEIGHT + SEAT_GAP));
 
@@ -126,6 +128,8 @@ export function Table({ room }: { room: RoomView }) {
       beat={beat}
       awaiting={mine}
       onPick={(pawn) => void playPawn(pawn)}
+      aim={moves.some((candidate) => candidate.pawn === aim) ? aim : null}
+      onAimChange={setAim}
     />
   );
 
@@ -153,6 +157,7 @@ export function Table({ room }: { room: RoomView }) {
       moves={moves}
       camp={campAtSeat(game, mySeat)}
       onPick={(pawn) => void playPawn(pawn)}
+      onAim={setAim}
     />
   );
 
@@ -291,6 +296,7 @@ function ActionZone({
   moves,
   camp,
   onPick,
+  onAim,
 }: {
   playing: boolean;
   mine: boolean;
@@ -300,6 +306,7 @@ function ActionZone({
   moves: readonly LegalMove[];
   camp: Camp;
   onPick: (pawn: number) => void;
+  onAim: (pawn: number | null) => void;
 }) {
   const moveCount = moves.length;
   if (!playing) {
@@ -372,7 +379,7 @@ function ActionZone({
     );
   }
 
-  return <MoveChoice moves={moves} camp={camp} onPick={onPick} />;
+  return <MoveChoice moves={moves} camp={camp} onPick={onPick} onAim={onAim} />;
 }
 
 /**
@@ -397,10 +404,12 @@ function MoveChoice({
   moves,
   camp,
   onPick,
+  onAim,
 }: {
   moves: readonly LegalMove[];
   camp: Camp;
   onPick: (pawn: number) => void;
+  onAim: (pawn: number | null) => void;
 }) {
   return (
     <div
@@ -415,20 +424,41 @@ function MoveChoice({
             key={move.pawn}
             type="button"
             onClick={() => onPick(move.pawn)}
+            // Survoler ou parcourir au clavier un bouton allume son cheval
+            // sur le plateau et y trace le trajet : le bouton désigne un pion.
+            onPointerEnter={() => onAim(move.pawn)}
+            onPointerLeave={() => onAim(null)}
+            onFocus={() => onAim(move.pawn)}
+            onBlur={() => onAim(null)}
             // `basis-0` : les quatre coups tiennent sur une seule rangée, de la
             // même hauteur que le bouton « Lancer le dé » qu'ils remplacent. Une
             // deuxième rangée rétrécirait le plateau d'un coup au milieu du
             // tour, et un plateau qui change de taille pendant qu'on décide est
             // insupportable. En dessous de 4,75 rem par bouton, on préfère
             // encore le repli sur deux rangées à un libellé illisible.
-            className="flex h-13 min-w-0 flex-1 basis-0 flex-col items-center justify-center rounded-2xl px-1.5 py-1 text-sm leading-tight font-bold"
+            className="flex h-13 min-w-0 flex-1 basis-0 flex-col items-center justify-center overflow-hidden rounded-2xl px-1.5 py-1 text-sm leading-tight font-bold"
             style={{
               background: eats ? 'rgb(224 80 63 / 0.22)' : 'rgb(232 178 58 / 0.16)',
               boxShadow: `inset 0 0 0 1.5px ${eats ? 'var(--danger)' : camp.color}`,
               color: 'var(--ink-hi)',
             }}
           >
-            <span>Cheval {move.pawn + 1}</span>
+            <span className="flex items-center gap-1.5 whitespace-nowrap">
+              {/* Le même jeton que sur le plateau : même couleur, même numéro. */}
+              <span
+                className="lacquer grid size-5 shrink-0 place-items-center text-[11px] leading-none font-extrabold"
+                style={{
+                  background: `radial-gradient(120% 120% at 32% 24%, ${camp.color}, ${camp.shade})`,
+                  color: camp.ink,
+                  boxShadow: 'inset 0 0 0 1.5px #10181f',
+                }}
+                aria-hidden="true"
+              >
+                <span className="relative z-10">{move.pawn + 1}</span>
+              </span>
+              {/* À trois ou quatre coups, la colonne est étroite : le jeton suffit. */}
+              {moves.length <= 2 ? `Cheval ${String(move.pawn + 1)}` : <span className="sr-only">{`Cheval ${String(move.pawn + 1)}`}</span>}
+            </span>
             <span
               className="w-full truncate text-center text-[11px] leading-tight font-semibold"
               style={{ color: eats ? 'var(--danger)' : 'var(--ink-mid)' }}
