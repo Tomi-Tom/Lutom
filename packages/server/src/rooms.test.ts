@@ -276,7 +276,7 @@ describe('minuteries', () => {
     vi.useRealTimers();
   });
 
-  it('passe la main au bout du temps de réflexion', () => {
+  it('joue le coup d’office au bout du temps de réflexion', () => {
     vi.useFakeTimers();
     const context = seated(2);
     context.manager.startGame('s0');
@@ -284,11 +284,91 @@ describe('minuteries', () => {
 
     vi.advanceTimersByTime(TURN_TIMEOUT_MS + 100);
 
-    const after = context.last.get('s0')!.game!;
-    expect(after.current).toBe((before + 1) % 2);
-    // Le serveur ne joue pas à la place du joueur : il passe la main (R94).
-    expect(context.events.some((event) => event.type === 'turn-passed')).toBe(true);
+    // Le dé est lancé pour lui (R94) : le tour n'est plus simplement perdu.
+    expect(
+      context.events.some((event) => event.type === 'dice-rolled' && event.seat === before),
+    ).toBe(true);
+    expect(context.events.some((event) => event.type === 'turn-passed' && event.reason === 'timeout')).toBe(false);
     expect(context.notices.some((entry) => /pas joué à temps/.test(entry.message))).toBe(true);
+  });
+
+  it('à l’échéance, sur deux coups possibles, joue celui du robot et fait rejouer un 6', () => {
+    vi.useFakeTimers();
+    const context = seated(2);
+    context.manager.startGame('s0');
+    const room = (context.manager as unknown as { rooms: Map<string, { game: unknown }> }).rooms.get(
+      context.host.code,
+    )!;
+    const game = room.game as Record<string, unknown>;
+    room.game = {
+      ...game,
+      current: 0,
+      phase: 'await-move',
+      die: 6,
+      sixStreak: 1,
+      options: { ...(game.options as object), victoireUnCheval: false },
+      pawns: [[10, 30, -1, -1], [-1, -1, -1, -1]],
+    };
+    context.events.length = 0;
+
+    vi.advanceTimersByTime(TURN_TIMEOUT_MS + 100);
+
+    const kinds = context.events.map((event) => event.type);
+    expect(kinds.some((kind) => kind === 'pawn-moved' || kind === 'pawn-out')).toBe(true);
+    expect(kinds).toContain('extra-turn');
+    expect(context.last.get('s0')!.game!.current).toBe(0);
+  });
+
+  it('ne réarme pas l’échéance quand un autre joueur se coupe et revient (constat 2)', () => {
+    vi.useFakeTimers();
+    const context = seated(2);
+    const bob = context.manager.joinRoom('s2', context.host.code, 'Bob');
+    context.manager.startGame('s0');
+    const room = (context.manager as unknown as { rooms: Map<string, { game: { current: number } }> }).rooms.get(
+      context.host.code,
+    )!;
+    // La main est à Tom (siège 0), qui ne joue plus.
+    room.game = { ...room.game, current: 0 };
+    (context.manager as unknown as { armTurn: (r: unknown) => void }).armTurn(room);
+    const deadline = context.last.get('s0')!.room.turnDeadline;
+    expect(deadline).not.toBeNull();
+
+    // Bob perd le réseau et revient cinq fois en vingt-cinq secondes… mais
+    // l'échéance est à vingt : le coup de Tom part avant.
+    let socket = 's2';
+    const seen: (number | null)[] = [];
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      vi.advanceTimersByTime(2_000);
+      context.manager.disconnect(socket);
+      seen.push(context.last.get('s0')!.room.turnDeadline);
+      vi.advanceTimersByTime(1_500);
+      socket = `b${String(attempt)}`;
+      context.manager.joinRoom(socket, context.host.code, 'Bob', bob.token);
+      seen.push(context.last.get('s0')!.room.turnDeadline);
+    }
+    // 17,5 s écoulées : l'échéance n'a pas bougé d'une milliseconde.
+    expect(seen.every((value) => value === deadline)).toBe(true);
+    expect(context.notices.some((entry) => /pas joué à temps/.test(entry.message))).toBe(false);
+
+    vi.advanceTimersByTime(3_000);
+    expect(context.notices.some((entry) => /Tom n’a pas joué à temps/.test(entry.message))).toBe(true);
+  });
+
+  it('reprend l’échéance avec le temps qui restait quand la table se réveille', () => {
+    vi.useFakeTimers();
+    const context = seated(2);
+    const guest = context.manager.joinRoom('s2', context.host.code, 'Max');
+    context.manager.disconnect('s1');
+    context.manager.startGame('s0');
+    const deadline = context.last.get('s0')!.room.turnDeadline!;
+    vi.advanceTimersByTime(12_000);
+    context.manager.disconnect('s0');
+    context.manager.disconnect('s2');
+    vi.advanceTimersByTime(60_000);
+    context.manager.joinRoom('s9', context.host.code, 'Max', guest.token);
+    const resumed = context.last.get('s9')!.room.turnDeadline!;
+    // 8 s restaient : elles reprennent, décalées de la minute de sommeil.
+    expect(resumed - deadline).toBe(60_000);
   });
 
   it('laisse un délai de grâce avant de remplacer un joueur déconnecté', () => {

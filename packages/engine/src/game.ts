@@ -10,6 +10,7 @@
  */
 
 import { HOME, quadrantsFor, STABLE } from './board.js';
+import { chooseMove } from './bot.js';
 import { hasPawnInPlay, homeCount, legalMoves, pawnsOf, sortieValues } from './rules.js';
 import {
   elementAt,
@@ -21,6 +22,7 @@ import {
   type Rng,
   type RoomOptions,
 } from './types.js';
+import { viewFor } from './views.js';
 
 /** Valeurs par défaut des huit variantes (R101). */
 export const DEFAULT_OPTIONS: RoomOptions = {
@@ -292,17 +294,42 @@ function applyMove(state: GameState, pawn: number): GameStep {
 }
 
 /**
- * Dépassement de temps. Le moteur ne mesure rien : il expose seulement l'effet
- * d'un timeout décidé par le serveur (R94, D15, D32).
+ * Dépassement de temps : le serveur joue le coup à la place du joueur (R94).
+ *
+ * Perdre son tour pour avoir hésité punissait surtout le meilleur coup du jeu,
+ * un 6 qui fait rejouer ; le remplaçant d'un absent, lui, jouait déjà. Le coup
+ * d'office est celui du robot, **sans écart** : le plus sûr qu'il voie. Si le
+ * dé n'est pas encore lancé, il est lancé, puis le coup est joué dans la
+ * foulée — un joueur absent ne coûte pas deux échéances à la table.
+ *
+ * Le moteur ne mesure rien : c'est le serveur qui décide de l'échéance (D15, D32).
  */
-export function timeoutTurn(state: GameState, seat: number): GameStep {
+export function timeoutTurn(state: GameState, seat: number, rng: Rng): GameStep {
   if (state.status === 'finished') {
     throw new IllegalActionError('La partie est terminée');
   }
   if (seat !== state.current) {
     throw new IllegalActionError(`Le siège ${String(seat)} n'a pas la main`);
   }
-  return { state: passHand(state), events: [{ type: 'turn-passed', seat, reason: 'timeout' }] };
+  const events: GameEvent[] = [];
+  let current = state;
+  if (current.phase === 'await-roll') {
+    const rolled = applyRoll(current, rng);
+    events.push(...rolled.events);
+    current = rolled.state;
+    // Aucun coup, troisième 6 : la main est déjà passée.
+    if (current.current !== seat || current.phase !== 'await-move') {
+      return { state: current, events };
+    }
+  }
+  const move = chooseMove(viewFor(current, seat));
+  if (!move) {
+    // Impossible en principe : `applyRoll` passe la main faute de coup.
+    events.push({ type: 'turn-passed', seat, reason: 'timeout' });
+    return { state: passHand(current), events };
+  }
+  const played = applyMove(current, move.pawn);
+  return { state: played.state, events: [...events, ...played.events] };
 }
 
 /** Vrai si la position est une valeur atteignable par un cheval (R7). */

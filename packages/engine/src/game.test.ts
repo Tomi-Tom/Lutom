@@ -58,6 +58,10 @@ function scene({
   return { ...base, pawns: pawns.map((row) => [...row]), current, sixStreak, rerollIndex };
 }
 
+function legalMovesCount(state: GameState): number {
+  return viewFor(state, state.current).legalMoves.length;
+}
+
 function kinds(events: readonly GameEvent[]): string[] {
   return events.map((event) => event.type);
 }
@@ -130,7 +134,7 @@ describe('structure du tour', () => {
     const ended = applyAction(rolled, { type: 'move', pawn: 3 }, ZERO_RNG).state;
     expect(ended.status).toBe('finished');
     expect(() => applyAction(ended, { type: 'roll' }, ZERO_RNG)).toThrow(IllegalActionError);
-    expect(() => timeoutTurn(ended, 0)).toThrow(IllegalActionError);
+    expect(() => timeoutTurn(ended, 0, ZERO_RNG)).toThrow(IllegalActionError);
   });
 
   it('R25, R26 — le dé est tiré par le moteur et annoncé', () => {
@@ -259,14 +263,43 @@ describe('aucun coup légal', () => {
     expect(step.state.current).toBe(1);
   });
 
-  it('R94 — le timeout passe la main et remet les compteurs à zéro', () => {
-    const state = scene({ pawns: [[10, -1, -1, -1], [-1, -1, -1, -1]], sixStreak: 2, rerollIndex: 2 });
-    const step = timeoutTurn(state, 0);
-    expect(step.events).toEqual([{ type: 'turn-passed', seat: 0, reason: 'timeout' }]);
+  it('R94 — à l’échéance, le coup du robot est joué à la place du joueur', () => {
+    const state = scene({ pawns: [[10, 30, -1, -1], [-1, -1, -1, -1]], rerollIndex: 1 });
+    const rolled = applyAction(state, { type: 'roll' }, scriptedRng([3])).state;
+    const step = timeoutTurn(rolled, 0, ZERO_RNG);
+    expect(kinds(step.events)).toEqual(['pawn-moved']);
     expect(step.state.current).toBe(1);
     expect(step.state.sixStreak).toBe(0);
     expect(step.state.rerollIndex).toBe(0);
-    expect(() => timeoutTurn(state, 1)).toThrow(IllegalActionError);
+    expect(() => timeoutTurn(rolled, 1, ZERO_RNG)).toThrow(IllegalActionError);
+  });
+
+  it('R94 — un 6 joué d’office fait rejouer, comme s’il avait été joué à la main', () => {
+    const state = scene({
+      options: { victoireUnCheval: false },
+      pawns: [[10, 30, -1, -1], [-1, -1, -1, -1]],
+    });
+    const rolled = applyAction(state, { type: 'roll' }, scriptedRng([6])).state;
+    expect(legalMovesCount(rolled)).toBeGreaterThan(1);
+    const step = timeoutTurn(rolled, 0, ZERO_RNG);
+    expect(kinds(step.events).slice(-1)).toEqual(['extra-turn']);
+    expect(step.state.current).toBe(0);
+    expect(step.state.phase).toBe('await-roll');
+  });
+
+  it('R94 — dé pas encore lancé : il est lancé, puis le coup est joué', () => {
+    const state = scene({ pawns: [[10, -1, -1, -1], [-1, -1, -1, -1]] });
+    const step = timeoutTurn(state, 0, scriptedRng([2]));
+    expect(kinds(step.events)).toEqual(['dice-rolled', 'pawn-moved']);
+    expect(step.state.pawns[0]?.[0]).toBe(12);
+    expect(step.state.current).toBe(1);
+  });
+
+  it('R94 — dé lancé d’office sans coup possible : la main passe, sans plus', () => {
+    const state = scene({ options: { troisEssais: false }, pawns: [[-1, -1, -1, -1], [-1, -1, -1, -1]] });
+    const step = timeoutTurn(state, 0, scriptedRng([3]));
+    expect(kinds(step.events)).toEqual(['dice-rolled', 'turn-passed']);
+    expect(step.state.current).toBe(1);
   });
 
   it('R143 — une fin de tour ordinaire n’émet pas turn-passed', () => {
