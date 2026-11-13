@@ -7,7 +7,14 @@
  * c'est la condition pour que le même serveur tienne dans un Durable Object.
  */
 
-export { ChannelIO, type ChannelSession, type ChannelSocket, type ShimSocket } from './channel-io.js';
+export {
+  ChannelIO,
+  SILENCE_SWEEP_MS,
+  type ChannelIOOptions,
+  type ChannelSession,
+  type ChannelSocket,
+  type ShimSocket,
+} from './channel-io.js';
 export {
   RoomError,
   RoomManager,

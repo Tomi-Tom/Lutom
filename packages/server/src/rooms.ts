@@ -17,8 +17,13 @@ import {
   chooseAction,
   createGame,
   IllegalActionError,
+  botThinkMs,
+  dedupeEquivalentMoves,
+  displayMs,
   sanitizeOptions,
+  styleFor,
   timeoutTurn,
+  TURN_TIMEOUT_MS,
   viewFor,
   type Action,
   type GameEvent,
@@ -55,9 +60,16 @@ function unrefIfPossible(timer: Timer): void {
  *
  * Le compteur repart à chaque action plutôt qu'à chaque tour : lancer puis
  * jouer sont deux décisions distinctes (R21), et un joueur qui relance sur un 6
- * ne doit pas être puni d'avoir bien joué.
+ * ne doit pas être puni d'avoir bien joué. Il part à la **fin de l'affichage**
+ * du coup précédent (`displayMs`), pour que la barre parte pleine au moment
+ * où le joueur peut agir. La valeur vit dans `engine/src/pacing.ts`.
  */
-export const TURN_TIMEOUT_MS = 30_000;
+export { TURN_TIMEOUT_MS };
+/**
+ * Temps minimal rendu à la table quand un joueur revient après qu'elle s'est
+ * vidée : l'échéance reprend où elle en était, sans tomber à zéro.
+ */
+const MIN_RESUME_MS = 5_000;
 /**
  * Délai de grâce avant qu'un robot ne prenne la main d'un joueur déconnecté.
  * Assez long pour absorber une coupure de réseau, assez court pour ne pas
@@ -80,8 +92,6 @@ const MAX_ROOMS_PER_ORIGIN_PER_MINUTE = 30;
 const MAX_JOINS_PER_ORIGIN_PER_MINUTE = 60;
 const RATE_WINDOW_MS = 60_000;
 
-/** Temps de réflexion simulé d'un robot, pour que la table respire. */
-const DEFAULT_BOT_DELAY_MS = 700;
 
 /** Noms des robots, dans l'ordre où ils s'installent. */
 const BOT_NAMES = ['Caramel', 'Éclair', 'Tempête', 'Bijou', 'Fripon', 'Pompon'];
@@ -95,15 +105,16 @@ const MAX_NAME_LENGTH = 16;
 const rng: Rng = { nextInt: (maxExclusive: number) => randomInt(0, maxExclusive) };
 
 /**
- * Réflexion du robot. Lue à chaque appel plutôt qu'au chargement du module :
- * le scénario de bout en bout doit pouvoir accélérer les robots sans avoir à
- * ordonner ses imports.
+ * Délai fixe imposé aux robots par l'environnement, pour les scénarios de bout
+ * en bout qui veulent des robots rapides. Lu à chaque appel plutôt qu'au
+ * chargement du module : le scénario doit pouvoir l'imposer sans ordonner ses
+ * imports. Absent, les robots suivent le tempo de `pacing.ts`.
  */
-function botDelayMs(): number {
-  const raw = Number(process.env.LUTOM_BOT_DELAY_MS);
-  const base = Number.isFinite(raw) && raw >= 0 ? raw : DEFAULT_BOT_DELAY_MS;
-  // Un peu d'irrégularité : quatre robots qui jouent en cadence sont pénibles.
-  return Math.round(base * (0.8 + Math.random() * 0.4));
+function forcedBotDelayMs(): number | null {
+  const raw = process.env.LUTOM_BOT_DELAY_MS;
+  if (raw === undefined) return null;
+  const value = Number(raw);
+  return Number.isFinite(value) && value >= 0 ? value : null;
 }
 
 export interface RoomManagerConfig {
@@ -137,7 +148,20 @@ interface Room {
   game: GameState | null;
   turnTimer: Timer | null;
   turnDeadline: number | null;
+  /**
+   * Temps qui restait à la décision en cours quand la table s'est vidée ; il
+   * reprend au retour du premier joueur. `null` : rien de suspendu.
+   */
+  turnRemaining: number | null;
   botTimer: Timer | null;
+  /**
+   * Heure serveur à laquelle les clients auront fini d'afficher le dernier
+   * coup (`displayMs`, mis bout à bout). Les robots et l'échéance du joueur
+   * suivant partent de là, pas de l'action serveur.
+   */
+  displayUntil: number;
+  /** Siège qui vient de se faire manger un cheval : son robot hésite un peu plus. */
+  shakenSeat: number | null;
   /** Origine de la création, pour le bridage. */
   origin: string;
   emptySince: number | null;
@@ -318,7 +342,10 @@ export class RoomManager {
         game: entry.game,
         turnTimer: null,
         turnDeadline: null,
+        turnRemaining: null,
         botTimer: null,
+        displayUntil: 0,
+        shakenSeat: null,
         origin: entry.origin,
         // Personne ne regarde encore : le recyclage des tables abandonnées
         // court à partir de maintenant, pas à partir d'un temps disparu.
@@ -359,7 +386,10 @@ export class RoomManager {
       game: null,
       turnTimer: null,
       turnDeadline: null,
+      turnRemaining: null,
       botTimer: null,
+      displayUntil: 0,
+      shakenSeat: null,
       origin,
       emptySince: null,
     };
@@ -409,9 +439,9 @@ export class RoomManager {
         this.noticeAll(room, `${existing.name} est de retour et reprend sa main`, 'info');
       }
       this.endStandIn(existing);
-      // Le retour d'un joueur réveille la table : minuteries et robots
-      // repartent, y compris si plus personne n'était connecté.
-      this.armTimers(room);
+      // Le retour d'un joueur réveille la table si elle dormait, sans toucher
+      // à l'échéance de celui qui a la main.
+      this.refreshTimers(room);
       this.broadcast(room, []);
       return { code: room.code, playerId: existing.id, token: existing.token };
     }
@@ -604,8 +634,9 @@ export class RoomManager {
     if (room.players.every((candidate) => candidate.socketId === null)) {
       room.emptySince = Date.now();
     }
-    // Plus personne pour regarder : on suspend minuteries et robots.
-    this.armTimers(room);
+    // Plus personne pour regarder : on suspend minuteries et robots. Sinon,
+    // rien ne change pour celui qui a la main.
+    this.refreshTimers(room);
     this.broadcast(room, []);
   }
 
@@ -707,6 +738,7 @@ export class RoomManager {
       // d'un joueur qui n'a pas la main (R23).
       const step = applyAction(room.game, action, rng, seat);
       room.game = step.state;
+      if (room.shakenSeat === seat && action.type === 'move') room.shakenSeat = null;
       this.afterGameChange(room, step.events);
     } catch (error) {
       if (error instanceof IllegalActionError) throw new RoomError(error.message);
@@ -717,23 +749,79 @@ export class RoomManager {
   /** Recalcule les minuteries et diffuse le nouvel état après chaque action. */
   private afterGameChange(room: Room, events: GameEvent[]): void {
     if (room.game?.status === 'finished') room.status = 'finished';
-    this.armTimers(room);
+    // Les lots s'affichent l'un après l'autre côté client : on les met bout à bout.
+    room.displayUntil = Math.max(Date.now(), room.displayUntil) + displayMs(events);
+    for (const event of events) {
+      if (event.type === 'pawn-captured') room.shakenSeat = event.seat;
+    }
+    this.armTurn(room);
     this.broadcast(room, events);
   }
 
   /**
-   * Arme ce qui doit tourner à cet instant : rien hors partie, rien quand plus
-   * personne ne regarde, sinon le compte à rebours de la décision en cours et,
-   * le cas échéant, le robot dont c'est le tour.
+   * Nouvelle décision : le compte à rebours repart plein.
+   *
+   * Seul un changement de l'état de jeu mène ici. La présence des autres
+   * (coupure, retour, remplaçant, départ) passe par `refreshTimers`, qui ne
+   * touche pas à l'échéance : un réseau qui flanche chez Bob ne doit pas
+   * rendre la main éternelle à Alice (constat 2 de l'audit des règles).
    */
-  private armTimers(room: Room): void {
+  private armTurn(room: Room): void {
     this.clearTimers(room);
+    room.turnRemaining = null;
     if (!room.game || room.status !== 'playing') return;
-    if (!this.hasAudience(room)) return;
-
-    room.turnDeadline = Date.now() + TURN_TIMEOUT_MS;
-    room.turnTimer = setTimeout(() => this.onTurnTimeout(room), TURN_TIMEOUT_MS);
+    if (!this.hasAudience(room)) {
+      room.turnRemaining = TURN_TIMEOUT_MS;
+      return;
+    }
+    // L'échéance part quand le joueur peut agir : à la fin de l'affichage.
+    this.startTurnClock(room, this.displayLeadMs(room) + TURN_TIMEOUT_MS);
     this.scheduleBot(room);
+  }
+
+  /** Ce qui reste à afficher du dernier coup, vu du serveur. */
+  private displayLeadMs(room: Room): number {
+    return Math.max(0, room.displayUntil - Date.now());
+  }
+
+  /**
+   * La présence a changé : l'échéance en cours est conservée.
+   *
+   * Plus personne ne regarde : on suspend, en gardant le temps qui restait.
+   * Quelqu'un revient : on reprend avec ce temps-là. Le robot, lui, suit le
+   * siège : il part si le joueur courant passe en remplacement, s'efface s'il
+   * revient.
+   */
+  private refreshTimers(room: Room): void {
+    if (!room.game || room.status !== 'playing') {
+      this.clearTimers(room);
+      room.turnRemaining = null;
+      return;
+    }
+    if (!this.hasAudience(room)) {
+      if (room.turnDeadline !== null) {
+        room.turnRemaining = Math.max(0, room.turnDeadline - Date.now());
+      }
+      this.clearTimers(room);
+      return;
+    }
+    if (room.turnTimer === null) {
+      const left = room.turnRemaining ?? TURN_TIMEOUT_MS;
+      this.startTurnClock(room, Math.max(left, MIN_RESUME_MS));
+      room.turnRemaining = null;
+    }
+    const automated = this.isAutomated(this.playerAtSeat(room, room.game.current));
+    if (!automated && room.botTimer) {
+      clearTimeout(room.botTimer);
+      room.botTimer = null;
+    }
+    if (automated && !room.botTimer) this.scheduleBot(room);
+  }
+
+  private startTurnClock(room: Room, ms: number): void {
+    if (room.turnTimer) clearTimeout(room.turnTimer);
+    room.turnDeadline = Date.now() + ms;
+    room.turnTimer = setTimeout(() => this.onTurnTimeout(room), ms);
   }
 
   private clearTimers(room: Room): void {
@@ -745,11 +833,11 @@ export class RoomManager {
   }
 
   /**
-   * Le joueur n'a pas répondu : la main passe.
+   * Le joueur n'a pas répondu : son coup est joué d'office.
    *
-   * On ne joue pas à sa place — aux petits chevaux, un coup choisi au hasard
-   * peut renvoyer un allié ou gâcher une arrivée. Le moteur expose `timeoutTurn`
-   * exactement pour ça (R94, D15).
+   * Perdre la main punissait surtout un 6, qui l'aurait fait rejouer, et le
+   * remplaçant d'un absent jouait déjà. Le moteur joue le coup du robot, sans
+   * écart, et lance le dé au besoin (R94, D15).
    */
   private onTurnTimeout(room: Room): void {
     room.turnTimer = null;
@@ -757,9 +845,13 @@ export class RoomManager {
     const seat = room.game.current;
     const player = this.playerAtSeat(room, seat);
     try {
-      const step = timeoutTurn(room.game, seat);
+      const step = timeoutTurn(room.game, seat, rng);
       room.game = step.state;
-      this.noticeAll(room, `${player?.name ?? 'Le joueur'} n’a pas joué à temps`, 'info');
+      this.noticeAll(
+        room,
+        `${player?.name ?? 'Le joueur'} n’a pas joué à temps : coup joué d’office`,
+        'info',
+      );
       this.afterGameChange(room, step.events);
     } catch (error) {
       // Un dépassement mal placé ne doit jamais faire tomber le serveur.
@@ -775,7 +867,29 @@ export class RoomManager {
   private scheduleBot(room: Room): void {
     if (!room.game || room.status !== 'playing') return;
     if (!this.isAutomated(this.playerAtSeat(room, room.game.current))) return;
-    room.botTimer = setTimeout(() => this.playBot(room), botDelayMs());
+    room.botTimer = setTimeout(() => this.playBot(room), this.botDelayMs(room));
+  }
+
+  /**
+   * Le robot attend que les écrans aient fini de raconter le coup précédent,
+   * puis réfléchit un temps variable : vite pour lancer, plus longtemps quand
+   * il a un vrai choix, un peu plus encore s'il vient de se faire manger.
+   */
+  private botDelayMs(room: Room): number {
+    const forced = forcedBotDelayMs();
+    if (forced !== null) return Math.round(forced * (0.8 + Math.random() * 0.4));
+    const game = room.game;
+    if (!game) return 0;
+    const view = viewFor(game, game.current);
+    const think = botThinkMs(
+      {
+        phase: game.phase,
+        choices: dedupeEquivalentMoves(view.legalMoves).length,
+        shaken: room.shakenSeat === game.current,
+      },
+      rng,
+    );
+    return this.displayLeadMs(room) + think;
   }
 
   private playBot(room: Room): void {
@@ -784,7 +898,13 @@ export class RoomManager {
     const seat = room.game.current;
     if (!this.isAutomated(this.playerAtSeat(room, seat))) return;
     try {
-      this.runAction(room, seat, chooseAction(viewFor(room.game, seat)));
+      // Tempérament lié au nom du robot (Fripon mange, Bijou se protège) ; un
+      // remplaçant joue neutre, sans écart : il tient la place d'un humain.
+      const player = this.playerAtSeat(room, seat);
+      const action = player?.isBot
+        ? chooseAction(viewFor(room.game, seat), { rng, style: styleFor(player.name) })
+        : chooseAction(viewFor(room.game, seat));
+      this.runAction(room, seat, action);
     } catch (error) {
       // Un robot qui bafouille ne doit jamais figer la table : le compte à
       // rebours de la décision prendra le relais.
@@ -809,7 +929,7 @@ export class RoomManager {
       player.token = randomUUID();
       if (room.hostId === player.id) room.hostId = this.nextHost(room, player);
       this.noticeAll(room, `${player.name} a quitté la table, un robot prend sa place`, 'info');
-      this.armTimers(room);
+      this.refreshTimers(room);
       this.broadcast(room, []);
       return;
     }
@@ -838,7 +958,7 @@ export class RoomManager {
     if (player.socketId !== null || room.status !== 'playing') return;
     player.standIn = true;
     this.noticeAll(room, `${player.name} est déconnecté, un robot joue à sa place`, 'info');
-    this.armTimers(room);
+    this.refreshTimers(room);
     this.broadcast(room, []);
   }
 

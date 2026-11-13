@@ -39,7 +39,7 @@ export function elementAt<T>(items: readonly T[], index: number, label: string):
   return value;
 }
 
-/** Les huit variantes, et rien d'autre (R101, D28). */
+/** Les neuf variantes, et rien d'autre (R101, D28). */
 export interface RoomOptions {
   /** Rebond à l'arrivée : le surplus fait reculer dans l'échelle (R103). */
   rebond: boolean;
@@ -57,6 +57,12 @@ export interface RoomOptions {
   deuxChevaux: boolean;
   /** Victoire au premier cheval rentré (R137). */
   victoireUnCheval: boolean;
+  /**
+   * Escalier au chiffre, comme à la maison : arrêt exact au pied de l'échelle,
+   * puis chaque marche au chiffre inscrit, et un 6 pour le centre (R138 bis).
+   * Désactivé par défaut.
+   */
+  escalierAuChiffre: boolean;
 }
 
 /** `await-roll` : le joueur courant doit lancer ; `await-move` : il doit jouer. */

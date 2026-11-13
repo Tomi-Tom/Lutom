@@ -397,7 +397,7 @@ function ActiveOptions({ room }: { room: RoomView }) {
   if (active.length === 0) {
     return (
       <span className="text-[11px] font-semibold" style={{ color: 'var(--ink-lo)' }}>
-        règles classiques
+        aucune variante
       </span>
     );
   }
