@@ -63,7 +63,7 @@ export function tourner(p: Point, degres: number): Point {
 }
 
 /** Peint les trois cartes, à `S` pixels de côté, plateau tourné de `rotation` degrés. */
-export function peindrePlateau(S: number, rotation: number): Cartes {
+export function peindrePlateau(S: number, rotation: number, slots = STABLE_SLOTS): Cartes {
   const mk = (): [HTMLCanvasElement, CanvasRenderingContext2D] => {
     const c = document.createElement('canvas');
     c.width = c.height = S;
@@ -117,7 +117,7 @@ export function peindrePlateau(S: number, rotation: number): Cartes {
     A.fill(cheval(x + (mir ? w * 0.1 : w * 0.02), y + w * 0.06, w * 0.0088, mir));
     A.restore();
     A.fillStyle = 'rgba(233,220,185,.92)';
-    for (let slot = 0; slot < STABLE_SLOTS; slot += 1) {
+    for (let slot = 0; slot < Math.min(slots, STABLE_SLOTS); slot += 1) {
       const p = at(stableXY(q, slot));
       A.beginPath();
       A.arc(p.x, p.y, c * 0.5, 0, Math.PI * 2);
@@ -126,7 +126,7 @@ export function peindrePlateau(S: number, rotation: number): Cartes {
     encre(() => {
       A.lineWidth = 2.2 * (S / 1024);
       A.strokeRect(x + 4, y + 4, w - 8, w - 8);
-      for (let slot = 0; slot < STABLE_SLOTS; slot += 1) {
+      for (let slot = 0; slot < Math.min(slots, STABLE_SLOTS); slot += 1) {
         const p = at(stableXY(q, slot));
         A.beginPath();
         A.arc(p.x, p.y, c * 0.5, 0, Math.PI * 2);

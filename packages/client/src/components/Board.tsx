@@ -23,6 +23,7 @@ import { useMemo, useState } from 'react';
 
 import {
   CELL,
+  centerXY,
   HOME,
   isOnLadder,
   LADDER,
@@ -113,6 +114,11 @@ export function Board({ game, pawns, moves, beat, awaiting, onPick, turnSeat, ai
     [pawns, game.quadrants],
   );
 
+  const encore =
+    beat !== null && beat.event.type === 'extra-turn'
+      ? { id: beat.id, color: campOf(quadrantOf(beat.event.seat)).color }
+      : null;
+
   // Le « Hop ! » de départ ne s'écrit qu'au-dessus de l'écurie concernée.
   const depart =
     beat !== null && beat.event.type === 'pawn-out'
@@ -148,7 +154,7 @@ export function Board({ game, pawns, moves, beat, awaiting, onPick, turnSeat, ai
   return (
     <div className="plateau" role="group" aria-label="Plateau des petits chevaux" data-attente={awaiting ? 'oui' : 'non'}>
       <div className="plateau-plan">
-        <Carton rotation={rotation} />
+        <Carton rotation={rotation} slots={game.pawnsPerPlayer} />
         <svg viewBox="0 0 100 100" className="plateau-marques">
           <g transform={`rotate(${String(rotation)} 50 50)`}>
             {turnQuadrant !== null && <TurnMark key={`tour-${String(current)}`} quadrant={turnQuadrant} />}
@@ -188,6 +194,12 @@ export function Board({ game, pawns, moves, beat, awaiting, onPick, turnSeat, ai
             <stop offset="100%" stopColor="rgb(22 15 8)" stopOpacity="0" />
           </radialGradient>
         </defs>
+        {/* Un 6 qui fait rejouer : « Encore ! » se tamponne au-dessus du centre,
+            dans la couleur du camp, le temps du battement (480 ms). C'était une
+            ligne de 11 px et rien sur le plateau. */}
+        {encore !== null && (
+          <Encore key={`encore-${String(encore.id)}`} at={versEcran(centerXY(), CELL * 2.2)} color={encore.color} />
+        )}
         {depart !== null && <DepartMark key={`hop-${String(depart.id)}`} at={versEcran(stableCenterXY(depart.quadrant), CELL * 3.4)} />}
 
         {ordered.map(({ placement, screen }) => {
@@ -433,6 +445,35 @@ function AimPath({ move, quadrant }: { move: LegalMove; quadrant: number }) {
         />
       ))}
     </g>
+  );
+}
+
+/** Le tampon du 6 qui fait rejouer. */
+function Encore({ at, color }: { at: Point; color: string }) {
+  return (
+    <motion.g
+      data-testid="encore"
+      pointerEvents="none"
+      initial={{ scale: 1.8, opacity: 0, rotate: -8 }}
+      animate={{ scale: [1.8, 0.94, 1, 1], opacity: [0, 1, 1, 0], rotate: [-8, 2, -3, -3] }}
+      transition={{ duration: 0.46, times: [0, 0.3, 0.75, 1], ease: 'easeOut' }}
+      style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+    >
+      <text
+        x={at.x}
+        y={at.y}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fontSize={7}
+        fill={color}
+        stroke="#2b2620"
+        strokeWidth={0.35}
+        paintOrder="stroke"
+        style={{ fontFamily: 'var(--font-titre)' }}
+      >
+        Encore !
+      </text>
+    </motion.g>
   );
 }
 
