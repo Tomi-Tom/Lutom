@@ -279,6 +279,19 @@ export interface DiceEngine {
  * `theme_texture: 'none'` et `sounds: false` sont indispensables : ce sont les
  * deux seuls réglages qui déclencheraient un chargement de fichier externe.
  */
+/**
+ * Pesanteur et sommeil du dé, mesurés (sonde de physique, 8 jets par réglage).
+ *
+ * Le dé de `cannon-es` ne s'endort qu'après une seconde entière sous une
+ * vitesse minuscule : réglé d'origine, un jet durait 1,2 à 2,4 s et dépassait
+ * toujours les 460 ms que la file lui donne. Pesanteur forte, élan réduit et
+ * sommeil rapide le posent en 0,2 à 0,57 s (médiane 0,38 s) ; le reste est
+ * relayé par le cube posé à l'échéance.
+ */
+const GRAVITY = 10000;
+const SLEEP_TIME_S = 0.05;
+const SLEEP_SPEED = 150;
+
 function boxConfig(host: HTMLElement): Partial<DiceBoxConfig> {
   return {
     assetPath: './',
@@ -290,10 +303,10 @@ function boxConfig(host: HTMLElement): Partial<DiceBoxConfig> {
     // il était apparu, souvent à cheval sur le bord de la fenêtre, au lieu de
     // rouler vers le centre. On garde un temps de chute court sans sacrifier la
     // course.
-    gravity_multiplier: 800,
+    gravity_multiplier: GRAVITY,
     // L'élan compense la gravité réduite : le dé traverse franchement la table
     // et finit sa course au milieu, là où on le regarde.
-    strength: 1.4,
+    strength: 0.7,
     baseScale: baseScaleFor(host),
     light_intensity: 0.95,
     // Lampe chaude au-dessus de la table, comme partout ailleurs dans Lutom.
@@ -408,6 +421,13 @@ function acquireBox(host: HTMLElement): SharedBox {
     if (import.meta.env.DEV) (window as unknown as { __lutomDe?: DiceBox }).__lutomDe = box;
 
     await Promise.race([box.initialize(), expire(INIT_MS, 'dé 3D trop lent à démarrer')]);
+
+    // Chaque dé créé s'endort vite (voir `GRAVITY`).
+    box.world?.addEventListener('addBody', (event: { body?: { sleepTimeLimit: number; sleepSpeedLimit: number } }) => {
+      if (event.body === undefined) return;
+      event.body.sleepTimeLimit = SLEEP_TIME_S;
+      event.body.sleepSpeedLimit = SLEEP_SPEED;
+    });
 
     // Sans cela le rendu se fait à la résolution CSS : sur un écran dense, le
     // dé paraîtrait flou à côté d'une interface entièrement vectorielle.

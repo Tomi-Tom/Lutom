@@ -82,6 +82,13 @@ declare module '@3d-dice/dice-box-threejs' {
     constructor(selector: string, config?: Partial<DiceBoxConfig>);
     container: HTMLElement;
     renderer?: DiceRenderer;
+    /** Le monde `cannon-es` : on n'y écoute que l'ajout des corps, pour régler leur sommeil. */
+    world?: {
+      addEventListener(
+        type: 'addBody',
+        listener: (event: { body?: { sleepTimeLimit: number; sleepSpeedLimit: number } }) => void,
+      ): void;
+    };
     initialize(): Promise<void>;
     /** Seuls les champs `theme_*` sont réellement pris en compte. */
     updateConfig(config: Partial<DiceBoxConfig>): Promise<void>;
