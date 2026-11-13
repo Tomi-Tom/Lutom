@@ -1,12 +1,15 @@
 /**
- * Un cheval laqué, et tout ce qui lui arrive.
+ * Un pion de hêtre tourné, laqué et écaillé, et tout ce qui lui arrive.
  *
- * Le pion est découpé en trois groupes imbriqués, et c'est ce découpage qui
- * rend les animations fiables : le groupe extérieur ne fait que *se déplacer*,
- * le groupe intérieur ne fait que *réagir* (tourner, gonfler) autour de son
- * propre centre, et les corps sont dessinés centrés sur l'origine. Un seul
- * groupe qui ferait les deux aurait une boîte englobante mouvante, donc un
- * centre de rotation qui glisse à chaque effet.
+ * Le pion est découpé en groupes imbriqués, et c'est ce découpage qui rend les
+ * animations fiables : le groupe extérieur ne fait que *se déplacer* (il suit
+ * le point projeté que lui donne le plateau), le groupe intérieur ne fait que
+ * *réagir* — sauter, basculer, tourner — autour du pied du pion. Le corps est
+ * une image calculée une fois (`scripts/pions`) : un pion de bois éclairé par
+ * la lucarne, pas un rond de couleur.
+ *
+ * Le point reçu est le **pied** du pion, déjà projeté : le calque des pions
+ * n'est pas incliné, le pion est debout.
  */
 
 import { motion, type Transition } from 'motion/react';
@@ -14,7 +17,8 @@ import { useEffect, useRef, type KeyboardEvent } from 'react';
 
 import type { Point } from '@lutom/engine';
 
-import { SPRING, type Camp } from '../anim/tokens.js';
+import { HOLD, SPRING, type Camp } from '../anim/tokens.js';
+import { BOUTON, CHEVAUX } from '../grenier/sprites.gen.js';
 
 /** Les évènements du moteur qui désignent un cheval précis. */
 export type PawnAccentType =
@@ -28,21 +32,26 @@ export type PawnAccentType =
 export interface PawnAccent {
   id: number;
   type: PawnAccentType;
+  /** Prise entre deux autres joueurs : le gag est joué plus court. */
+  quick?: boolean;
 }
 
 export interface PawnProps {
   camp: Camp;
   point: Point;
+  /** Rayon nominal du pion, en unités de plateau, perspective comprise. */
   radius: number;
-  /** Rotation du plateau, compensée pour que la lumière tombe toujours d'en haut. */
+  /** Conservé pour la compatibilité : le pion est toujours éclairé par la lucarne. */
   boardRotation: number;
   accent: PawnAccent | null;
   /** Ce cheval peut être joué maintenant : il appelle le clic. */
   playable: boolean;
   /** Cheval désigné par la souris ou le clavier : son trajet est en aperçu. */
   aimed: boolean;
-  /** Cheval déjà rentré au centre : il a fini, il porte sa couronne. */
+  /** Cheval déjà rentré au centre. */
   home: boolean;
+  /** Le quatrième cheval jaune, perdu : c'est un bouton du manteau de Mamie. */
+  button?: boolean;
   label: string;
   /** `pion-<siège>-<cheval>`, pour que les tests de rendu désignent un pion précis. */
   testId: string;
@@ -50,73 +59,72 @@ export interface PawnProps {
   onAim?: ((aimed: boolean) => void) | undefined;
 }
 
-/** Réaction du corps du pion, par évènement. Tout est en une demi-seconde au plus. */
-const REACTION: Record<PawnAccentType, { animate: Record<string, number[]>; duration: number }> = {
-  // Il jaillit de l'écurie : on part petit, on dépasse, on retombe.
-  'pawn-out': { animate: { scale: [0.3, 1.3, 1] }, duration: 0.34 },
-  // Un pas de plus : un appui bref, sinon six cases feraient six sautillements.
-  'pawn-moved': { animate: { scale: [1, 1.16, 1] }, duration: 0.11 },
-  // Le demi-tour au centre : le cheval hésite avant de redescendre.
-  'pawn-bounced': { animate: { rotate: [0, -16, 13, -7, 0], scale: [1, 1.16, 1, 1.06, 1] }, duration: 0.4 },
-  // Mangé : il part en vrille, c'est l'évènement le plus violent du jeu.
-  'pawn-captured': { animate: { rotate: [0, 220, 360], scale: [1, 1.4, 0.85, 1] }, duration: 0.55 },
-  // Rentré : il se pose au centre en s'annonçant.
-  'pawn-home': { animate: { scale: [1, 1.55, 0.95, 1] }, duration: 0.5 },
-};
+/** Unités de plateau par unité du tour à bois, pour un rayon nominal donné. */
+const TOUR_PAR_RAYON = 2.98;
 
 export function Pawn({
   camp,
   point,
   radius,
-  boardRotation,
   accent,
   playable,
   aimed,
   home,
+  button = false,
   label,
   testId,
   onPick,
   onAim,
 }: PawnProps) {
-  // Le point d'où l'on vient, pour dessiner l'arc d'un cheval mangé. Motion
-  // n'expose pas la valeur courante d'un `animate` déclaratif ; on la retient.
+  // Le point d'où l'on vient, pour dessiner l'arc d'un cheval mangé ou sorti.
+  // Motion n'expose pas la valeur courante d'un `animate` déclaratif ; on la retient.
   const previous = useRef(point);
   const from = previous.current;
   useEffect(() => {
     previous.current = point;
   });
 
-  const captured = accent?.type === 'pawn-captured';
-  const reaction = accent === null ? null : REACTION[accent.type];
+  const type = accent?.type ?? null;
+  const captured = type === 'pawn-captured';
+  const out = type === 'pawn-out';
 
-  // Un cheval mangé traverse le plateau : en ligne droite il aurait l'air de
-  // glisser dessous, l'arc dit qu'on le renvoie à l'écurie.
+  // La prise tient dans son battement, un souffle de marge compris ; entre
+  // deux autres joueurs, elle est jouée plus vite.
+  const captureS = (Math.min(HOLD['pawn-captured'], 760) / 1000) * (accent?.quick === true ? 0.72 : 0.94);
+  const outS = Math.min(HOLD['pawn-out'], 420) / 1000;
+
   const travel = captured
     ? {
-        x: [from.x, (from.x + point.x) / 2, point.x],
-        y: [from.y, Math.min(from.y, point.y) - radius * 5.5, point.y],
+        // Il bascule sur place, voit trente-six chandelles, puis repart à
+        // l'écurie en cloche en tournant sur lui-même.
+        x: [from.x, from.x, from.x, (from.x + point.x) / 2, point.x],
+        y: [from.y, from.y, from.y, Math.min(from.y, point.y) - radius * 7, point.y],
       }
-    : { x: point.x, y: point.y };
+    : out
+      ? { x: [from.x, (from.x + point.x) / 2, point.x], y: [from.y, Math.min(from.y, point.y) - radius * 4.2, point.y] }
+      : { x: point.x, y: point.y };
 
   const travelTransition: Transition = captured
-    ? { duration: 0.55, times: [0, 0.5, 1], ease: 'easeInOut' }
-    : SPRING.pawn;
+    ? { duration: captureS, times: [0, 0.2, 0.36, 0.62, 0.86], ease: ['linear', 'linear', 'easeOut', 'easeIn'] }
+    : out
+      ? { duration: outS, times: [0, 0.5, 1], ease: ['easeOut', 'easeIn'] }
+      : SPRING.pawn;
 
   const interactive = playable && onPick !== undefined;
+  const allure = type === 'pawn-moved' ? ' pion-galop' : '';
 
-  // L'allure que le pion porte dans sa classe. Elle est là plutôt que dans le
-  // seul `animate` parce que c'est la feuille de style qui tient le sol —
-  // l'ombre qui se resserre à l'atterrissage — et parce qu'une classe se
-  // vérifie au rendu, ce qu'un ressort ne fait pas.
-  const allure = accent?.type === 'pawn-moved' ? ' pion-galop' : '';
+  const sprite = button ? BOUTON : CHEVAUX[camp.quadrant] ?? CHEVAUX[0];
+  const unite = radius * TOUR_PAR_RAYON;
+  const w = sprite === undefined ? radius * 2 : (sprite.w / sprite.ppu) * unite;
+  const h = sprite === undefined ? radius * 2 : (sprite.h / sprite.ppu) * unite;
+  const ancre = sprite === undefined ? radius : (sprite.anchor / sprite.ppu) * unite;
 
   return (
     <motion.g
       data-testid={testId}
-      className={`pion${allure}`}
+      className={`pion${allure}${interactive ? ' pion-jouable' : ''}${home ? ' pion-rentre' : ''}`}
       animate={travel}
       transition={travelTransition}
-      style={{ cursor: interactive ? 'pointer' : 'default' }}
       role={interactive ? 'button' : 'img'}
       tabIndex={interactive ? 0 : undefined}
       aria-label={label}
@@ -133,145 +141,119 @@ export function Pawn({
     >
       <title>{label}</title>
 
-      {/* L'ombre portée est ce qui décolle le pion du carton. Elle vit hors du
-          groupe qui tourne : une ombre qui pivote avec l'objet n'est plus une
-          ombre, c'est un autocollant. */}
+      {/* L'ombre de contact reste au sol : elle se resserre et pâlit quand le
+          pion décolle, c'est elle qui fait lire le saut. */}
       <motion.ellipse
+        key={accent === null ? 'ombre' : `ombre-${String(accent.id)}`}
         cx={0}
-        cy={radius * 0.62}
-        rx={radius * 0.98}
-        ry={radius * 0.42}
-        fill="rgb(24 10 3 / 0.42)"
-        animate={{ scale: captured ? [1, 0.55, 1] : 1, opacity: captured ? [0.42, 0.16, 0.42] : 0.42 }}
-        transition={travelTransition}
+        cy={0}
+        rx={radius * 1.18}
+        ry={radius * 0.5}
+        className="pion-ombre"
+        initial={false}
+        animate={
+          type === 'pawn-moved'
+            ? { scale: [1, 0.78, 1], opacity: [0.7, 0.42, 0.7] }
+            : captured
+              ? { scale: [1, 1, 0.5, 0.4, 1], opacity: [0.7, 0.7, 0.2, 0.15, 0.7] }
+              : { scale: 1, opacity: 0.7 }
+        }
+        transition={
+          type === 'pawn-moved'
+            ? { duration: 0.13 }
+            : captured
+              ? { duration: captureS, times: [0, 0.36, 0.5, 0.75, 0.86] }
+              : { duration: 0.2 }
+        }
         style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
       />
 
-      {/* Halo d'appel du cheval jouable : il respire tant qu'on ne l'a pas joué.
-          Deux couches — une nappe de couleur et un anneau net — parce qu'un
-          simple contour se perd sur un plateau déjà très coloré. */}
-      {playable && (
-        <>
-          <motion.circle
-            cx={0}
-            cy={0}
-            r={radius * 1.75}
-            fill={camp.glow}
-            animate={{ opacity: [0.25, 0.7, 0.25], scale: [0.86, 1.12, 0.86] }}
-            transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
-            style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-          />
-          <motion.circle
-            cx={0}
-            cy={0}
-            r={radius * 1.55}
-            fill="none"
-            stroke="var(--laiton-sur-ardoise)"
-            strokeWidth={0.55}
-            animate={{ opacity: [0.55, 1, 0.55], scale: [0.94, 1.14, 0.94] }}
-            transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
-            style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-          />
-        </>
-      )}
-
-      {/* Onde de choc : elle naît au moment où l'évènement se produit et meurt
-          avant le battement suivant. La clé la fait renaître à chaque fois. */}
-      {accent !== null && accent.type !== 'pawn-moved' && (
-        <motion.circle
-          // Préfixée : l'éclat d'arrivée, plus bas, se sert du même identifiant
-          // et deux frères ne peuvent pas porter la même clé.
-          key={`wave-${String(accent.id)}`}
-          cx={0}
-          cy={0}
-          fill="none"
-          stroke={accent.type === 'pawn-captured' ? 'var(--danger)' : camp.color}
-          strokeWidth={0.5}
-          initial={{ r: radius * 0.7, opacity: 0.95 }}
-          animate={{ r: radius * 3.4, opacity: 0 }}
-          transition={{ duration: 0.55, ease: 'easeOut' }}
-        />
-      )}
-
-      {/* L'éclat de l'arrivée : quatre rayons qui s'ouvrent. Rentrer un cheval
-          est le seul geste irréversible du jeu, il mérite plus qu'un halo. */}
-      {accent?.type === 'pawn-home' && (
+      {/* Le pion jouable se soulève et respire : on voit lequel prendre sans lire. */}
+      <motion.g
+        animate={playable ? { y: [0, -radius * 0.55, 0] } : { y: 0 }}
+        transition={playable ? { duration: 1.1, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.15 }}
+      >
         <motion.g
-          key={`spark-${String(accent.id)}`}
-          initial={{ scale: 0.2, opacity: 1, rotate: 0 }}
-          animate={{ scale: 2.6, opacity: 0, rotate: 90 }}
-          transition={{ duration: 0.62, ease: 'easeOut' }}
-          style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+          key={accent === null ? 'still' : accent.id}
+          initial={false}
+          animate={reaction(type, radius, aimed)}
+          transition={reactionTransition(type, captureS, outS)}
+          style={{ originX: 0.5, originY: 1, transformBox: 'fill-box' }}
         >
-          {[0, 45, 90, 135].map((angle) => (
-            <rect
+          {sprite === undefined ? (
+            <circle r={radius} fill={camp.color} />
+          ) : (
+            <image href={sprite.src} x={-w / 2} y={-ancre} width={w} height={h} preserveAspectRatio="none" />
+          )}
+          {home && <circle cx={0} cy={-h * 0.62} r={radius * 0.28} className="pion-etoile" />}
+        </motion.g>
+      </motion.g>
+
+      {/* Trente-six chandelles : elles tournent au-dessus du pion renversé,
+          et s'éteignent quand il s'envole. */}
+      {captured && (
+        <motion.g
+          key={`chandelles-${String(accent?.id ?? 0)}`}
+          className="chandelles"
+          initial={{ opacity: 0, rotate: 0 }}
+          animate={{ opacity: [0, 1, 1, 0], rotate: 240 }}
+          transition={{ duration: captureS * 0.62, times: [0, 0.25, 0.8, 1], ease: 'linear' }}
+          style={{ originX: 0.5, originY: 0.5 }}
+        >
+          {[0, 120, 240].map((angle) => (
+            <text
               key={angle}
-              x={-radius * 2}
-              y={-0.22}
-              width={radius * 4}
-              height={0.44}
-              rx={0.22}
-              fill="var(--laiton-sur-ardoise)"
-              transform={`rotate(${String(angle)})`}
-            />
+              x={Math.cos((angle * Math.PI) / 180) * radius * 1.5}
+              y={-radius * 1.2 + Math.sin((angle * Math.PI) / 180) * radius * 0.55}
+              fontSize={radius * 1.1}
+              textAnchor="middle"
+            >
+              ✶
+            </text>
           ))}
         </motion.g>
       )}
 
-      <motion.g
-        key={accent === null ? 'still' : accent.id}
-        initial={reaction === null ? false : { scale: accent?.type === 'pawn-out' ? 0.3 : 1 }}
-        animate={reaction === null ? { scale: aimed ? 1.14 : 1 } : reaction.animate}
-        transition={reaction === null ? SPRING.badge : { duration: reaction.duration, ease: 'easeOut' }}
-        style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-      >
-        {/* Le corps ne tourne pas avec le plateau : le reflet resterait sinon
-            en bas à droite pour la moitié des joueurs, et le pion aurait l'air
-            éclairé par le sol. */}
-        <g transform={`rotate(${String(-boardRotation)})`}>
-          <circle cx={0} cy={0} r={radius} fill={camp.shade} />
-          <circle cx={0} cy={-radius * 0.07} r={radius * 0.84} fill={camp.color} />
-          <circle
-            cx={0}
-            cy={-radius * 0.07}
-            r={radius * 0.84}
-            fill="none"
-            stroke="rgb(255 255 255 / 0.28)"
-            strokeWidth={0.2}
-          />
-          <ellipse
-            cx={-radius * 0.3}
-            cy={-radius * 0.4}
-            rx={radius * 0.3}
-            ry={radius * 0.2}
-            fill="rgb(255 255 255 / 0.62)"
-            transform={`rotate(-28 ${String(-radius * 0.3)} ${String(-radius * 0.4)})`}
-          />
-          {/* Couronne de laiton du cheval rentré : sur un centre encombré, la
-              couleur ne suffit plus à dire qui a fini. */}
-          {home && (
-            <circle
-              cx={0}
-              cy={0}
-              r={radius * 1.18}
-              fill="none"
-              stroke="var(--laiton-sur-ardoise)"
-              strokeWidth={0.34}
-            />
-          )}
-        </g>
-      </motion.g>
-
-      {/*
-        Cible de clic généreuse : au doigt, un pion de 2 % de la largeur du
-        plateau est une cible trop petite pour être honnête. `2.6` porte le
-        cercle à 37 px sur un plateau de téléphone, contre 28 auparavant.
-        On s'arrête là : les quatre logements d'une écurie ne sont distants que
-        d'une maille et demie, et une cible plus large ferait sortir un autre
-        cheval que celui qu'on visait. Le reste du chemin est fait par les
-        boutons de coup, en bas de l'écran, qui eux tiennent les 44 px.
-      */}
-      {interactive && <circle cx={0} cy={0} r={radius * 2.6} fill="transparent" />}
+      {/* Cible de clic généreuse, au pied du pion et sur sa hauteur. */}
+      {interactive && <rect x={-radius * 1.6} y={-h * 0.95} width={radius * 3.2} height={h * 1.1} fill="transparent" />}
     </motion.g>
   );
+}
+
+/** Ce que fait le corps du pion, par évènement. */
+function reaction(type: PawnAccentType | null, radius: number, aimed: boolean) {
+  switch (type) {
+    case 'pawn-moved':
+      // Un pas : un petit bond, et un appui à l'atterrissage.
+      return { y: [0, -radius * 1.25, 0, 0], scaleY: [1, 1.06, 0.88, 1], scaleX: [1, 0.96, 1.08, 1], rotate: 0 };
+    case 'pawn-out':
+      return { y: 0, scaleY: [1, 1.1, 0.84, 1], scaleX: [1, 0.94, 1.12, 1], rotate: 0 };
+    case 'pawn-bounced':
+      // Le demi-tour au centre : il hésite avant de redescendre.
+      return { rotate: [0, -16, 13, -7, 0], y: [0, -radius * 1.4, 0, -radius * 0.4, 0] };
+    case 'pawn-captured':
+      // Bousculé, il tombe sur le flanc ; il part en vrille ; il se pose et tangue.
+      return { rotate: [0, 100, 92, 452, 348, 368, 360], scaleY: [1, 1, 1, 1, 0.82, 1.04, 1] };
+    case 'pawn-home':
+      return { y: [0, -radius * 2.4, 0], scale: [1, 1.25, 1], rotate: [0, 360, 360] };
+    default:
+      return { y: 0, rotate: 0, scale: aimed ? 1.1 : 1, scaleX: 1, scaleY: 1 };
+  }
+}
+
+function reactionTransition(type: PawnAccentType | null, captureS: number, outS: number): Transition {
+  switch (type) {
+    case 'pawn-moved':
+      return { duration: 0.14, times: [0, 0.5, 0.78, 1], ease: 'easeOut' };
+    case 'pawn-out':
+      return { duration: outS, times: [0, 0.4, 0.9, 1] };
+    case 'pawn-bounced':
+      return { duration: 0.4, ease: 'easeOut' };
+    case 'pawn-captured':
+      return { duration: captureS, times: [0, 0.18, 0.36, 0.84, 0.9, 0.95, 1], ease: 'easeOut' };
+    case 'pawn-home':
+      return { duration: 0.5, ease: 'easeOut' };
+    default:
+      return SPRING.badge;
+  }
 }

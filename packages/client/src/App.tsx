@@ -23,7 +23,7 @@ import {
   REDUCED_TEMPO,
   SPRING,
 } from './anim/tokens.js';
-import { DiceStage } from './dice/DiceStage.js';
+import { Grenier } from './grenier/Grenier.js';
 import { joinTable, move, roll } from './lib/actions.js';
 import { loadName, loadToken } from './lib/identity.js';
 import { createSyncQueue } from './lib/queue.js';
@@ -102,6 +102,8 @@ export function App() {
       <Table room={room} />
     );
 
+  const ecran = room === null ? 'accueil' : room.status === 'lobby' ? 'salon' : 'table';
+
   return (
     <div className="relative h-full">
       {/* La seconde moitié du geste du hub : le rack s'y écrase en un point,
@@ -110,7 +112,10 @@ export function App() {
           l'arrivée directe, sans passer par le hub, il ne coûte qu'un
           fondu de trois dixièmes. */}
       <Rideau sens="ouverture" />
-      {screen}
+      {/* Une seule pièce pour les trois écrans : le grenier ne se démonte pas
+          quand on passe de l'accueil au salon puis à la table, le plateau
+          reste où il est et la lumière ne se repeint pas. */}
+      <Grenier ecran={ecran}>{screen}</Grenier>
       {/* Le moteur 3D pèse 540 Kio : il ne doit pas se construire tant
           qu'aucune table n'est rejointe, sinon un joueur qui tape son pseudo
           l'a déjà téléchargé et a déjà ouvert un contexte WebGL
@@ -118,7 +123,8 @@ export function App() {
           null` — salon compris — donne au moteur toute la durée du salon pour
           se construire avant le premier jet, ce que le commentaire de
           `DiceStage` visait déjà, juste au mauvais endroit. */}
-      {room !== null && <DiceStage />}
+      {/* Le dé vit désormais dans le couvercle de la boîte, à côté du
+          plateau (`grenier/Couvercle.tsx`) : plus de moteur 3D à charger. */}
 
       {/*
         Annonces et avis tombent du haut, ensemble.
@@ -127,8 +133,13 @@ export function App() {
         recouvrait précisément le geste qu'il commentait. Le haut ne porte que
         des étiquettes de sièges, déjà lues.
       */}
-      <div className="pointer-events-none fixed inset-x-0 top-4 z-110 flex flex-col items-center gap-2 px-4">
-        <Announcements />
+      <div className="avis pointer-events-none fixed inset-x-0 top-4 z-110 flex flex-col items-center gap-2 px-4">
+        {/* Les annonces de la partie s'écrivent dans le carnet, à côté du
+            plateau : ici, elles couvraient le siège d'en face. Elles restent
+            pour qui joue sans voir l'écran (lecteur d'écran), hors de la vue. */}
+        <div className="sr-only">
+          <Announcements />
+        </div>
         <Notices />
       </div>
 
