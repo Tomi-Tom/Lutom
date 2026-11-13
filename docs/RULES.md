@@ -412,7 +412,7 @@ lève `IllegalActionError` (R24).
 
 ## 11. Variantes
 
-Huit variantes, et rien d'autre. Toute autre option est hors périmètre.
+Neuf variantes, et rien d'autre. Toute autre option est hors périmètre.
 
 | id | libellé UI | défaut | règles |
 |---|---|---|---|
@@ -424,6 +424,7 @@ Huit variantes, et rien d'autre. Toute autre option est hors périmètre.
 | `sortieProtegee` | Case de sortie protégée | OFF | R132–R135 |
 | `deuxChevaux` | Partie courte : 2 chevaux | OFF | R136 |
 | `victoireUnCheval` | Victoire au premier cheval rentré | ON | R137 |
+| `escalierAuChiffre` | Escalier au chiffre | OFF | R138 bis |
 
 **R101.** Les options sont fixées à la création de la partie et ne changent pas
 en cours de partie.
@@ -573,6 +574,31 @@ partie à 4 à 8 min. La formule « Classique » du salon le désactive.*
 **R137.** Avec `victoireUnCheval`, la condition de victoire de R95 devient : un
 seul cheval au centre suffit. `game-end` est alors émis dans le même lot que le
 premier `pawn-home` du gagnant.
+
+### 11.8 bis `escalierAuChiffre` — Escalier au chiffre (OFF par défaut)
+
+*Ajoutée en novembre 2026 comme option de table, en attendant la décision de
+Tom sur la formule « Classique » (D22 l'écartait des défauts : elle allonge
+nettement la fin de partie). C'est la règle que reconnaissent la plupart des
+familles françaises.*
+
+**R138 bis.** Avec `escalierAuChiffre` :
+- sur le circuit, un cheval doit s'arrêter **pile** au pied de son échelle (la
+  case 55 de sa couleur) ; un dé qui l'emmènerait au-delà ne le fait pas bouger
+  (le coup est injouable pour ce cheval, R90 s'applique s'il n'y en a aucun
+  autre) ;
+- du pied, il monte **une marche à la fois**, avec le chiffre de la marche
+  visée : 1 pour la marche 1, 2 pour la marche 2… 6 pour la marche 6 ; puis
+  un 6 pour entrer au centre ;
+- le trajet d'une montée est d'une case (`path = [to]`) ; une marche occupée
+  par un allié bloque (R53) ; on ne mange jamais dans l'échelle (R60), mais on
+  mange toujours en tombant pile sur le pied de l'échelle, qui est sur le
+  circuit ;
+- `rebond` n'a plus d'objet : aucun dé ne dépasse le centre ;
+- un 6 joué fait rejouer comme partout (R80), sauf victoire.
+
+Mesure (60 parties à deux, robots) : la partie compte nettement plus de jets
+qu'à l'addition ; le test `escalier.test.ts` le vérifie.
 
 ### 11.9 Compatibilité
 

@@ -24,7 +24,7 @@ import {
 } from './types.js';
 import { viewFor } from './views.js';
 
-/** Valeurs par défaut des huit variantes (R101). */
+/** Valeurs par défaut des neuf variantes (R101). */
 export const DEFAULT_OPTIONS: RoomOptions = {
   rebond: true,
   troisEssais: true,
@@ -38,6 +38,9 @@ export const DEFAULT_OPTIONS: RoomOptions = {
   // Le premier cheval rentré ramène la partie à 4 à 8 min : c'est la formule
   // « Course courte » du salon, et le défaut depuis la refonte (RULES.md §11.8).
   victoireUnCheval: true,
+  // L'usage des familles (chaque marche au chiffre inscrit) allonge nettement
+  // la fin de partie (D22) : proposé à la table, jamais imposé.
+  escalierAuChiffre: false,
 };
 
 /** Identifiants des variantes, dans l'ordre d'affichage de l'interface. */
@@ -50,6 +53,7 @@ export const OPTION_IDS: readonly (keyof RoomOptions)[] = [
   'sortieProtegee',
   'deuxChevaux',
   'victoireUnCheval',
+  'escalierAuChiffre',
 ];
 
 /** Faces du dé. Le moteur n'en connaît pas d'autre (D20). */
