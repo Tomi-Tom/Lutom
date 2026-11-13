@@ -264,6 +264,8 @@ export function Board({ game, pawns, moves, beat, awaiting, onPick, aim, onAimCh
             key={`stable-${String(quadrant)}`}
             quadrant={quadrant}
             rotation={rotation}
+            up={up}
+            slots={game.pawnsPerPlayer}
             ringing={bell !== null && bell.quadrant === quadrant ? bell.id : null}
           />
         ))}
@@ -654,15 +656,30 @@ function Center({ quadrantsInPlay }: { quadrantsInPlay: readonly number[] }) {
 function Stable({
   quadrant,
   rotation,
+  up,
+  slots,
   ringing,
 }: {
   quadrant: number;
   rotation: number;
+  /** Le haut de l'écran dans le repère du plateau. */
+  up: Point;
+  /** Chevaux par joueur : deux en formule courte, pas de logement vide trompeur. */
+  slots: number;
   /** Identifiant du battement qui fait sonner la cloche ici, `null` sinon. */
   ringing: number | null;
 }) {
   const camp = campOf(quadrant);
   const pen = stablePen(quadrant);
+  const middle = { x: pen.x + pen.width / 2, y: pen.y + pen.height / 2 };
+  const label = {
+    x: middle.x - up.x * (pen.height / 2 + CELL * 0.5),
+    y: middle.y - up.y * (pen.height / 2 + CELL * 0.5),
+  };
+  const bellAt = {
+    x: middle.x + up.x * (pen.height / 2 + CELL * 0.46),
+    y: middle.y + up.y * (pen.height / 2 + CELL * 0.46),
+  };
   return (
     <g>
       <rect
@@ -676,7 +693,7 @@ function Stable({
         stroke={camp.onTole}
         strokeWidth={0.55}
       />
-      {Array.from({ length: STABLE_SLOTS }, (_, slot) => {
+      {Array.from({ length: Math.min(slots, STABLE_SLOTS) }, (_, slot) => {
         const point = stableXY(quadrant, slot);
         return (
           <circle
@@ -692,20 +709,24 @@ function Stable({
       })}
       {/* L'étiquette de l'enclos se relit droite quel que soit le camp regardé :
           la rotation du plateau est annulée juste pour elle. */}
+      {/* Sous l'enclos **à l'écran**, et la cloche au-dessus : posées dans le
+          repère du plateau, elles se retrouvaient l'une sur l'autre pour les
+          camps tournés (« BL🔔ROI »). */}
       <text
-        x={pen.x + pen.width / 2}
-        y={pen.y + pen.height + CELL * 0.52}
+        x={label.x}
+        y={label.y}
         textAnchor="middle"
+        dominantBaseline="central"
         fontSize={2.6}
         fontWeight={700}
         fill={camp.onTole}
-        transform={`rotate(${String(-rotation)} ${String(pen.x + pen.width / 2)} ${String(pen.y + pen.height / 2)})`}
+        transform={`rotate(${String(-rotation)} ${String(label.x)} ${String(label.y)})`}
       >
         {camp.label.toUpperCase()}
       </text>
 
       {ringing !== null && (
-        <StartBell key={`cloche-${String(ringing)}`} pen={pen} camp={camp} rotation={rotation} />
+        <StartBell key={`cloche-${String(ringing)}`} pen={pen} at={bellAt} camp={camp} rotation={rotation} />
       )}
     </g>
   );
@@ -723,15 +744,18 @@ function Stable({
  */
 function StartBell({
   pen,
+  at,
   camp,
   rotation,
 }: {
   pen: Rect;
+  /** Au-dessus de l'enclos, à l'écran. */
+  at: Point;
   camp: Camp;
   rotation: number;
 }) {
-  const x = pen.x + pen.width / 2;
-  const y = pen.y - CELL * 0.46;
+  const x = at.x;
+  const y = at.y;
   const size = CELL * 0.34;
 
   return (
