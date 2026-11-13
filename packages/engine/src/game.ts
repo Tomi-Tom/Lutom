@@ -10,6 +10,7 @@
  */
 
 import { HOME, quadrantsFor, STABLE } from './board.js';
+import { chooseMove } from './bot.js';
 import { hasPawnInPlay, homeCount, legalMoves, pawnsOf, sortieValues } from './rules.js';
 import {
   elementAt,
@@ -21,8 +22,9 @@ import {
   type Rng,
   type RoomOptions,
 } from './types.js';
+import { viewFor } from './views.js';
 
-/** Valeurs par défaut des huit variantes (R101). */
+/** Valeurs par défaut des neuf variantes (R101). */
 export const DEFAULT_OPTIONS: RoomOptions = {
   rebond: true,
   troisEssais: true,
@@ -31,11 +33,14 @@ export const DEFAULT_OPTIONS: RoomOptions = {
   aucunSaut: false,
   sortieProtegee: false,
   deuxChevaux: false,
-  // Rentrer les quatre chevaux avant l'adversaire, à quatre joueurs, prend
-  // une médiane de 497 jets (~50 min) : le pire des huit réglages possibles
-  // (docs/refonte/audits/lutom.md, P0). Le premier cheval rentré suffit à
-  // gagner ramène la partie à ~10 min, la cible de la maison.
+  // Rentrer les quatre chevaux, à quatre joueurs, prend une médiane de 37 min
+  // (près de 600 jets, mesure du 13 nov. 2026 sur le tempo de `pacing.ts`).
+  // Le premier cheval rentré ramène la partie à 4 à 8 min : c'est la formule
+  // « Course courte » du salon, et le défaut depuis la refonte (RULES.md §11.8).
   victoireUnCheval: true,
+  // L'usage des familles (chaque marche au chiffre inscrit) allonge nettement
+  // la fin de partie (D22) : proposé à la table, jamais imposé.
+  escalierAuChiffre: false,
 };
 
 /** Identifiants des variantes, dans l'ordre d'affichage de l'interface. */
@@ -48,6 +53,7 @@ export const OPTION_IDS: readonly (keyof RoomOptions)[] = [
   'sortieProtegee',
   'deuxChevaux',
   'victoireUnCheval',
+  'escalierAuChiffre',
 ];
 
 /** Faces du dé. Le moteur n'en connaît pas d'autre (D20). */
@@ -205,6 +211,16 @@ function applyRoll(state: GameState, rng: Rng): GameStep {
   const sixStreak = value === DIE_FACES ? state.sixStreak + 1 : 0;
   const rolled: GameState = { ...state, die: value, sixStreak, rerollIndex, phase: 'await-move' };
 
+  // Troisième 6 : le tour est annulé dès le dé, sans faire choisir un cheval
+  // pour rien (R86, R87, D3). Aucun cheval ne bouge, la main passe.
+  if (sixStreak >= MAX_SIX_STREAK) {
+    events.push(
+      { type: 'turn-cancelled', seat, reason: 'three-sixes' },
+      { type: 'turn-passed', seat, reason: 'no-move' },
+    );
+    return { state: passHand(rolled), events };
+  }
+
   if (legalMoves(rolled, seat, value).length === 0) {
     events.push({ type: 'turn-passed', seat, reason: 'no-move' });
     return { state: passHand(rolled), events };
@@ -223,8 +239,9 @@ function applyMove(state: GameState, pawn: number): GameStep {
     throw new IllegalActionError(`Coup illégal pour le cheval ${String(pawn)}`);
   }
 
-  // Troisième 6 : le coup est vérifié, puis annulé. Aucun événement de cheval
-  // n'est émis, il n'y a rien à annuler côté client (R86, R87, D3).
+  // Filet pour une partie enregistrée par un serveur plus ancien, qui laissait
+  // choisir un cheval sur le troisième 6 : le coup est vérifié, puis annulé.
+  // `applyRoll` ne produit plus cet état (R86).
   if (state.sixStreak >= MAX_SIX_STREAK) {
     return {
       state: passHand(state),
@@ -292,17 +309,42 @@ function applyMove(state: GameState, pawn: number): GameStep {
 }
 
 /**
- * Dépassement de temps. Le moteur ne mesure rien : il expose seulement l'effet
- * d'un timeout décidé par le serveur (R94, D15, D32).
+ * Dépassement de temps : le serveur joue le coup à la place du joueur (R94).
+ *
+ * Perdre son tour pour avoir hésité punissait surtout le meilleur coup du jeu,
+ * un 6 qui fait rejouer ; le remplaçant d'un absent, lui, jouait déjà. Le coup
+ * d'office est celui du robot, **sans écart** : le plus sûr qu'il voie. Si le
+ * dé n'est pas encore lancé, il est lancé, puis le coup est joué dans la
+ * foulée — un joueur absent ne coûte pas deux échéances à la table.
+ *
+ * Le moteur ne mesure rien : c'est le serveur qui décide de l'échéance (D15, D32).
  */
-export function timeoutTurn(state: GameState, seat: number): GameStep {
+export function timeoutTurn(state: GameState, seat: number, rng: Rng): GameStep {
   if (state.status === 'finished') {
     throw new IllegalActionError('La partie est terminée');
   }
   if (seat !== state.current) {
     throw new IllegalActionError(`Le siège ${String(seat)} n'a pas la main`);
   }
-  return { state: passHand(state), events: [{ type: 'turn-passed', seat, reason: 'timeout' }] };
+  const events: GameEvent[] = [];
+  let current = state;
+  if (current.phase === 'await-roll') {
+    const rolled = applyRoll(current, rng);
+    events.push(...rolled.events);
+    current = rolled.state;
+    // Aucun coup, troisième 6 : la main est déjà passée.
+    if (current.current !== seat || current.phase !== 'await-move') {
+      return { state: current, events };
+    }
+  }
+  const move = chooseMove(viewFor(current, seat));
+  if (!move) {
+    // Impossible en principe : `applyRoll` passe la main faute de coup.
+    events.push({ type: 'turn-passed', seat, reason: 'timeout' });
+    return { state: passHand(current), events };
+  }
+  const played = applyMove(current, move.pawn);
+  return { state: played.state, events: [...events, ...played.events] };
 }
 
 /** Vrai si la position est une valeur atteignable par un cheval (R7). */

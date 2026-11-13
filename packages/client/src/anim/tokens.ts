@@ -186,7 +186,7 @@ export function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-/** Libellé et explication de chacune des huit variantes (R101). */
+/** Libellé et explication de chacune des neuf variantes (R101). */
 export interface OptionCopy {
   id: keyof RoomOptions;
   label: string;
@@ -195,7 +195,7 @@ export interface OptionCopy {
 }
 
 /**
- * Les huit variantes, dans l'ordre d'affichage du salon.
+ * Les neuf variantes, dans l'ordre d'affichage du salon.
  *
  * Les libellés sont ceux du barème des règles, au mot près : le salon, les
  * règles et le moteur doivent nommer la même chose de la même façon.
@@ -219,7 +219,7 @@ export const OPTION_COPY: readonly OptionCopy[] = [
   {
     id: 'barrage',
     label: 'Barrage : 2 chevaux forment un mur',
-    hint: 'Deux chevaux d’une même couleur peuvent partager une case : plus personne ne passe ni ne les mange.',
+    hint: 'Deux chevaux d’une même couleur peuvent partager une case : aucun adversaire ne passe ni ne les mange.',
   },
   {
     id: 'aucunSaut',
@@ -240,6 +240,11 @@ export const OPTION_COPY: readonly OptionCopy[] = [
     id: 'victoireUnCheval',
     label: 'Victoire au premier cheval rentré',
     hint: 'Le premier cheval arrivé au centre gagne la partie, sans attendre les autres.',
+  },
+  {
+    id: 'escalierAuChiffre',
+    label: 'Escalier au chiffre',
+    hint: 'Arrêt pile au pied de l’échelle, puis chaque marche avec son chiffre (1, 2… 6) et un 6 pour le centre. La fin de partie s’allonge nettement.',
   },
 ];
 

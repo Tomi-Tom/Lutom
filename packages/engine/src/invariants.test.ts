@@ -2,7 +2,7 @@
  * Filet de sécurité principal du projet.
  *
  * On joue 2000 parties complètes, à graine fixe, sur toutes les combinaisons
- * valides des huit variantes, et on vérifie à chaque action que le moteur
+ * valides des neuf variantes, et on vérifie à chaque action que le moteur
  * respecte ses propres invariants. Un scénario écrit à la main teste ce qu'on a
  * pensé à écrire ; ce fuzz teste le reste.
  *
@@ -26,7 +26,7 @@ function invariant(condition: boolean, message: string): void {
   if (!condition) throw new Error(`Invariant violé : ${message}`);
 }
 
-/** Les 192 combinaisons valides : 2^8 moins celles qui croisent barrage et aucunSaut. */
+/** Les 384 combinaisons valides : 2^9 moins celles qui croisent barrage et aucunSaut. */
 function validCombinations(): RoomOptions[] {
   const combinations: RoomOptions[] = [];
   for (let mask = 0; mask < 1 << OPTION_IDS.length; mask += 1) {
@@ -211,8 +211,8 @@ function playGame(index: number): Outcome {
 }
 
 describe('invariants sur 2000 parties complètes', () => {
-  it('couvre les 192 combinaisons valides de variantes', () => {
-    expect(COMBINATIONS).toHaveLength(192);
+  it('couvre les 384 combinaisons valides de variantes', () => {
+    expect(COMBINATIONS).toHaveLength(384);
     expect(COMBINATIONS.every((options) => !(options.barrage && options.aucunSaut))).toBe(true);
   });
 
