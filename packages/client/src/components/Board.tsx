@@ -105,6 +105,11 @@ export function Board({ game, pawns, moves, beat, awaiting, onPick }: BoardProps
     [pawns, game.quadrants],
   );
 
+  const celebration =
+    beat !== null && beat.event.type === 'game-end'
+      ? { id: beat.id, color: campOf(quadrantOf(beat.event.winner)).color }
+      : null;
+
   // La cloche ne sonne qu'au-dessus de l'écurie concernée : on retient le
   // quadrant du cheval qui sort, pas le fait qu'un cheval soit sorti. Quatre
   // cloches qui sonnent ensemble ne diraient plus qui part.
@@ -194,6 +199,15 @@ export function Board({ game, pawns, moves, beat, awaiting, onPick }: BoardProps
         />
       )}
 
+      {/* La victoire se fête sur le plateau avant le tableau final : la table
+          se soulève d'un rien vers le centre, où vient d'entrer le gagnant. */}
+      <motion.g
+        key={celebration === null ? 'calme' : `fete-${String(celebration.id)}`}
+        initial={false}
+        animate={celebration === null ? { scale: 1 } : { scale: [1, 1.045, 1.03] }}
+        transition={celebration === null ? { duration: 0.2 } : { duration: 0.7, ease: [0.2, 0.8, 0.3, 1] }}
+        style={{ transformBox: 'view-box', transformOrigin: '50% 50%' }}
+      >
       <g transform={`rotate(${String(rotation)} 50 50)`}>
         <TrackCells options={game.options} quadrantsInPlay={quadrantsInPlay} />
         {quadrantsInPlay.map((quadrant) => (
@@ -277,7 +291,36 @@ export function Board({ game, pawns, moves, beat, awaiting, onPick }: BoardProps
           );
         })}
       </g>
+      {celebration !== null && <Victory key={celebration.id} color={celebration.color} />}
+      </motion.g>
     </svg>
+  );
+}
+
+/** Les rayons de la victoire, qui partent du centre en couleur du gagnant. */
+function Victory({ color }: { color: string }) {
+  const center = centerXY();
+  return (
+    <g data-testid="victoire" pointerEvents="none">
+      {Array.from({ length: 12 }, (_, index) => {
+        const angle = (index * 30 * Math.PI) / 180;
+        return (
+          <motion.line
+            key={index}
+            x1={center.x + Math.cos(angle) * CELL * 0.9}
+            y1={center.y + Math.sin(angle) * CELL * 0.9}
+            x2={center.x + Math.cos(angle) * CELL * 2.2}
+            y2={center.y + Math.sin(angle) * CELL * 2.2}
+            stroke={index % 2 === 0 ? color : 'var(--paper-hi)'}
+            strokeWidth={0.9}
+            strokeLinecap="round"
+            initial={{ pathLength: 0, opacity: 0 }}
+            animate={{ pathLength: [0, 1, 1], opacity: [0, 1, 0] }}
+            transition={{ duration: 1.2, delay: 0.04 * index, ease: 'easeOut' }}
+          />
+        );
+      })}
+    </g>
   );
 }
 
