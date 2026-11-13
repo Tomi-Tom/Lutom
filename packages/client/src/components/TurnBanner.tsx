@@ -26,9 +26,23 @@ export interface TurnBannerProps {
   /** Vrai quand c'est à nous, robot de remplacement exclu. */
   mine: boolean;
   offset: number | null;
+  /** Le récit n'a pas rattrapé le serveur : la barre attend, pleine. */
+  timerWaiting?: boolean;
+  /** Un cheval de ce joueur est en train de bouger : le choix est fait. */
+  acting?: boolean;
 }
 
-export function TurnBanner({ game, room, camp, name, roll, mine, offset }: TurnBannerProps) {
+export function TurnBanner({
+  game,
+  room,
+  camp,
+  name,
+  roll,
+  mine,
+  offset,
+  timerWaiting = false,
+  acting = false,
+}: TurnBannerProps) {
   const active = game.status === 'playing';
   const rolling = game.phase === 'await-roll';
   // Le dé du tour courant seulement : la face du tour précédent induirait en
@@ -37,7 +51,11 @@ export function TurnBanner({ game, room, camp, name, roll, mine, offset }: TurnB
 
   const headline = !active
     ? 'Partie terminée'
-    : mine
+    : acting
+      ? mine
+        ? 'Votre cheval avance'
+        : `${name} avance`
+      : mine
       ? rolling
         ? 'À vous — lancez le dé'
         : 'À vous — choisissez un cheval'
@@ -70,7 +88,7 @@ export function TurnBanner({ game, room, camp, name, roll, mine, offset }: TurnB
         <AnimatePresence initial={false}>
           <motion.div
             data-bandeau=""
-            key={`${String(game.current)}-${game.phase}-${String(active)}`}
+            key={`${String(game.current)}-${game.phase}-${String(active)}-${String(acting)}`}
             initial={{ y: 10, opacity: 0, scale: 0.96 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: -8, opacity: 0, scale: 0.96 }}
@@ -117,6 +135,7 @@ export function TurnBanner({ game, room, camp, name, roll, mine, offset }: TurnB
       {active && (
         <TimerBar
           deadline={room.turnDeadline}
+          waiting={timerWaiting}
           offset={offset}
           totalMs={room.turnDurationMs}
           accent={mine ? 'var(--laiton-sur-ardoise)' : camp.color}

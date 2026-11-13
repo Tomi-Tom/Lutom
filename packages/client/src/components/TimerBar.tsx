@@ -25,6 +25,12 @@ export interface TimerBarProps {
   accent: string;
   label: string;
   height?: number;
+  /**
+   * Le tour est affiché mais le joueur ne peut pas encore agir : la barre se
+   * tient pleine, immobile. Elle part quand l'affichage a rattrapé le serveur,
+   * c'est-à-dire quand le serveur arme réellement l'échéance.
+   */
+  waiting?: boolean;
 }
 
 /** En deçà, le tour devient pressant et la barre vire au rouge. */
@@ -37,21 +43,26 @@ export function TimerBar({
   accent,
   label,
   height = 5,
+  waiting = false,
 }: TimerBarProps) {
   // L'instant de référence se recale à chaque échéance : figé au montage, il
   // ferait croire à des tours de plus en plus longs.
   const remaining = useMemo(
-    () => remainingTurnMs(deadline, offset, Date.now()),
-    [deadline, offset],
+    () => (waiting ? totalMs : remainingTurnMs(deadline, offset, Date.now())),
+    [deadline, offset, waiting, totalMs],
   );
   const [urgent, setUrgent] = useState(remaining <= URGENT_MS);
 
   useEffect(() => {
+    if (waiting) {
+      setUrgent(false);
+      return;
+    }
     setUrgent(remaining <= URGENT_MS);
     if (remaining <= URGENT_MS) return;
     const timer = setTimeout(() => setUrgent(true), remaining - URGENT_MS);
     return () => clearTimeout(timer);
-  }, [remaining]);
+  }, [remaining, waiting]);
 
   const ratio = totalMs > 0 ? Math.min(1, remaining / totalMs) : 0;
 
@@ -64,14 +75,14 @@ export function TimerBar({
     >
       <motion.div
         // La clé porte l'échéance : chaque nouveau tour repart plein.
-        key={deadline ?? 'idle'}
+        key={waiting ? 'attente' : (deadline ?? 'idle')}
         className="h-full rounded-full"
         style={{ background: urgent ? 'var(--danger)' : accent }}
         // La largeur plutôt qu'une échelle : `reducedMotion` neutralise les
         // transformations, et un décompte figé vaudrait moins que pas de barre.
         initial={{ width: `${String(ratio * 100)}%` }}
-        animate={{ width: '0%' }}
-        transition={{ duration: remaining / 1000, ease: 'linear' }}
+        animate={{ width: waiting ? '100%' : '0%' }}
+        transition={waiting ? { duration: 0 } : { duration: remaining / 1000, ease: 'linear' }}
       />
     </div>
   );

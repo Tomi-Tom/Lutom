@@ -27,6 +27,8 @@ export interface SeatPanelProps {
   /** Panneau resserré : il n'y a plus la place d'entourer le plateau. */
   compact: boolean;
   deadline: number | null;
+  /** Le récit n'a pas rattrapé le serveur : la barre attend, pleine. */
+  timerWaiting?: boolean;
   offset: number | null;
   turnDurationMs: number;
   /** Lancer mis en scène s'il appartient à ce siège, `null` sinon. */
@@ -41,6 +43,7 @@ export function SeatPanel({
   isMe,
   compact,
   deadline,
+  timerWaiting = false,
   offset,
   turnDurationMs,
   roll,
@@ -139,6 +142,7 @@ export function SeatPanel({
       {isTurn && (
         <TimerBar
           deadline={deadline}
+          waiting={timerWaiting}
           offset={offset}
           totalMs={turnDurationMs}
           accent={camp.color}
