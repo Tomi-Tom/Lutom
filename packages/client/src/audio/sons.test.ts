@@ -311,6 +311,7 @@ describe('déclencheurs — battements → sons', () => {
     journal = window.__lutomSons;
     const sons = await import('./bruitages.js');
     sons.eveillerSons();
+    (await import('./declencheurs.js')).reglerPlanificateur((son) => son());
     await vider();
   });
 
@@ -436,5 +437,39 @@ describe('déclencheurs — battements → sons', () => {
       expect(moments().slice(-1)).toEqual(attendu);
       expect(journal.length).toBe(vus.filter((v) => v !== 'fin').length);
     }
+  });
+});
+
+describe('déclencheurs — à l’image', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('le son attend l’image suivante, se tait onglet caché ou image trop tardive', async () => {
+    vi.resetModules();
+    const images: (() => void)[] = [];
+    vi.stubGlobal('requestAnimationFrame', (rappel: () => void) => images.push(rappel));
+    let maintenant = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => maintenant);
+    const sons = await import('./bruitages.js');
+    const six = vi.spyOn(sons, 'six').mockImplementation(() => undefined);
+    const { sonsDuBattement, RETARD_MAX_MS } = await import('./declencheurs.js');
+    const beat = { event: { type: 'extra-turn', seat: 0 } as GameEvent, move: null, hold: 1 };
+
+    sonsDuBattement(beat);
+    expect(six).not.toHaveBeenCalled();
+    images.shift()!();
+    expect(six).toHaveBeenCalledTimes(1);
+
+    sonsDuBattement(beat);
+    maintenant += RETARD_MAX_MS + 1;
+    images.shift()!();
+    expect(six).toHaveBeenCalledTimes(1);
+
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    sonsDuBattement(beat);
+    expect(images).toHaveLength(0);
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+    vi.restoreAllMocks();
   });
 });
