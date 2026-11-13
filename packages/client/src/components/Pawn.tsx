@@ -110,6 +110,8 @@ export interface PawnProps {
   playable: boolean;
   /** Cheval désigné par la souris ou le clavier : son trajet est en aperçu. */
   aimed: boolean;
+  /** Numéro affiché sur le cheval quand on doit choisir, à la place du motif. */
+  number?: number | undefined;
   /** Cheval déjà rentré au centre : il a fini, il porte sa couronne. */
   home: boolean;
   label: string;
@@ -145,6 +147,7 @@ export function Pawn({
   up = { x: 0, y: -1 },
   playable,
   aimed,
+  number,
   home,
   label,
   testId,
@@ -320,7 +323,22 @@ export function Pawn({
             strokeWidth={Math.max(0.22, radius * 0.11)}
           />
           <circle cx={0} cy={-radius * 0.07} r={radius * 0.84} fill={camp.color} />
-          <Motif camp={camp} radius={radius} />
+          {number === undefined ? (
+            <Motif camp={camp} radius={radius} />
+          ) : (
+            <text
+              data-numero={number}
+              x={0}
+              y={-radius * 0.07}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize={radius * 1.15}
+              fontWeight={800}
+              fill={camp.ink}
+            >
+              {number}
+            </text>
+          )}
           <circle
             cx={0}
             cy={-radius * 0.07}

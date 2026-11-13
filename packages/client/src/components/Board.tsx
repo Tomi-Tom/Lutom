@@ -70,6 +70,12 @@ export interface BoardProps {
   /** La table nous attend : le plateau entier prend la couleur du camp local. */
   awaiting: boolean;
   onPick: (pawn: number) => void;
+  /**
+   * Cheval désigné depuis l'extérieur (survol d'un bouton de coup) : la table
+   * le partage avec la barre de choix, pour qu'un bouton allume son pion.
+   */
+  aim?: number | null;
+  onAimChange?: (pawn: number | null) => void;
 }
 
 interface Placement {
@@ -83,8 +89,13 @@ interface Placement {
 /** Côté d'une case dessinée : un peu moins que la maille, pour voir le joint. */
 const TILE = CELL * 0.84;
 
-export function Board({ game, pawns, moves, beat, awaiting, onPick }: BoardProps) {
-  const [aimed, setAimed] = useState<number | null>(null);
+export function Board({ game, pawns, moves, beat, awaiting, onPick, aim, onAimChange }: BoardProps) {
+  const [ownAim, setOwnAim] = useState<number | null>(null);
+  const aimed = aim === undefined ? ownAim : aim;
+  const setAimed = (pawn: number | null): void => {
+    setOwnAim(pawn);
+    onAimChange?.(pawn);
+  };
 
   const quadrantOf = (seat: number): number => game.quadrants[seat] ?? 0;
   const mySeat = game.seat;
@@ -306,6 +317,9 @@ export function Board({ game, pawns, moves, beat, awaiting, onPick }: BoardProps
               up={up}
               playable={playable}
               aimed={playable && aimed === placement.pawn}
+              // Le numéro du cheval, quand il y a un choix à faire : c'est celui
+              // des boutons « Cheval 1 », « Cheval 2 » de la barre.
+              number={playable && moves.length > 1 ? placement.pawn + 1 : undefined}
               home={placement.position === HOME}
               label={describePawn(placement, placement.seat === mySeat)}
               testId={`pion-${String(placement.seat)}-${String(placement.pawn)}`}
