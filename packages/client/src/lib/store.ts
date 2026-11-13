@@ -43,6 +43,38 @@ export interface RollView {
   rerollIndex: number;
 }
 
+/**
+ * Le tour tel que la table le **raconte** : à qui, dans quelle phase, combien
+ * de 6 d'affilée, partie en cours ou finie.
+ *
+ * `game.current` et `game.phase` sont la vérité du serveur, posée au début de
+ * chaque lot : lus pour dessiner, ils annonçaient « À vous » pendant que le
+ * cheval de l'adversaire marchait encore (jusqu'à 3,9 s d'avance) et ouvraient
+ * l'écran de fin au premier pas du cheval gagnant. Le tour affiché, lui, n'est
+ * avancé que par la file : à la clôture d'un lot, ou quand un évènement passe
+ * la main. Le serveur ne garde que l'autorisation d'agir (`game` + `syncing`).
+ */
+export interface ShownTurn {
+  current: number;
+  phase: GameView['phase'];
+  status: GameView['status'];
+  sixStreak: number;
+}
+
+export function shownTurnOf(game: GameView): ShownTurn {
+  return { current: game.current, phase: game.phase, status: game.status, sixStreak: game.sixStreak };
+}
+
+/**
+ * La partie vue à travers le tour affiché : mêmes chevaux, mêmes options,
+ * mais le tour, la phase et l'état de la partie sont ceux que la table raconte.
+ * C'est ce que lisent le bandeau, les panneaux, le cadre du plateau.
+ */
+export function withShownTurn(game: GameView, shown: ShownTurn | null): GameView {
+  if (shown === null) return game;
+  return { ...game, ...shown };
+}
+
 /** Évènement en cours de mise en scène, tel que la file le sert. */
 export interface BeatView {
   id: number;
@@ -58,6 +90,8 @@ interface StoreState {
   pawns: number[][];
   roll: RollView | null;
   beat: BeatView | null;
+  /** Tour raconté par la file, `null` hors partie. Voir `ShownTurn`. */
+  shown: ShownTurn | null;
   /** Vrai tant que l'affichage n'a pas rattrapé le serveur : on neutralise les actions. */
   syncing: boolean;
   /** `serverNow - Date.now()` au moment de l'ancrage. `null` avant le premier `sync`. */
@@ -147,6 +181,7 @@ export const useStore = create<StoreState>((set) => ({
   pawns: [],
   roll: null,
   beat: null,
+  shown: null,
   syncing: false,
   clockOffset: null,
   notices: [],
@@ -189,6 +224,14 @@ export const useStore = create<StoreState>((set) => ({
             ? cloneRows(payload.game.pawns)
             : state.pawns,
       roll: payload.game === null ? null : state.roll,
+      // Le tour affiché suit la file ; il n'est adopté tel quel qu'à l'arrivée
+      // (première synchronisation, reprise, nouvelle partie).
+      shown:
+        payload.game === null
+          ? null
+          : state.shown === null || shapeChanged(state.pawns, payload.game)
+            ? shownTurnOf(payload.game)
+            : state.shown,
     })),
 
   playBeat: (beat) =>
@@ -196,15 +239,29 @@ export const useStore = create<StoreState>((set) => ({
       // Battement de clôture : l'affichage se recale sur la vérité du serveur.
       // C'est ce qui rend la file auto-réparatrice, sans jamais dériver.
       if (beat.event === null) {
+        const shown = state.game === null ? null : shownTurnOf(state.game);
         return {
           pawns: state.game === null ? [] : cloneRows(state.game.pawns),
           beat: null,
+          shown,
+          // La fin s'ouvre : aucune annonce ne doit se poser sur la carte.
+          announcements:
+            shown?.status === 'finished' && state.shown?.status !== 'finished'
+              ? []
+              : state.announcements,
         };
       }
 
       const event = beat.event;
       const announcement = describe(event, state.room, state.beat?.event ?? null);
+      // La main change pendant le récit : la table le dit à ce moment-là, pas
+      // au début du lot ni à sa fin.
+      const handsOver =
+        state.game !== null &&
+        (event.type === 'turn-passed' || event.type === 'extra-turn') &&
+        state.game.status === 'playing';
       return {
+        shown: handsOver && state.game !== null ? shownTurnOf(state.game) : state.shown,
         pawns: beat.move === null ? state.pawns : placePawn(state.pawns, beat.move),
         beat: { id: nextId(), event },
         roll:
@@ -231,6 +288,7 @@ export const useStore = create<StoreState>((set) => ({
       pawns: [],
       roll: null,
       beat: null,
+      shown: null,
       syncing: false,
       announcements: [],
     }),

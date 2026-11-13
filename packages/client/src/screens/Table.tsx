@@ -53,6 +53,7 @@ export function Table({ room }: { room: RoomView }) {
   const beat = useStore((state) => state.beat);
   const roll = useStore((state) => state.roll);
   const syncing = useStore((state) => state.syncing);
+  const shown = useStore((state) => state.shown);
   const clockOffset = useStore((state) => state.clockOffset);
   const playerId = useStore((state) => state.playerId);
   const { compact } = useViewport();
@@ -203,8 +204,12 @@ export function Table({ room }: { room: RoomView }) {
         </div>
       </main>
 
+      {/* La fin s'ouvre sur le récit, pas sur l'état : le cheval gagnant
+          marche, rentre au centre, la table fête la victoire le temps de
+          `PACE.gameEnd`, et seulement ensuite le tableau se pose. Lue sur
+          `game.status`, elle couvrait le dernier coup dès son premier pas. */}
       <AnimatePresence>
-        {game.status === 'finished' && (
+        {shown?.status === 'finished' && (
           <GameOver
             key="game-over"
             game={game}
