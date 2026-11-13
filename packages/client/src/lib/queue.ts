@@ -13,7 +13,7 @@
  * file auto-réparatrice après une reconnexion ou un évènement manqué.
  */
 
-import { eventHoldsMs, HOME, STABLE, type SyncPayload, type GameEvent } from '@lutom/engine';
+import { eventHoldsMs, HOME, PACE, STABLE, type SyncPayload, type GameEvent } from '@lutom/engine';
 
 /** Placement d'un cheval dans le repère de sa couleur (-1 écurie, 62 centre). */
 export interface PawnPlacement {
@@ -40,6 +40,11 @@ export interface Beat {
    * repasse deux fois par les mêmes cases.
    */
   step?: { index: number; count: number };
+  /**
+   * Dernier pas d'un cheval qui mange : la victime, écrasée sous lui à
+   * l'arrivée. Le choc se joue sur ce pas, et l'éjection part juste après.
+   */
+  impact?: { seat: number; pawn: number };
 }
 
 /** Arrondi commun : un battement dure au moins un souffle, jamais zéro. */
@@ -109,6 +114,28 @@ export function expand(payload: SyncPayload, tempo = 1): Beat[] {
         beats.push({ event, move: null, hold });
         break;
     }
+  });
+
+  // Une prise se lit d'un seul geste : le mangeur se pose, la victime
+  // encaisse le choc sur ce même pas (`PACE.captureImpact`), puis s'en va.
+  // Le temps total ne change pas — la pause d'arrivée passe juste après le
+  // choc, au début de l'éjection — et le serveur compte toujours la même durée.
+  // Avant, la victime restait 220 ms sous le mangeur, décalés de 16 px.
+  beats.forEach((beat, index) => {
+    const next = beats[index + 1];
+    const event = beat.event;
+    if (
+      event?.type !== 'pawn-moved' ||
+      next?.event?.type !== 'pawn-captured' ||
+      beat.step === undefined ||
+      beat.step.index !== beat.step.count - 1
+    ) {
+      return;
+    }
+    const impact = Math.min(beat.hold, scaled(PACE.captureImpact, tempo));
+    next.hold += beat.hold - impact;
+    beat.hold = impact;
+    beat.impact = { seat: next.event.seat, pawn: next.event.pawn };
   });
 
   beats.push({ event: null, move: null, hold: 0 });

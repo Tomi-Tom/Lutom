@@ -10,7 +10,7 @@
  */
 
 import { motion, type Transition } from 'motion/react';
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useRef, type KeyboardEvent } from 'react';
 
 import type { Point } from '@lutom/engine';
 
@@ -18,6 +18,7 @@ import { DANGER_SUR_TOLE, ENCRE_SUR_TOLE, SPRING, type Camp } from '../anim/toke
 
 /** Les évènements du moteur qui désignent un cheval précis. */
 export type PawnAccentType =
+  | 'pawn-impact'
   | 'pawn-out'
   | 'pawn-moved'
   | 'pawn-bounced'
@@ -30,6 +31,70 @@ export interface PawnAccent {
   type: PawnAccentType;
 }
 
+/**
+ * Le geste d'un cheval d'un point à un autre, en arc.
+ *
+ * - `pas` : une case, petit bond ;
+ * - `saut` : une case tenue par un autre, bond haut — l'autre ne bouge pas ;
+ * - `sortie` : de l'écurie à la case de départ ;
+ * - `prise` : renvoyé à l'écurie, un seul vol continu vers le haut de l'écran.
+ */
+export interface PawnTravel {
+  kind: 'pas' | 'saut' | 'sortie' | 'prise';
+  ms: number;
+}
+
+/** Hauteur de l'arc, en rayons de pion. */
+const ARC: Record<PawnTravel['kind'], number> = {
+  pas: 0.8,
+  saut: 1.9,
+  sortie: 2.6,
+  prise: 6,
+};
+
+/** Images clés d'un arc : assez pour qu'une interpolation linéaire reste ronde. */
+const SAMPLES = 14;
+
+/** Doux au départ et à l'arrivée, sans jamais s'arrêter en chemin. */
+function easeInOut(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+}
+
+/** Part vite, se pose en douceur : un pas de cheval, pas une glissade. */
+function easeOut(t: number): number {
+  return 1 - (1 - t) ** 2.2;
+}
+
+/**
+ * Un arc de `from` à `to`, bombé vers `up` (le haut de l'écran), en images
+ * clés régulières. L'adoucissement est appliqué **une fois** au paramètre de
+ * la courbe : le vol est continu. (Trois images clés `easeInOut` arrêtaient
+ * la victime net au sommet, sur les deux axes.)
+ */
+export function arcFrames(
+  from: Point,
+  to: Point,
+  up: Point,
+  height: number,
+  ease: (t: number) => number,
+): { x: number[]; y: number[] } {
+  const control = {
+    x: (from.x + to.x) / 2 + up.x * height * 2,
+    y: (from.y + to.y) / 2 + up.y * height * 2,
+  };
+  const x: number[] = [];
+  const y: number[] = [];
+  for (let index = 0; index <= SAMPLES; index += 1) {
+    const u = ease(index / SAMPLES);
+    const a = (1 - u) * (1 - u);
+    const b = 2 * u * (1 - u);
+    const c = u * u;
+    x.push(a * from.x + b * control.x + c * to.x);
+    y.push(a * from.y + b * control.y + c * to.y);
+  }
+  return { x, y };
+}
+
 export interface PawnProps {
   camp: Camp;
   point: Point;
@@ -37,6 +102,10 @@ export interface PawnProps {
   /** Rotation du plateau, compensée pour que la lumière tombe toujours d'en haut. */
   boardRotation: number;
   accent: PawnAccent | null;
+  /** Le geste de ce battement, `null` si le cheval ne fait que se tenir. */
+  travel?: PawnTravel | null;
+  /** Le haut de l'écran, dans le repère du plateau (vecteur unité). */
+  up?: Point;
   /** Ce cheval peut être joué maintenant : il appelle le clic. */
   playable: boolean;
   /** Cheval désigné par la souris ou le clavier : son trajet est en aperçu. */
@@ -52,14 +121,16 @@ export interface PawnProps {
 
 /** Réaction du corps du pion, par évènement. Tout est en une demi-seconde au plus. */
 const REACTION: Record<PawnAccentType, { animate: Record<string, number[]>; duration: number }> = {
+  // Le mangeur se pose sur lui : il s'écrase, puis se redresse en sursaut.
+  'pawn-impact': { animate: { scale: [1, 0.74, 0.9], rotate: [0, -10, 6] }, duration: 0.12 },
   // Il jaillit de l'écurie : on part petit, on dépasse, on retombe.
   'pawn-out': { animate: { scale: [0.3, 1.3, 1] }, duration: 0.34 },
   // Un pas de plus : un appui bref, sinon six cases feraient six sautillements.
-  'pawn-moved': { animate: { scale: [1, 1.16, 1] }, duration: 0.11 },
+  'pawn-moved': { animate: { scale: [1, 1.08, 0.94, 1] }, duration: 0.13 },
   // Le demi-tour au centre : le cheval hésite avant de redescendre.
   'pawn-bounced': { animate: { rotate: [0, -16, 13, -7, 0], scale: [1, 1.16, 1, 1.06, 1] }, duration: 0.4 },
   // Mangé : il part en vrille, c'est l'évènement le plus violent du jeu.
-  'pawn-captured': { animate: { rotate: [0, 220, 360], scale: [1, 1.4, 0.85, 1] }, duration: 0.55 },
+  'pawn-captured': { animate: { rotate: [0, 200, 360, 360], scale: [0.9, 1.35, 1.1, 0.86, 1] }, duration: 0.65 },
   // Rentré : il se pose au centre en s'annonçant.
   'pawn-home': { animate: { scale: [1, 1.55, 0.95, 1] }, duration: 0.5 },
 };
@@ -70,6 +141,8 @@ export function Pawn({
   radius,
   boardRotation,
   accent,
+  travel = null,
+  up = { x: 0, y: -1 },
   playable,
   aimed,
   home,
@@ -78,29 +151,35 @@ export function Pawn({
   onPick,
   onAim,
 }: PawnProps) {
-  // Le point d'où l'on vient, pour dessiner l'arc d'un cheval mangé. Motion
-  // n'expose pas la valeur courante d'un `animate` déclaratif ; on la retient.
-  const previous = useRef(point);
-  const from = previous.current;
-  useEffect(() => {
-    previous.current = point;
-  });
+  // Le point d'où l'on vient, retenu par cible : un nouveau rendu pendant le
+  // geste (une annonce, un dé qui se pose) ne doit pas le faire repartir du
+  // point d'arrivée. Motion n'expose pas la valeur courante d'un `animate`
+  // déclaratif ; on la retient ici, au rendu, idempotent par construction.
+  const last = useRef({ target: point, from: point });
+  if (last.current.target.x !== point.x || last.current.target.y !== point.y) {
+    last.current = { target: point, from: last.current.target };
+  }
+  const from = last.current.from;
 
   const captured = accent?.type === 'pawn-captured';
   const reaction = accent === null ? null : REACTION[accent.type];
 
-  // Un cheval mangé traverse le plateau : en ligne droite il aurait l'air de
-  // glisser dessous, l'arc dit qu'on le renvoie à l'écurie.
-  const travel = captured
-    ? {
-        x: [from.x, (from.x + point.x) / 2, point.x],
-        y: [from.y, Math.min(from.y, point.y) - radius * 5.5, point.y],
-      }
+  // Chaque geste est un arc, du point d'où l'on vient au point où l'on va.
+  // Hors geste (réarrangement d'une case partagée), un glissement bref, sans
+  // dépassement : un cheval ne rebondit pas pour se pousser.
+  const moving = travel !== null && (from.x !== point.x || from.y !== point.y);
+  const travelTarget = moving
+    ? arcFrames(
+        from,
+        point,
+        up,
+        radius * ARC[travel.kind],
+        travel.kind === 'prise' || travel.kind === 'sortie' ? easeInOut : easeOut,
+      )
     : { x: point.x, y: point.y };
-
-  const travelTransition: Transition = captured
-    ? { duration: 0.55, times: [0, 0.5, 1], ease: 'easeInOut' }
-    : SPRING.pawn;
+  const travelTransition: Transition = moving
+    ? { duration: travel.ms / 1000, ease: 'linear' }
+    : { duration: 0.16, ease: [0.3, 0, 0.2, 1] };
 
   const interactive = playable && onPick !== undefined;
 
@@ -114,7 +193,7 @@ export function Pawn({
     <motion.g
       data-testid={testId}
       className={`pion${allure}`}
-      animate={travel}
+      animate={travelTarget}
       transition={travelTransition}
       style={{ cursor: interactive ? 'pointer' : 'default' }}
       role={interactive ? 'button' : 'img'}
