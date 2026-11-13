@@ -24,4 +24,13 @@ describe('les trois formules', () => {
   it('ne reconnaît aucune formule sur un mélange arbitraire', () => {
     expect(formuleActive({ ...DEFAULT_OPTIONS, barrage: true })).toBeNull();
   });
+
+  it('la classique monte l’escalier au chiffre, les autres non (décision de Tom)', () => {
+    const par = Object.fromEntries(FORMULES.map((formule) => [formule.id, formule.options]));
+    expect(par.classique?.escalierAuChiffre).toBe(true);
+    expect(par.classique?.victoireUnCheval).toBe(false);
+    expect(par.courte?.escalierAuChiffre).toBe(false);
+    expect(par.chezNous?.escalierAuChiffre).toBe(false);
+    expect(DEFAULT_OPTIONS.escalierAuChiffre).toBe(false);
+  });
 });

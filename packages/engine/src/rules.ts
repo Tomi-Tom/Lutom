@@ -13,7 +13,9 @@ import {
   boardIndex,
   HOME,
   isOnTrack,
+  LADDER,
   LADDER_START,
+  LAST_TRACK,
   QUARTER,
   STABLE,
 } from './board.js';
@@ -186,6 +188,7 @@ function advanceMove(
   die: number,
 ): LegalMove | null {
   if (from === HOME) return null; // R45 : immobilisé définitivement
+  if (state.options.escalierAuChiffre) return staircaseMove(state, seat, pawn, from, die);
   const target = from + die;
   if (target > HOME && !state.options.rebond) return null; // R66
   const bounced = target > HOME;
@@ -210,6 +213,56 @@ function advanceMove(
   }
 
   return { pawn, kind: 'move', from, to, path, bounced, captures };
+}
+
+/**
+ * Coup avec l'escalier au chiffre (R138 bis).
+ *
+ * Sur le circuit, le cheval doit s'arrêter **pile** au pied de l'échelle (la
+ * case 55 de sa couleur) : un dé qui l'emmènerait au-delà ne le fait pas
+ * bouger. Du pied, il monte d'une marche à la fois, et seulement avec le
+ * chiffre de la marche visée : 1 pour la première, 2 pour la deuxième… 6 pour
+ * la sixième, puis encore un 6 pour le centre. Le rebond n'a plus d'objet.
+ */
+function staircaseMove(
+  state: GameState,
+  seat: number,
+  pawn: number,
+  from: number,
+  die: number,
+): LegalMove | null {
+  if (from < LAST_TRACK) {
+    if (from + die > LAST_TRACK) return null;
+    const path = pathOf(from, die);
+    if (!canTraverse(state, seat, pawn, path)) return null;
+    return trackLanding(state, seat, pawn, from, from + die, path);
+  }
+  const step = from - LAST_TRACK; // 0 au pied, 1..6 sur les marches
+  if (die !== Math.min(step + 1, LADDER)) return null;
+  const to = from + 1;
+  if (to < HOME && othersAt(state, seat, pawn, to).length > 0) return null; // R53
+  return { pawn, kind: 'move', from, to, path: [to], bounced: false, captures: null };
+}
+
+/**
+ * Arrivée sur une case du circuit : refuge, alliés, adversaires (R52, R120,
+ * R121, R133). Partagée par le coup ordinaire et l'escalier au chiffre.
+ */
+function trackLanding(
+  state: GameState,
+  seat: number,
+  pawn: number,
+  from: number,
+  to: number,
+  path: number[],
+): LegalMove | null {
+  if (isForeignSanctuary(state, seat, to)) return null; // R133, même case vide (D8)
+  const occupants = othersAt(state, seat, pawn, to);
+  const allies = occupants.filter((ref) => ref.seat === seat).length;
+  const foes = occupants.filter((ref) => ref.seat !== seat);
+  if (allies >= (state.options.barrage ? 2 : 1)) return null; // R52, R120
+  if (foes.length >= 2) return null; // R121
+  return { pawn, kind: 'move', from, to, path, bounced: false, captures: foes[0] ?? null };
 }
 
 /**

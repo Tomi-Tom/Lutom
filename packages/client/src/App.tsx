@@ -23,6 +23,7 @@ import {
   REDUCED_TEMPO,
   SPRING,
 } from './anim/tokens.js';
+import { sonsDuBattement } from './audio/declencheurs.js';
 import { Grenier } from './grenier/Grenier.js';
 import { joinTable, move, roll } from './lib/actions.js';
 import { loadName, loadToken } from './lib/identity.js';
@@ -46,7 +47,12 @@ export function App() {
     return createSyncQueue(
       {
         applyState: store.applyState,
-        playBeat: store.playBeat,
+        // L'image et le son du même battement partent ensemble : jamais à la
+        // réception réseau, toujours quand la file joue l'étape.
+        playBeat: (beat) => {
+          store.playBeat(beat);
+          sonsDuBattement(beat);
+        },
         setSyncing: store.setSyncing,
       },
       { tempo: prefersReducedMotion() ? REDUCED_TEMPO : 1 },

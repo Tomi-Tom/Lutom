@@ -73,6 +73,21 @@ construite une fois au démarrage de la partie et ne change plus.
 | 3 | `[0, 1, 2]` |
 | 4 | `[0, 1, 2, 3]` |
 
+*Équité à trois (mesure du 13 nov. 2026, 20 000 parties de robots par ligne,
+`_suivi/scripts-audit/lutom/equite-sieges.mts`).* Le quadrant vide (jaune) est
+**derrière** le siège 0 (rouge) et **devant** le siège 2 (vert). Rouge sort
+sans personne dans son dos ; vert a un quart de circuit sans case de sortie
+adverse devant lui. Le gagnant de l'écart dépend donc de la formule : en partie
+classique, rouge 37,0 % contre vert 29,9 % (personne pour le manger au départ) ;
+en course au premier cheval, vert 35,4 % contre rouge 32,2 % (la voie libre
+devant lui). C'est la géométrie d'un plateau à quatre places joué à trois, la
+même qu'autour d'une vraie table, pas un défaut du moteur : à deux et à quatre,
+les sièges sont à 50/50 et 25/25 à un point près, et le premier à jouer
+(tiré au sort, R18) garde 1 à 2,5 points d'avance, comme partout. Remède
+possible, s'il le faut : tirer au sort une rotation de `[0, 1, 2]` au départ.
+Il changerait la couleur de chacun par rapport au salon : c'est une décision de
+produit, pas une règle (voir le rapport `lutom-corr-moteur`).
+
 **R14.** Une partie compte 2, 3 ou 4 joueurs. Toute autre valeur est refusée à la
 création.
 
@@ -309,24 +324,31 @@ déjà.
 toujours active, quelles que soient les variantes retenues. C'est la borne dure
 de la boucle de relance.
 
-**R86.** Au 3e 6 (`sixStreak == 3`), le joueur lance et joue normalement, puis le
-coup joué avec ce 3e 6 est **annulé** : l'état retourné est identique à l'état
-d'avant le coup — position du cheval restaurée, capture éventuelle annulée,
-arrivée au centre éventuelle annulée. Il n'y a pas de relance, la main passe.
+**R86.** Au 3e 6 (`sixStreak == 3`), le tour est **annulé dès le dé** : aucun
+cheval ne bouge, il n'y a ni capture ni arrivée, pas de relance, et la main
+passe. Le joueur n'a pas de cheval à choisir — un choix dont le résultat serait
+de toute façon effacé n'est pas un choix. *(Amendé en novembre 2026 : le coup
+était auparavant joué puis annulé, ce qui faisait choisir un cheval pour rien
+et coûtait environ 2 s ; audit des règles, constat 4.)*
 
-**R87.** Concrètement, sur le 3e 6, `applyAction('move')` :
-- vérifie la légalité du coup et lève `IllegalActionError` si le coup est
-  illégal ;
-- n'émet **aucun** événement `pawn-*` (ni `pawn-moved`, ni `pawn-out`, ni
-  `pawn-captured`, ni `pawn-home`, ni `pawn-bounced`) ;
-- émet `turn-cancelled { seat, reason: 'three-sixes' }` puis
-  `turn-passed { seat, reason: 'no-move' }` ;
+**R87.** Concrètement, sur le 3e 6, `applyAction('roll')` :
+- émet `dice-rolled` (valeur 6), puis `turn-cancelled { seat, reason:
+  'three-sixes' }`, puis `turn-passed { seat, reason: 'no-move' }` ;
+- n'émet **aucun** événement `pawn-*` et ne passe jamais par la phase
+  `await-move` ;
 - retourne un état dont les positions de tous les chevaux sont inchangées et
-  dont seuls le seat courant, la phase, `sixStreak` et `rerollIndex` ont bougé.
+  dont seuls le seat courant, la phase, `die`, `sixStreak` et `rerollIndex` ont
+  bougé.
 
-**R88.** Si le 3e 6 n'ouvre aucun coup légal, `applyAction('roll')` émet
-`dice-rolled` puis `turn-passed { reason: 'no-move' }` et fait passer la main. Il
-n'émet pas `turn-cancelled` : aucun coup n'a été joué, il n'y a rien à annuler.
+Une partie enregistrée par un serveur antérieur peut se trouver en
+`await-move` avec `sixStreak == 3` : `applyAction('move')` y vérifie encore la
+légalité du coup, puis émet `turn-cancelled` et `turn-passed` sans rien
+déplacer.
+
+**R88.** Le 3e 6 annule le tour **qu'il ouvre ou non un coup légal** : la
+séquence est toujours `dice-rolled`, `turn-cancelled`, `turn-passed`. Le
+message est le même pour tous (« Troisième 6 : tour annulé »), sans distinguer
+un cas que le joueur ne voit pas.
 
 **R89.** `sixStreak` est propre au seat courant et n'est jamais reporté d'un tour
 à l'autre : à la prise de main d'un nouveau seat, il vaut 0.
@@ -351,17 +373,24 @@ main n'est jamais à l'initiative du client.
 
 **R94.** Le dépassement de temps est traité par le serveur, hors du type
 `Action`, via un point d'entrée dédié du moteur
-`timeoutTurn(state, seat) -> { state, events }`. Il émet
-`turn-passed { seat, reason: 'timeout' }`, remet `sixStreak` et `rerollIndex` à
-0, et donne la main au seat suivant. Il lève `IllegalActionError` si `seat` n'est
-pas le seat courant.
+`timeoutTurn(state, seat, rng) -> { state, events }`. Il **joue le coup à la
+place du joueur** : le dé d'abord s'il n'était pas lancé, puis le coup que
+choisirait le robot, sans écart (`chooseMove(view)` sans aléa). Les événements
+sont ceux d'un `roll` puis d'un `move` ordinaires : un 6 joué d'office fait
+rejouer, un dé sans coup passe la main (`turn-passed { reason: 'no-move' }`). Il
+lève `IllegalActionError` si `seat` n'est pas le seat courant. Le serveur laisse
+20 s par décision. *(Amendé en novembre 2026 : le timeout passait la main avec
+`turn-passed { reason: 'timeout' }`, ce qui faisait perdre un 6 ; cette raison
+reste dans le type pour les clients, mais le moteur ne l'émet plus en pratique.
+Audit des règles, constat 7.)*
 
 ---
 
 ## 10. Fin de partie
 
 **R95.** Un joueur gagne dès que **tous** ses chevaux sont au centre (voir
-`victoireUnCheval`, R137).
+`victoireUnCheval`, R137). **Par défaut, `victoireUnCheval` est actif : le
+premier cheval rentré gagne.** R95 décrit la formule « Classique ».
 
 **R96.** La condition de victoire est évaluée immédiatement après la résolution
 du coup, avant toute relance.
@@ -383,7 +412,7 @@ lève `IllegalActionError` (R24).
 
 ## 11. Variantes
 
-Huit variantes, et rien d'autre. Toute autre option est hors périmètre.
+Neuf variantes, et rien d'autre. Toute autre option est hors périmètre.
 
 | id | libellé UI | défaut | règles |
 |---|---|---|---|
@@ -394,7 +423,8 @@ Huit variantes, et rien d'autre. Toute autre option est hors périmètre.
 | `aucunSaut` | Interdit de sauter par-dessus un cheval | OFF | R126–R131 |
 | `sortieProtegee` | Case de sortie protégée | OFF | R132–R135 |
 | `deuxChevaux` | Partie courte : 2 chevaux | OFF | R136 |
-| `victoireUnCheval` | Victoire au premier cheval rentré | OFF | R137 |
+| `victoireUnCheval` | Victoire au premier cheval rentré | ON | R137 |
+| `escalierAuChiffre` | Escalier au chiffre | OFF | R138 bis |
 
 **R101.** Les options sont fixées à la création de la partie et ne changent pas
 en cours de partie.
@@ -534,11 +564,47 @@ chevaux y restent soumis à R35 et R52.
 **R136.** Avec `deuxChevaux`, `pawnsPerPlayer = 2` et les seuls index de chevaux
 valides sont `0` et `1`. Sinon `pawnsPerPlayer = 4`.
 
-### 11.8 `victoireUnCheval` — Victoire au premier cheval rentré (OFF par défaut)
+### 11.8 `victoireUnCheval` — Victoire au premier cheval rentré (ON par défaut)
+
+*ON par défaut depuis la refonte de septembre 2026 (`docs/refonte/decisions.md`,
+ligne « `victoireUnCheval: true` par défaut ») : rentrer les quatre chevaux à
+quatre joueurs prend une médiane de 37 min ; le premier cheval rentré ramène la
+partie à 4 à 8 min. La formule « Classique » du salon le désactive.*
 
 **R137.** Avec `victoireUnCheval`, la condition de victoire de R95 devient : un
 seul cheval au centre suffit. `game-end` est alors émis dans le même lot que le
 premier `pawn-home` du gagnant.
+
+### 11.8 bis `escalierAuChiffre` — Escalier au chiffre (OFF par défaut)
+
+*Ajoutée en novembre 2026. C'est la règle que reconnaissent la plupart des
+familles françaises ; D22 l'écartait des défauts parce qu'elle allonge
+nettement la fin de partie. Décision de Tom (13 nov. 2026) : elle reste OFF dans
+`DEFAULT_OPTIONS` (« Course courte ») et dans « Chez nous », mais elle est
+**active dans la formule « Classique »** du salon, et réglable à la main à
+chaque table.*
+
+**R138 bis.** Avec `escalierAuChiffre` :
+- sur le circuit, un cheval doit s'arrêter **pile** au pied de son échelle (la
+  case 55 de sa couleur) ; un dé qui l'emmènerait au-delà ne le fait pas bouger
+  (le coup est injouable pour ce cheval, R90 s'applique s'il n'y en a aucun
+  autre) ;
+- du pied, il monte **une marche à la fois**, avec le chiffre de la marche
+  visée : 1 pour la marche 1, 2 pour la marche 2… 6 pour la marche 6 ; puis
+  un 6 pour entrer au centre ;
+- le trajet d'une montée est d'une case (`path = [to]`) ; une marche occupée
+  par un allié bloque (R53) ; on ne mange jamais dans l'échelle (R60), mais on
+  mange toujours en tombant pile sur le pied de l'échelle, qui est sur le
+  circuit ;
+- `rebond` n'a plus d'objet : aucun dé ne dépasse le centre ;
+- un 6 joué fait rejouer comme partout (R80), sauf victoire.
+
+Durée de la formule « Classique » (quatre chevaux + escalier au chiffre),
+médianes à 2 / 3 / 4 joueurs humains : **20,5 / 41,5 / 71,3 min** (avec des
+robots : 18 / 35 / 58 min), contre 14,5 / 24,8 / 37,4 min à l'addition
+(`_suivi/scripts-audit/lutom-corr/duree-apres.mts`, 500 parties par case). Le
+test `escalier.test.ts` vérifie que la partie compte plus de jets qu'à
+l'addition et qu'elle finit toujours.
 
 ### 11.9 Compatibilité
 
@@ -579,13 +645,16 @@ d'événements à l'état d'entrée doit produire l'état de sortie.
 2. `pawn-bounced` (si rebond) ;
 3. `pawn-captured` (si capture) ;
 4. `pawn-home` (si arrivée) ;
-5. `turn-cancelled` (si 3e 6) ;
-6. `extra-turn`, `turn-passed` ou `game-end` — jamais deux d'entre eux.
+5. `extra-turn` ou `game-end` — jamais les deux.
+
+(Le 3e 6 ne passe plus par `move` : voir R87 et R142.)
 
 **R142.** Ordre imposé des événements d'un `applyAction('roll')` :
 1. un ou plusieurs `dice-rolled` — plusieurs uniquement avec `troisEssais`
    (R111) ;
-2. `turn-passed` si aucun coup légal, sinon rien : l'état passe en `await-move`.
+2. au 3e 6 (R86-R88), `turn-cancelled` puis `turn-passed` ;
+3. sinon `turn-passed` si aucun coup légal, sinon rien : l'état passe en
+   `await-move`.
 
 **R143.** Un tour ordinaire non suivi de relance ne produit **pas** de
 `turn-passed` : le passage de main est implicite dans l'état retourné.

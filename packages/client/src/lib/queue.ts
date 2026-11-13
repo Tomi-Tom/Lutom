@@ -35,6 +35,13 @@ export interface Beat {
   event: GameEvent | null;
   move: PawnPlacement | null;
   hold: number;
+  /**
+   * Rang de la case dans le trajet d'un `pawn-moved` (0 pour la première) et
+   * longueur du trajet. Le son du pas en dépend — il monte d'une case à
+   * l'autre — et le rang ne se retrouve pas depuis la position : un rebond
+   * repasse deux fois par les mêmes cases.
+   */
+  step?: { index: number; count: number };
 }
 
 /** Arrondi commun : un battement dure au moins un souffle, jamais zéro. */
@@ -72,6 +79,7 @@ export function expand(payload: SyncPayload, tempo = 1): Beat[] {
             event,
             move: { seat: event.seat, pawn: event.pawn, position },
             hold: last ? hold : stepHold,
+            step: { index, count: path.length },
           });
         });
         break;

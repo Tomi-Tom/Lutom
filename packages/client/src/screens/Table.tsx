@@ -22,6 +22,7 @@ import { GameOver, NotSeated, TablePaused } from '../components/Overlays.js';
 import { SeatPanel } from '../components/SeatPanel.js';
 import { describeTarget } from './moveLabels.js';
 import { TurnBanner } from '../components/TurnBanner.js';
+import { AmbianceToggle } from '../components/AmbianceToggle.js';
 import { Carnet } from '../grenier/Carnet.js';
 import { ChoixRendu } from '../grenier/ChoixRendu.js';
 import { Couvercle } from '../grenier/Couvercle.js';
@@ -78,6 +79,7 @@ export function Table({ room }: { room: RoomView }) {
         <ActiveOptions room={room} />
         <span className="table-entete-droite">
           <TablePaused room={room} />
+          <AmbianceToggle />
           <BoutonSon />
           <ChoixRendu />
           <button type="button" onClick={() => void leaveTable()} className="bouton-papier bouton-quitter">
@@ -303,7 +305,7 @@ function MoveChoice({
 function ActiveOptions({ room }: { room: RoomView }) {
   const active = OPTION_COPY.filter((copy) => room.options[copy.id]);
   if (active.length === 0) {
-    return <span className="regles-actives">règles classiques</span>;
+    return <span className="regles-actives">aucune variante</span>;
   }
   return (
     <span className="regles-actives">

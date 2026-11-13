@@ -50,7 +50,9 @@ export function TurnBanner({ game, room, camp, name, roll, mine, offset }: TurnB
     game.sixStreak >= 2
       ? `${String(game.sixStreak)} six d’affilée`
       : game.sixStreak === 1
-        ? 'un 6 — vous rejouez'
+        ? mine
+          ? 'un 6 — vous rejouez'
+          : `un 6 — ${name} rejoue`
         : null;
 
   const sub = !active

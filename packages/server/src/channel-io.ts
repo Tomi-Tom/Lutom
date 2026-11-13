@@ -29,7 +29,24 @@
 
 import { randomUUID } from 'node:crypto';
 
-import { decodeClientFrame, encodeFrame, type Ack } from '@lutom/engine';
+import {
+  decodeClientFrame,
+  encodeFrame,
+  hostTimers,
+  SERVER_SILENCE_MS,
+  type Ack,
+  type TimerHandle,
+  type Timers,
+} from '@lutom/engine';
+
+/** Fréquence de la ronde qui ferme les connexions muettes. */
+export const SILENCE_SWEEP_MS = 2_000;
+
+/** Horloge et minuteries de la façade, injectables pour les tests. */
+export interface ChannelIOOptions {
+  now?: () => number;
+  timers?: Timers;
+}
 
 /** Ce que la façade attend d'une connexion, et rien de plus. */
 export interface ChannelSocket {
@@ -63,12 +80,33 @@ interface Live {
   socket: ShimSocket;
   handlers: Map<string, Handler>;
   rooms: Set<string>;
+  /** Heure du dernier cadre reçu de ce client. */
+  lastSeen: number;
+  /** Le client bat le cœur (`ping`) : son silence veut dire coupure. */
+  beating: boolean;
 }
 
 export class ChannelIO {
   private connection: ((socket: ShimSocket) => void) | null = null;
   private readonly live = new Map<string, Live>();
   private readonly rooms = new Map<string, Set<string>>();
+  private readonly now: () => number;
+  private readonly timers: Timers;
+  private sweepTimer: TimerHandle | null = null;
+
+  /**
+   * Seuls `close` et `error` libéraient un siège : un réseau tombé sans
+   * fermeture TCP laissait le joueur « présent », sans remplaçant, et chacun
+   * de ses tours coûtait toute l'échéance aux autres (audit des règles,
+   * constat 8). Un client qui bat le cœur (`ping` toutes les 3 s) et se tait
+   * {@link SERVER_SILENCE_MS} est fermé ici : le câblage le marque absent,
+   * comme pour une vraie coupure, et le remplaçant prend la main 15 s plus
+   * tard. Un client qui n'a jamais battu n'est jamais fermé pour son silence.
+   */
+  constructor(options: ChannelIOOptions = {}) {
+    this.now = options.now ?? (() => Date.now());
+    this.timers = options.timers ?? hostTimers;
+  }
 
   /** Le seul évènement de serveur qu'on imite. */
   on(event: 'connection', handler: (socket: ShimSocket) => void): void {
@@ -138,7 +176,7 @@ export class ChannelIO {
       },
     };
 
-    const entry: Live = { transport, socket, handlers, rooms };
+    const entry: Live = { transport, socket, handlers, rooms, lastSeen: this.now(), beating: false };
     this.live.set(id, entry);
     this.connection?.(socket);
 
@@ -168,7 +206,12 @@ export class ChannelIO {
     const entry = this.live.get(id);
     if (!entry) return;
 
+    entry.lastSeen = this.now();
     const frame = decodeClientFrame(raw);
+    if (frame?.e === 'ping' && !entry.beating) {
+      entry.beating = true;
+      this.startSweep();
+    }
     // Un cadre illisible est ignoré : couper la connexion pour un octet de
     // travers ferait boucler un client déjà en peine.
     if (!frame) return;
@@ -192,6 +235,35 @@ export class ChannelIO {
       console.error('Demande en échec', frame.e, error);
       reply({ ok: false, error: 'Une erreur inattendue est survenue' });
     }
+  }
+
+  /**
+   * Ronde des silences. Elle ne tourne que tant qu'un client bat le cœur :
+   * un serveur sans joueur, ou avec d'anciens clients seulement, ne réveille
+   * personne pour rien.
+   */
+  private startSweep(): void {
+    if (this.sweepTimer !== null) return;
+    const sweep = (): void => {
+      this.sweepTimer = null;
+      const now = this.now();
+      let beating = 0;
+      for (const [id, entry] of [...this.live]) {
+        if (!entry.beating) continue;
+        if (now - entry.lastSeen > SERVER_SILENCE_MS) {
+          this.detach(id);
+          try {
+            entry.transport.close();
+          } catch {
+            /* déjà fermée */
+          }
+        } else {
+          beating += 1;
+        }
+      }
+      if (beating > 0) this.sweepTimer = this.timers.set(sweep, SILENCE_SWEEP_MS);
+    };
+    this.sweepTimer = this.timers.set(sweep, SILENCE_SWEEP_MS);
   }
 
   private dropFromRoom(id: string, room: string): void {
