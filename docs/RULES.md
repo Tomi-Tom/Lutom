@@ -577,10 +577,12 @@ premier `pawn-home` du gagnant.
 
 ### 11.8 bis `escalierAuChiffre` — Escalier au chiffre (OFF par défaut)
 
-*Ajoutée en novembre 2026 comme option de table, en attendant la décision de
-Tom sur la formule « Classique » (D22 l'écartait des défauts : elle allonge
-nettement la fin de partie). C'est la règle que reconnaissent la plupart des
-familles françaises.*
+*Ajoutée en novembre 2026. C'est la règle que reconnaissent la plupart des
+familles françaises ; D22 l'écartait des défauts parce qu'elle allonge
+nettement la fin de partie. Décision de Tom (13 nov. 2026) : elle reste OFF dans
+`DEFAULT_OPTIONS` (« Course courte ») et dans « Chez nous », mais elle est
+**active dans la formule « Classique »** du salon, et réglable à la main à
+chaque table.*
 
 **R138 bis.** Avec `escalierAuChiffre` :
 - sur le circuit, un cheval doit s'arrêter **pile** au pied de son échelle (la
@@ -597,8 +599,12 @@ familles françaises.*
 - `rebond` n'a plus d'objet : aucun dé ne dépasse le centre ;
 - un 6 joué fait rejouer comme partout (R80), sauf victoire.
 
-Mesure (60 parties à deux, robots) : la partie compte nettement plus de jets
-qu'à l'addition ; le test `escalier.test.ts` le vérifie.
+Durée de la formule « Classique » (quatre chevaux + escalier au chiffre),
+médianes à 2 / 3 / 4 joueurs humains : **20,5 / 41,5 / 71,3 min** (avec des
+robots : 18 / 35 / 58 min), contre 14,5 / 24,8 / 37,4 min à l'addition
+(`_suivi/scripts-audit/lutom-corr/duree-apres.mts`, 500 parties par case). Le
+test `escalier.test.ts` vérifie que la partie compte plus de jets qu'à
+l'addition et qu'elle finit toujours.
 
 ### 11.9 Compatibilité
 

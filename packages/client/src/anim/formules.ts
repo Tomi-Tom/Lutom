@@ -9,9 +9,12 @@
  *
  * Durées remesurées le 13 nov. 2026 (`_suivi/scripts-audit/lutom-corr/
  * duree-apres.mts`, tempo de `engine/src/pacing.ts`), médianes de 2 à 4
- * joueurs humains : Classique 14,5 / 24,7 / 37,4 min, Course courte
- * 4,2 / 6,3 / 8,4 min, Chez nous 4,0 / 5,9 / 7,9 min. Avec des robots, un peu
- * moins.
+ * joueurs humains : Course courte 4,2 / 6,3 / 8,4 min, Chez nous
+ * 4,0 / 5,9 / 7,9 min. Avec des robots, un peu moins.
+ *
+ * Classique : escalier au chiffre activé (décision de Tom, 13 nov. 2026),
+ * remesuré à 20,5 / 41,5 / 71,3 min (robots : 18 / 35 / 58 min), contre
+ * 14,5 / 24,8 / 37,4 min à l'addition.
  */
 import { DEFAULT_OPTIONS, type RoomOptions } from '@lutom/engine';
 
@@ -27,9 +30,9 @@ export const FORMULES: readonly Formule[] = [
   {
     id: 'classique',
     nom: 'Classique',
-    duree: '15 à 35 min',
-    hint: 'Les quatre chevaux de chacun doivent rentrer : la partie longue, jusqu’au dernier cheval.',
-    options: { ...DEFAULT_OPTIONS, victoireUnCheval: false },
+    duree: '20 à 70 min',
+    hint: 'Les quatre chevaux de chacun doivent rentrer, et l’escalier se monte au chiffre : 1, 2… 6, puis un 6 pour le centre. La partie de famille, jusqu’au dernier cheval.',
+    options: { ...DEFAULT_OPTIONS, victoireUnCheval: false, escalierAuChiffre: true },
   },
   {
     id: 'courte',
