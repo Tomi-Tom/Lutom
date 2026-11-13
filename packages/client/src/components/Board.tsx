@@ -143,6 +143,14 @@ export function Board({ game, pawns, moves, beat, awaiting, onPick, aim, onAimCh
       ? { id: beat.id, color: campOf(quadrantOf(beat.event.winner)).color }
       : null;
 
+  // Un 6 qui fait rejouer : « Encore ! » se tamponne au centre, dans la
+  // couleur du camp, le temps du battement (480 ms). C'était une pastille de
+  // 12 px sur le siège d'en face et une ligne de 11 px.
+  const encore =
+    beat !== null && beat.event.type === 'extra-turn'
+      ? { id: beat.id, camp: campOf(quadrantOf(beat.event.seat)) }
+      : null;
+
   // La cloche ne sonne qu'au-dessus de l'écurie concernée : on retient le
   // quadrant du cheval qui sort, pas le fait qu'un cheval soit sorti. Quatre
   // cloches qui sonnent ensemble ne diraient plus qui part.
@@ -330,8 +338,47 @@ export function Board({ game, pawns, moves, beat, awaiting, onPick, aim, onAimCh
         })}
       </g>
       {celebration !== null && <Victory key={celebration.id} color={celebration.color} />}
+      {encore !== null && <Encore key={encore.id} camp={encore.camp} />}
       </motion.g>
     </svg>
+  );
+}
+
+/** Le tampon du 6 qui fait rejouer, posé sur l'étoile du centre. */
+function Encore({ camp }: { camp: Camp }) {
+  const center = centerXY();
+  return (
+    <motion.g
+      data-testid="encore"
+      pointerEvents="none"
+      initial={{ scale: 1.8, opacity: 0, rotate: -8 }}
+      animate={{ scale: [1.8, 0.94, 1, 1], opacity: [0, 1, 1, 0], rotate: [-8, 2, 0, 0] }}
+      transition={{ duration: 0.46, times: [0, 0.3, 0.75, 1], ease: 'easeOut' }}
+      style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+    >
+      <rect
+        x={center.x - CELL * 1.7}
+        y={center.y - CELL * 0.55}
+        width={CELL * 3.4}
+        height={CELL * 1.1}
+        rx={CELL * 0.3}
+        fill={camp.color}
+        stroke={ENCRE_SUR_TOLE}
+        strokeWidth={0.5}
+      />
+      <text
+        x={center.x}
+        y={center.y}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fontSize={CELL * 0.62}
+        fontWeight={800}
+        fill={camp.ink}
+        style={{ fontFamily: 'var(--font-display)' }}
+      >
+        Encore !
+      </text>
+    </motion.g>
   );
 }
 
