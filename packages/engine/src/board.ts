@@ -1,11 +1,16 @@
 /**
  * Géométrie du plateau. Pure, sans état, sans dépendance au reste du moteur.
  *
- * Le circuit est le pourtour d'une grille 15×15 : `4 × 15 − 4 = 56` cases, soit
- * exactement 14 par quart, et les quatre échelles occupent les médianes de la
- * grille — 6 marches puis le centre commun. C'est la seule construction qui
- * fasse tomber juste les trois nombres imposés (56, 14, 6) sans case orpheline,
- * et tout le rendu SVG du client en découle.
+ * Le plateau est **en croix**, comme celui de la boîte : quatre bras de trois
+ * cases de large sur une grille 15×15, les écuries dans les quatre coins. Le
+ * circuit fait le tour de la croix — 14 cases par quart (7 qui descendent le
+ * bras, 6 qui longent le bras voisin, 1 au bout), les coins du carré central
+ * compris — soit 56 cases. Chaque échelle occupe la file du milieu d'un bras :
+ * 6 marches puis le centre commun. Les trois nombres imposés (56, 14, 6)
+ * tombent juste sans case orpheline.
+ *
+ * Seules les projections (`caseXY`, `ladderXY`, `stableXY`) dépendent de cette
+ * forme : les règles ne voient que des index.
  */
 
 import { elementAt } from './types.js';
@@ -31,7 +36,7 @@ export const QUADRANT_COUNT = 4;
 /** Places d'écurie par couleur (R6). */
 export const STABLE_SLOTS = 4;
 
-/** Côté de la grille logique dont le pourtour porte le circuit. */
+/** Côté de la grille logique qui porte la croix. */
 export const GRID = 15;
 /** Côté d'une case dans la viewBox carrée 0..100. */
 export const CELL = 100 / GRID;
@@ -105,21 +110,43 @@ function cellCenter(column: number, row: number): Point {
 }
 
 /**
+ * Premier quart du circuit, en (colonne, ligne) de grille, avant rotation.
+ *
+ * Il part de la case de sortie du quadrant 0, juste à droite du débouché de
+ * son échelle en haut du bras nord, descend le bras jusqu'au coin du carré
+ * central, longe le bras est et finit au bout de ce bras, sur la case où
+ * débouche l'échelle du quadrant 1.
+ */
+const FIRST_QUARTER: readonly (readonly [number, number])[] = [
+  [8, 0], [8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 6],
+  [9, 6], [10, 6], [11, 6], [12, 6], [13, 6], [14, 6],
+  [14, 7],
+];
+
+/** Quart de tour horaire d'une case de grille autour du centre. */
+function quarterTurn([column, row]: readonly [number, number], turns: number): [number, number] {
+  let c = column;
+  let r = row;
+  for (let k = 0; k < turns; k += 1) [c, r] = [GRID - 1 - r, c];
+  return [c, r];
+}
+
+/** Les 56 cases du circuit, dans l'ordre : chaque quart est le premier, tourné. */
+const TRACK_CELLS: readonly (readonly [number, number])[] = Array.from({ length: TRACK }, (_, index) =>
+  quarterTurn(elementAt(FIRST_QUARTER, index % QUARTER, 'case'), Math.floor(index / QUARTER)),
+);
+
+/**
  * Coordonnées de la case `index` du circuit, dans une viewBox carrée 0..100.
  *
- * L'origine est calée pour que les quatre cases de sortie (0, 14, 28, 42)
- * tombent juste après le débouché de l'échelle du quadrant, qui occupe le
- * milieu de chaque côté : un cheval quitte donc le circuit exactement là où
- * son échelle commence, sans case de raccord.
+ * Les quatre cases de sortie (0, 14, 28, 42) sont au bout des bras, juste
+ * après le débouché de l'échelle du quadrant : un cheval quitte donc le
+ * circuit exactement là où son échelle commence, sans case de raccord.
  */
 export function caseXY(index: number): Point {
   assertBoardIndex(index);
-  // Sens horaire depuis (8,0), voisine immédiate du débouché de l'échelle nord.
-  if (index <= 6) return cellCenter(8 + index, 0);
-  if (index <= 20) return cellCenter(GRID - 1, index - 6);
-  if (index <= 34) return cellCenter(34 - index, GRID - 1);
-  if (index <= 48) return cellCenter(0, 48 - index);
-  return cellCenter(index - 48, 0);
+  const [column, row] = elementAt(TRACK_CELLS, index, 'case');
+  return cellCenter(column, row);
 }
 
 /** Sens de progression d'une échelle, du pourtour vers le centre. */
@@ -154,21 +181,35 @@ export function centerXY(): Point {
   return cellCenter((GRID - 1) / 2, (GRID - 1) / 2);
 }
 
-/** Coins d'écurie, un par quadrant, dans le sens de la marche. */
-const STABLE_CORNER: readonly Point[] = [
-  { x: 11, y: 2 },
-  { x: 11, y: 11 },
-  { x: 2, y: 11 },
-  { x: 2, y: 2 },
+/**
+ * Centre de l'écurie de chaque quadrant, en unités de grille : le milieu du
+ * carré de 6×6 cases laissé libre par la croix, dans le coin qui suit la sortie.
+ */
+const STABLE_CENTER: readonly Point[] = [
+  { x: 12, y: 3 },
+  { x: 12, y: 12 },
+  { x: 3, y: 12 },
+  { x: 3, y: 3 },
 ];
+
+/** Écart d'une place d'écurie au centre de l'écurie, en cases. */
+const STABLE_SPREAD = 1.2;
 
 /** Coordonnées de la place `slot` (0..3) de l'écurie d'un quadrant. */
 export function stableXY(quadrant: number, slot: number): Point {
   if (!Number.isInteger(slot) || slot < 0 || slot >= STABLE_SLOTS) {
     throw new RangeError(`Place d'écurie invalide : ${String(slot)}`);
   }
-  const corner = elementAt(STABLE_CORNER, quadrant, 'quadrant');
-  return cellCenter(corner.x + (slot % 2), corner.y + Math.floor(slot / 2));
+  const center = elementAt(STABLE_CENTER, quadrant, 'quadrant');
+  const dx = slot % 2 === 0 ? -STABLE_SPREAD : STABLE_SPREAD;
+  const dy = slot < 2 ? -STABLE_SPREAD : STABLE_SPREAD;
+  return { x: (center.x + dx) * CELL, y: (center.y + dy) * CELL };
+}
+
+/** Centre de l'écurie d'un quadrant, en unités de viewBox. */
+export function stableCenterXY(quadrant: number): Point {
+  const center = elementAt(STABLE_CENTER, quadrant, 'quadrant');
+  return { x: center.x * CELL, y: center.y * CELL };
 }
 
 /**
