@@ -30,6 +30,8 @@ export interface TurnBannerProps {
   timerWaiting?: boolean;
   /** Un cheval de ce joueur est en train de bouger : le choix est fait. */
   acting?: boolean;
+  /** La fête de victoire se joue : le nom du gagnant, `null` sinon. */
+  ending?: string | null;
 }
 
 export function TurnBanner({
@@ -42,6 +44,7 @@ export function TurnBanner({
   offset,
   timerWaiting = false,
   acting = false,
+  ending = null,
 }: TurnBannerProps) {
   const active = game.status === 'playing';
   const rolling = game.phase === 'await-roll';
@@ -51,7 +54,9 @@ export function TurnBanner({
   // que le dé roulait encore dans le couvercle.
   const die = roll !== null && roll.settled && roll.seat === game.current ? roll : null;
 
-  const headline = !active
+  const headline = ending !== null
+    ? `${ending} gagne la course !`
+    : !active
     ? 'Partie terminée'
     : acting
       ? mine
@@ -97,7 +102,7 @@ export function TurnBanner({
       <AnimatePresence initial={false} mode="popLayout">
         <motion.span
           data-bandeau=""
-          key={`${String(game.current)}-${game.phase}-${String(active)}-${String(acting)}`}
+          key={`${String(game.current)}-${game.phase}-${String(active)}-${String(acting)}-${ending ?? ''}`}
           className="etiquette-titre"
           initial={{ y: 8, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
