@@ -20,13 +20,16 @@ L'ordre de jeu et la géométrie ne coïncident pas dès que la partie compte 2 
 joueurs. Une table `QUADRANT` construite au démarrage évite d'éparpiller des
 `if (nbJoueurs === 2)` dans le moteur et le rendu (R12, R13).
 
-**D3 — Le 3e 6 annule le coup, il ne punit pas le cheval.**
-Au 3e 6, le coup est joué puis annulé, l'état revient à l'identique et la main
-passe. C'est la borne dure de la boucle de relance, et elle est suffisante : elle
+**D3 — Le 3e 6 annule le tour, il ne punit pas le cheval.**
+Au 3e 6, le tour est annulé dès le dé (novembre 2026 : il était joué puis
+annulé, ce qui faisait choisir un cheval pour rien), aucun cheval ne bouge et la
+main passe. C'est la borne dure de la boucle de relance, et elle est suffisante : elle
 coupe la relance infinie sans introduire de sanction supplémentaire, donc sans
 règle asymétrique à équilibrer (R85, R86, R87).
 
-**D4 — Un 3e 6 sans coup légal n'émet pas `turn-cancelled`.**
+**D4 — Un 3e 6 sans coup légal n'émet pas `turn-cancelled`.** *(Caduque
+depuis novembre 2026 : le 3e 6 est résolu au lancer et émet toujours
+`turn-cancelled`, coup légal ou non — R88.)*
 Aucun coup n'a été joué, il n'y a rien à annuler : `roll` émet
 `turn-passed { no-move }` et c'est tout. Émettre les deux événements pour un seul
 passage de main obligerait le client à les dédupliquer (R88).

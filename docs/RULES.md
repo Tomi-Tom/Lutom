@@ -309,24 +309,31 @@ déjà.
 toujours active, quelles que soient les variantes retenues. C'est la borne dure
 de la boucle de relance.
 
-**R86.** Au 3e 6 (`sixStreak == 3`), le joueur lance et joue normalement, puis le
-coup joué avec ce 3e 6 est **annulé** : l'état retourné est identique à l'état
-d'avant le coup — position du cheval restaurée, capture éventuelle annulée,
-arrivée au centre éventuelle annulée. Il n'y a pas de relance, la main passe.
+**R86.** Au 3e 6 (`sixStreak == 3`), le tour est **annulé dès le dé** : aucun
+cheval ne bouge, il n'y a ni capture ni arrivée, pas de relance, et la main
+passe. Le joueur n'a pas de cheval à choisir — un choix dont le résultat serait
+de toute façon effacé n'est pas un choix. *(Amendé en novembre 2026 : le coup
+était auparavant joué puis annulé, ce qui faisait choisir un cheval pour rien
+et coûtait environ 2 s ; audit des règles, constat 4.)*
 
-**R87.** Concrètement, sur le 3e 6, `applyAction('move')` :
-- vérifie la légalité du coup et lève `IllegalActionError` si le coup est
-  illégal ;
-- n'émet **aucun** événement `pawn-*` (ni `pawn-moved`, ni `pawn-out`, ni
-  `pawn-captured`, ni `pawn-home`, ni `pawn-bounced`) ;
-- émet `turn-cancelled { seat, reason: 'three-sixes' }` puis
-  `turn-passed { seat, reason: 'no-move' }` ;
+**R87.** Concrètement, sur le 3e 6, `applyAction('roll')` :
+- émet `dice-rolled` (valeur 6), puis `turn-cancelled { seat, reason:
+  'three-sixes' }`, puis `turn-passed { seat, reason: 'no-move' }` ;
+- n'émet **aucun** événement `pawn-*` et ne passe jamais par la phase
+  `await-move` ;
 - retourne un état dont les positions de tous les chevaux sont inchangées et
-  dont seuls le seat courant, la phase, `sixStreak` et `rerollIndex` ont bougé.
+  dont seuls le seat courant, la phase, `die`, `sixStreak` et `rerollIndex` ont
+  bougé.
 
-**R88.** Si le 3e 6 n'ouvre aucun coup légal, `applyAction('roll')` émet
-`dice-rolled` puis `turn-passed { reason: 'no-move' }` et fait passer la main. Il
-n'émet pas `turn-cancelled` : aucun coup n'a été joué, il n'y a rien à annuler.
+Une partie enregistrée par un serveur antérieur peut se trouver en
+`await-move` avec `sixStreak == 3` : `applyAction('move')` y vérifie encore la
+légalité du coup, puis émet `turn-cancelled` et `turn-passed` sans rien
+déplacer.
+
+**R88.** Le 3e 6 annule le tour **qu'il ouvre ou non un coup légal** : la
+séquence est toujours `dice-rolled`, `turn-cancelled`, `turn-passed`. Le
+message est le même pour tous (« Troisième 6 : tour annulé »), sans distinguer
+un cas que le joueur ne voit pas.
 
 **R89.** `sixStreak` est propre au seat courant et n'est jamais reporté d'un tour
 à l'autre : à la prise de main d'un nouveau seat, il vaut 0.
@@ -351,10 +358,16 @@ main n'est jamais à l'initiative du client.
 
 **R94.** Le dépassement de temps est traité par le serveur, hors du type
 `Action`, via un point d'entrée dédié du moteur
-`timeoutTurn(state, seat) -> { state, events }`. Il émet
-`turn-passed { seat, reason: 'timeout' }`, remet `sixStreak` et `rerollIndex` à
-0, et donne la main au seat suivant. Il lève `IllegalActionError` si `seat` n'est
-pas le seat courant.
+`timeoutTurn(state, seat, rng) -> { state, events }`. Il **joue le coup à la
+place du joueur** : le dé d'abord s'il n'était pas lancé, puis le coup que
+choisirait le robot, sans écart (`chooseMove(view)` sans aléa). Les événements
+sont ceux d'un `roll` puis d'un `move` ordinaires : un 6 joué d'office fait
+rejouer, un dé sans coup passe la main (`turn-passed { reason: 'no-move' }`). Il
+lève `IllegalActionError` si `seat` n'est pas le seat courant. Le serveur laisse
+20 s par décision. *(Amendé en novembre 2026 : le timeout passait la main avec
+`turn-passed { reason: 'timeout' }`, ce qui faisait perdre un 6 ; cette raison
+reste dans le type pour les clients, mais le moteur ne l'émet plus en pratique.
+Audit des règles, constat 7.)*
 
 ---
 
@@ -579,13 +592,16 @@ d'événements à l'état d'entrée doit produire l'état de sortie.
 2. `pawn-bounced` (si rebond) ;
 3. `pawn-captured` (si capture) ;
 4. `pawn-home` (si arrivée) ;
-5. `turn-cancelled` (si 3e 6) ;
-6. `extra-turn`, `turn-passed` ou `game-end` — jamais deux d'entre eux.
+5. `extra-turn` ou `game-end` — jamais les deux.
+
+(Le 3e 6 ne passe plus par `move` : voir R87 et R142.)
 
 **R142.** Ordre imposé des événements d'un `applyAction('roll')` :
 1. un ou plusieurs `dice-rolled` — plusieurs uniquement avec `troisEssais`
    (R111) ;
-2. `turn-passed` si aucun coup légal, sinon rien : l'état passe en `await-move`.
+2. au 3e 6 (R86-R88), `turn-cancelled` puis `turn-passed` ;
+3. sinon `turn-passed` si aucun coup légal, sinon rien : l'état passe en
+   `await-move`.
 
 **R143.** Un tour ordinaire non suivi de relance ne produit **pas** de
 `turn-passed` : le passage de main est implicite dans l'état retourné.
