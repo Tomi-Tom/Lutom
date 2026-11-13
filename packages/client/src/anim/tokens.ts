@@ -35,13 +35,23 @@ export interface Camp {
   glow: string;
   /** Encre lisible posée *sur* la couleur du camp. */
   ink: string;
+  /**
+   * La couleur du camp **posée sur la tôle** : étiquettes, traits des cases.
+   * La laque pleine ne tient pas sur la crème (jaune 1,4:1, vert 2,8:1) ;
+   * celle-ci tient 4,5:1 même au bord le plus sombre de la tôle.
+   */
+  onTole: string;
+  /** La couleur du camp écrite sur l'ardoise sombre (panneaux) : le bleu roi n'y faisait que 2,5:1. */
+  onArdoise: string;
+  /** Motif de casaque, second repère que la couleur (daltonisme rouge-vert). */
+  motif: 'bande' | 'etoile' | 'echarpe' | 'pois';
 }
 
 export const CAMPS: readonly Camp[] = [
-  { quadrant: 0, label: 'Vermillon', short: 'Vermillon', color: '#d8452f', shade: '#8f2a1a', glow: 'rgb(216 69 47 / 0.45)', ink: '#fff4ef' },
-  { quadrant: 1, label: 'Bleu roi', short: 'Bleu', color: '#2a5cc7', shade: '#1a3a88', glow: 'rgb(42 92 199 / 0.45)', ink: '#f0f6ff' },
-  { quadrant: 2, label: 'Vert prairie', short: 'Vert', color: '#2e9e5b', shade: '#166134', glow: 'rgb(46 158 91 / 0.45)', ink: '#f0fff5' },
-  { quadrant: 3, label: 'Jaune paille', short: 'Jaune', color: '#f0c21f', shade: '#9a7d06', glow: 'rgb(240 194 31 / 0.45)', ink: '#2a1a05' },
+  { quadrant: 0, label: 'Vermillon', short: 'Vermillon', color: '#d8452f', shade: '#8f2a1a', glow: 'rgb(216 69 47 / 0.45)', ink: '#fff4ef', onTole: '#8f2a1a', onArdoise: '#f08a72', motif: 'bande' },
+  { quadrant: 1, label: 'Bleu roi', short: 'Bleu', color: '#2a5cc7', shade: '#1a3a88', glow: 'rgb(42 92 199 / 0.45)', ink: '#f0f6ff', onTole: '#1a3a88', onArdoise: '#8fb0f5', motif: 'etoile' },
+  { quadrant: 2, label: 'Vert prairie', short: 'Vert', color: '#2e9e5b', shade: '#166134', glow: 'rgb(46 158 91 / 0.45)', ink: '#f0fff5', onTole: '#166134', onArdoise: '#5fd08e', motif: 'echarpe' },
+  { quadrant: 3, label: 'Jaune paille', short: 'Jaune', color: '#f0c21f', shade: '#9a7d06', glow: 'rgb(240 194 31 / 0.45)', ink: '#2a1a05', onTole: '#6e5200', onArdoise: '#f0c21f', motif: 'pois' },
 ];
 
 /**
@@ -56,6 +66,26 @@ export const CAMPS: readonly Camp[] = [
  */
 export const LAITON_SUR_ARDOISE = '#f5cc6b';
 export const LAITON_SUR_TOLE = '#8a5a12';
+
+/**
+ * La tôle du plateau, du centre clair au bord le plus sombre du dégradé
+ * (`#lutom-plate` dans `Board.tsx`). Les contrastes se vérifient sur le
+ * bord : c'est là que court le circuit.
+ */
+export const TOLE_CLAIRE = '#f2e7cf';
+export const TOLE_SOMBRE = '#ddc9a0';
+
+/** L'encre du plateau : contour des chevaux, anneau du cheval jouable, case offerte. */
+export const ENCRE_SUR_TOLE = '#10181f';
+
+/** Le danger posé sur la tôle (prise possible) : le vermillon pur n'y fait que 2,7:1. */
+export const DANGER_SUR_TOLE = '#8f2a1a';
+
+/** Trait d'une case hors jeu (quadrant sans joueur). */
+export const TRAIT_NEUTRE = '#6b6250';
+
+/** Teinte d'une case du circuit : la couleur du camp, à cette opacité sur la tôle. */
+export const TEINTE_CASE = 0.32;
 
 /** Camp d'un quadrant. Hors bornes, on renvoie le rouge plutôt que de casser le rendu. */
 export function campOf(quadrant: number): Camp {

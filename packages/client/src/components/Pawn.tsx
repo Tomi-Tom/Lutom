@@ -14,7 +14,7 @@ import { useEffect, useRef, type KeyboardEvent } from 'react';
 
 import type { Point } from '@lutom/engine';
 
-import { SPRING, type Camp } from '../anim/tokens.js';
+import { DANGER_SUR_TOLE, ENCRE_SUR_TOLE, SPRING, type Camp } from '../anim/tokens.js';
 
 /** Les évènements du moteur qui désignent un cheval précis. */
 export type PawnAccentType =
@@ -166,7 +166,8 @@ export function Pawn({
             cy={0}
             r={radius * 1.55}
             fill="none"
-            stroke="var(--laiton-sur-ardoise)"
+            // Encre, pas laiton : le laiton d'ardoise faisait 1,25:1 sur la tôle.
+            stroke={ENCRE_SUR_TOLE}
             strokeWidth={0.55}
             animate={{ opacity: [0.55, 1, 0.55], scale: [0.94, 1.14, 0.94] }}
             transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
@@ -185,7 +186,7 @@ export function Pawn({
           cx={0}
           cy={0}
           fill="none"
-          stroke={accent.type === 'pawn-captured' ? 'var(--danger)' : camp.color}
+          stroke={accent.type === 'pawn-captured' ? DANGER_SUR_TOLE : camp.onTole}
           strokeWidth={0.5}
           initial={{ r: radius * 0.7, opacity: 0.95 }}
           animate={{ r: radius * 3.4, opacity: 0 }}
@@ -211,7 +212,7 @@ export function Pawn({
               width={radius * 4}
               height={0.44}
               rx={0.22}
-              fill="var(--laiton-sur-ardoise)"
+              fill="var(--laiton-sur-tole)"
               transform={`rotate(${String(angle)})`}
             />
           ))}
@@ -229,8 +230,18 @@ export function Pawn({
             en bas à droite pour la moitié des joueurs, et le pion aurait l'air
             éclairé par le sol. */}
         <g transform={`rotate(${String(-boardRotation)})`}>
-          <circle cx={0} cy={0} r={radius} fill={camp.shade} />
+          {/* Contour d'encre : le cheval se détache de toute case, y compris
+              de la sienne (jaune sur jaune : 1,3:1 sans lui). */}
+          <circle
+            cx={0}
+            cy={0}
+            r={radius}
+            fill={camp.shade}
+            stroke={ENCRE_SUR_TOLE}
+            strokeWidth={Math.max(0.22, radius * 0.11)}
+          />
           <circle cx={0} cy={-radius * 0.07} r={radius * 0.84} fill={camp.color} />
+          <Motif camp={camp} radius={radius} />
           <circle
             cx={0}
             cy={-radius * 0.07}
@@ -255,7 +266,7 @@ export function Pawn({
               cy={0}
               r={radius * 1.18}
               fill="none"
-              stroke="var(--laiton-sur-ardoise)"
+              stroke="var(--laiton-sur-tole)"
               strokeWidth={0.34}
             />
           )}
@@ -274,4 +285,66 @@ export function Pawn({
       {interactive && <circle cx={0} cy={0} r={radius * 2.6} fill="transparent" />}
     </motion.g>
   );
+}
+
+/**
+ * Le motif de casaque : un second repère que la couleur.
+ *
+ * Vermillon et vert prairie se confondent pour un daltonien protan ou deutan
+ * (1,28:1 en niveaux de gris) : la bande, l'étoile, l'écharpe et les pois se
+ * distinguent sans voir les couleurs. Dessiné dans l'encre du camp, sur la
+ * laque, dans le groupe qui ne tourne pas avec le plateau.
+ */
+export function Motif({ camp, radius }: { camp: Camp; radius: number }) {
+  const ink = camp.ink;
+  const cy = -radius * 0.07;
+  const r = radius * 0.84;
+  const props = { fill: ink, fillOpacity: 0.82 };
+  switch (camp.motif) {
+    case 'bande':
+      return (
+        <rect
+          data-motif="bande"
+          x={-r * 0.92}
+          y={cy - r * 0.2}
+          width={r * 1.84}
+          height={r * 0.4}
+          rx={r * 0.12}
+          {...props}
+        />
+      );
+    case 'etoile': {
+      const points = Array.from({ length: 10 }, (_, index) => {
+        const radial = index % 2 === 0 ? r * 0.62 : r * 0.26;
+        const angle = (Math.PI * index) / 5 - Math.PI / 2;
+        return `${String(Math.cos(angle) * radial)},${String(cy + Math.sin(angle) * radial)}`;
+      });
+      return <polygon data-motif="etoile" points={points.join(' ')} {...props} />;
+    }
+    case 'echarpe':
+      return (
+        <rect
+          data-motif="echarpe"
+          x={-r * 0.92}
+          y={cy - r * 0.18}
+          width={r * 1.84}
+          height={r * 0.36}
+          rx={r * 0.1}
+          transform={`rotate(-45 0 ${String(cy)})`}
+          {...props}
+        />
+      );
+    case 'pois':
+      return (
+        <g data-motif="pois" {...props}>
+          {[
+            [0, -0.42],
+            [-0.38, 0.24],
+            [0.38, 0.24],
+          ].map(([x = 0, y = 0], index) => (
+            <circle key={index} cx={x * r} cy={cy + y * r} r={r * 0.19} />
+          ))}
+        </g>
+      );
+  }
 }
