@@ -18,7 +18,9 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type DiceBox from '@3d-dice/dice-box-threejs';
 import type { DiceBoxConfig, DiceColorSet, DiceResults } from '@3d-dice/dice-box-threejs';
 
-import { prefersReducedMotion, REDUCED_TEMPO, type Camp } from '../anim/tokens.js';
+import { PACE } from '@lutom/engine';
+
+import { prefersReducedMotion, type Camp } from '../anim/tokens.js';
 import { campAtSeat, useStore } from '../lib/store.js';
 
 /** Identifiant du noeud qui accueille le canevas 3D. Le paquet exige un sélecteur. */
@@ -38,27 +40,29 @@ export type DicePhase = 'idle' | 'throwing' | 'reading' | 'leaving';
 /* --- Minutage ---------------------------------------------------------- */
 
 /**
- * Temps donné au dé pour s'immobiliser, en millisecondes.
+ * Le dé a le temps que la file lui donne (`PACE.roll`, 780 ms ; 520 ms pour
+ * un essai suivant), et dans ce temps il doit **se poser, puis se laisser
+ * lire**. Rien ne dit la face avant qu'il soit posé : ni le bandeau, ni le
+ * panneau, ni le chiffre en grand (audit de la table, constat 3 — la face
+ * s'affichait à 0 ms, et le chiffre s'inscrivait à 320 ms sur un dé 3D encore
+ * en l'air qui montrait une autre face).
  *
- * Volontairement **sous** `HOLD['dice-rolled']` : avec la variante des trois
- * essais, trois lancers se suivent à l'intervalle de la pose, et une valeur
- * qui s'inscrirait pile à l'instant du suivant ne serait jamais lue.
- *
- * Le jet entier durait 1 460 ms, et la table était floutée pendant tout ce
- * temps : 1,5 s × 497 jets, soit 12,4 minutes de partie passées à ne pas voir
- * le plateau (rapport, P0 après le rythme). Le voile a disparu — le dé roule
- * maintenant dans son coin — et la scène est ramenée à 700 ms. La physique n'a
- * pas besoin d'être finie pour que la valeur s'inscrive : le serveur l'a déjà
- * tirée, et le dé ne fait que la raconter. Un jet un peu long finit de rouler
- * derrière le chiffre, dans son coin, sans rien retenir.
+ * Le jet 3D se pose quand sa physique s'arrête. S'il n'est pas posé à
+ * l'échéance (`throwCapMs`), on ne le laisse pas mentir : le canevas s'efface
+ * et le cube de repli apparaît, posé net sur la bonne face.
  */
-export const THROW_MS = 320;
 
-/** Temps pendant lequel la valeur reste inscrite en très grand. */
-export const READ_MS = 280;
+/** Temps minimal de lecture, dé posé, avant que tout s'efface. */
+export const READ_MS = 220;
 
 /** Fondu de sortie du dé et de sa valeur. */
 export const LEAVE_MS = 100;
+
+/** Plancher du jet : en deçà, ce n'est plus un lancer. */
+export const MIN_THROW_MS = 160;
+
+/** Plafond du culbutage du cube de repli, quand le budget est large. */
+export const CSS_THROW_MS = 460;
 
 /**
  * Délai de secours avant d'abandonner la promesse du moteur 3D.
@@ -73,24 +77,35 @@ export const GUARD_MS = 4_000;
 export const INIT_MS = 2_000;
 
 export interface StageTiming {
-  throwMs: number;
+  /** Échéance du jet : passé ce délai, le dé est posé coûte que coûte. */
+  throwCapMs: number;
+  /** Culbutage du cube de repli. */
+  cssThrowMs: number;
   readMs: number;
   leaveMs: number;
+  /** Le budget entier : le dé a disparu quand la file passe à la suite. */
   totalMs: number;
 }
 
 /**
- * Minutage complet d'un jet, tempo compris.
+ * Minutage d'un jet, dans le budget que la file lui accorde.
  *
- * `tempo` comprime sans jamais supprimer d'étape : à 0,25 le jet dure encore
- * 365 ms, on voit toujours le dé, la valeur, puis la sortie — dans cet ordre.
+ * `budgetMs` est déjà compressé par le tempo de la file ; on en retire la
+ * lecture et la sortie, et le reste est au jet.
  */
-export function stageTiming(tempo: number): StageTiming {
-  const scale = (ms: number): number => Math.max(1, Math.round(ms * tempo));
-  const throwMs = scale(THROW_MS);
-  const readMs = scale(READ_MS);
-  const leaveMs = scale(LEAVE_MS);
-  return { throwMs, readMs, leaveMs, totalMs: throwMs + readMs + leaveMs };
+export function stageTiming(budgetMs: number): StageTiming {
+  const total = Math.max(1, Math.round(budgetMs));
+  const leaveMs = Math.min(LEAVE_MS, Math.round(total * 0.15));
+  const wantedRead = Math.min(READ_MS, Math.round(total * 0.3));
+  // Le jet garde son plancher ; c'est la lecture qui cède quand tout est court.
+  const throwCapMs = Math.max(Math.min(MIN_THROW_MS, total - leaveMs), total - leaveMs - wantedRead);
+  return {
+    throwCapMs,
+    cssThrowMs: Math.min(CSS_THROW_MS, throwCapMs),
+    readMs: total - leaveMs - throwCapMs,
+    leaveMs,
+    totalMs: total,
+  };
 }
 
 /* --- Faces ------------------------------------------------------------- */
@@ -389,6 +404,8 @@ function acquireBox(host: HTMLElement): SharedBox {
     // recharge en réalité que les jeux de couleurs (bogue amont, `Object.apply`).
     const box = new module.default(`#${DICE_HOST_ID}`, boxConfig(host));
     handle.current = box;
+    // Développement seulement : de quoi mesurer la physique depuis un navigateur piloté.
+    if (import.meta.env.DEV) (window as unknown as { __lutomDe?: DiceBox }).__lutomDe = box;
 
     await Promise.race([box.initialize(), expire(INIT_MS, 'dé 3D trop lent à démarrer')]);
 
@@ -545,6 +562,11 @@ export interface DiceShot {
   turns: number;
   /** Durée du culbutage. Passe à zéro quand on coupe : le cube se pose net. */
   spinMs: number;
+  /**
+   * Le jet 3D n'était pas posé à l'échéance (ou le joueur l'a coupé) : le
+   * canevas s'efface, le cube de repli se montre posé sur la bonne face.
+   */
+  cut: boolean;
 }
 
 export interface DiceStageView {
@@ -557,6 +579,8 @@ export interface DiceStageView {
   hostRef: RefObject<HTMLDivElement | null>;
   /** Coupe le jet en cours et affiche le résultat tout de suite. */
   cut: () => void;
+  /** Temps réel mis par le dernier jet pour se poser, en ms (mesure). */
+  settledMs: number | null;
 }
 
 /**
@@ -564,10 +588,14 @@ export interface DiceStageView {
  *
  * Le hook ne lit qu'une chose de l'état global : `roll`. Un identifiant neuf
  * vaut un jet neuf, même à valeur identique — c'est ce qui fait qu'un 6 suivi
- * d'un 6 se voit deux fois.
+ * d'un 6 se voit deux fois. Il rend la pose au magasin (`settleRoll`) : c'est
+ * l'instant où la face a le droit d'exister ailleurs que sur le dé.
  */
 export function useDiceStage(): DiceStageView {
   const roll = useStore((state) => state.roll);
+  const rollId = roll?.id ?? null;
+  const rollRef = useRef(roll);
+  rollRef.current = roll;
   const hostRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<DiceEngine | null>(null);
   const cutRef = useRef<(() => void) | null>(null);
@@ -575,11 +603,8 @@ export function useDiceStage(): DiceStageView {
   const [mode, setMode] = useState<DiceMode>(() => detectMode());
   const [phase, setPhase] = useState<DicePhase>('idle');
   const [shot, setShot] = useState<DiceShot | null>(null);
-  // Le tempo ne change pas en cours de session : on le fige au premier rendu
-  // plutôt que de le relire à chaque jet.
-  const [timing] = useState<StageTiming>(() =>
-    stageTiming(prefersReducedMotion() ? REDUCED_TEMPO : 1),
-  );
+  const [timing, setTiming] = useState<StageTiming>(() => stageTiming(PACE.roll));
+  const [settledMs, setSettledMs] = useState<number | null>(null);
 
   // Montage du moteur 3D. Il vit tant que l'application vit : le premier jet ne
   // doit pas payer la construction d'une scène three.js.
@@ -606,61 +631,74 @@ export function useDiceStage(): DiceStageView {
   }, [mode]);
 
   useEffect(() => {
-    if (roll === null) return;
+    const current = rollRef.current;
+    if (rollId === null || current === null) return;
 
     // On lit la partie au vol plutôt que de s'y abonner : le quadrant du siège
     // ne change pas en cours de jet, et s'y abonner relancerait l'animation à
     // chaque synchronisation.
-    const camp = campAtSeat(useStore.getState().game, roll.seat);
+    const camp = campAtSeat(useStore.getState().game, current.seat);
+    const plan = stageTiming(current.budgetMs);
+    const engine = engineRef.current;
+    const threeD = engine !== null && engine.mode === 'webgl';
     const next: DiceShot = {
-      id: roll.id,
-      seat: roll.seat,
-      value: roll.value,
-      rerollIndex: roll.rerollIndex,
+      id: current.id,
+      seat: current.seat,
+      value: current.value,
+      rerollIndex: current.rerollIndex,
       camp,
-      spin: faceSpin(roll.value),
-      from: tossFrom(roll.id),
-      turns: tossTurns(roll.id),
-      spinMs: timing.throwMs,
+      spin: faceSpin(current.value),
+      from: tossFrom(current.id),
+      turns: tossTurns(current.id),
+      spinMs: plan.cssThrowMs,
+      cut: false,
     };
 
+    const started = performance.now();
     const timers: ReturnType<typeof setTimeout>[] = [];
     const at = (ms: number, run: () => void): void => {
-      timers.push(setTimeout(run, ms));
+      timers.push(setTimeout(run, Math.max(0, ms - (performance.now() - started))));
     };
-    const clearAll = (): void => {
-      for (const timer of timers) clearTimeout(timer);
-      timers.length = 0;
-    };
+    let revealed = false;
 
-    /** Le dé est posé : la valeur s'inscrit, puis tout s'efface. */
-    const reveal = (): void => {
-      clearAll();
+    /** Le dé est posé : la valeur s'inscrit partout, puis tout s'efface à la fin du budget. */
+    const reveal = (cutShort: boolean): void => {
+      if (revealed) return;
+      revealed = true;
+      setSettledMs(Math.round(performance.now() - started));
+      if (cutShort) setShot((shown) => (shown === null ? shown : { ...shown, spinMs: 0, cut: true }));
       setPhase('reading');
-      at(timing.readMs, () => setPhase('leaving'));
-      at(timing.readMs + timing.leaveMs, () => {
+      useStore.getState().settleRoll(current.id);
+      at(plan.totalMs - plan.leaveMs, () => setPhase('leaving'));
+      at(plan.totalMs, () => {
         setPhase('idle');
         setShot(null);
       });
     };
 
+    setTiming(plan);
     setShot(next);
     setPhase('throwing');
-    void engineRef.current?.roll({ value: roll.value, camp });
-    at(timing.throwMs, reveal);
+    if (threeD) {
+      // La physique dit quand le dé est posé ; l'échéance la rattrape si elle traîne.
+      void engine.roll({ value: current.value, camp }).then(() => reveal(false));
+      at(plan.throwCapMs, () => reveal(true));
+    } else {
+      void engine?.roll({ value: current.value, camp });
+      at(plan.cssThrowMs, () => reveal(false));
+    }
 
     cutRef.current = () => {
       engineRef.current?.cut();
-      // Le cube de repli se pose net ; le canevas 3D, lui, s'efface derrière la valeur.
-      setShot((current) => (current === null ? current : { ...current, spinMs: 0 }));
-      reveal();
+      reveal(true);
     };
 
     return () => {
-      clearAll();
+      for (const timer of timers) clearTimeout(timer);
+      revealed = true;
       cutRef.current = null;
     };
-  }, [roll, timing]);
+  }, [rollId]);
 
   const cut = useCallback(() => {
     const run = cutRef.current;
@@ -687,5 +725,5 @@ export function useDiceStage(): DiceStageView {
     };
   }, [phase, cut]);
 
-  return { mode, phase, shot, timing, hostRef, cut };
+  return { mode, phase, shot, timing, hostRef, cut, settledMs };
 }

@@ -41,6 +41,15 @@ export interface RollView {
   value: number;
   /** Rang du lancer dans la série : 1er, 2e ou 3e essai de `troisEssais`. */
   rerollIndex: number;
+  /**
+   * Le dé s'est posé à l'écran. Avant, la face n'existe nulle part ailleurs
+   * que sur le dé qui roule : ni dans le bandeau, ni dans le panneau, ni en
+   * grand. C'est la scène du dé qui le pose (`settleRoll`) ; la file le pose
+   * aussi au battement suivant, filet pour un onglet en arrière-plan.
+   */
+  settled: boolean;
+  /** Temps que la file accorde à ce lancer, en ms : le dé doit s'y poser et s'y lire. */
+  budgetMs: number;
 }
 
 /**
@@ -105,6 +114,8 @@ interface StoreState {
   pushNotice: (message: string, tone?: 'info' | 'error') => void;
   dismissNotice: (id: number) => void;
   dismissAnnouncement: (id: number) => void;
+  /** Le dé du lancer `id` est posé : sa face peut se lire partout. */
+  settleRoll: (id: number) => void;
   applyState: (payload: SyncPayload) => void;
   playBeat: (beat: Beat) => void;
   reset: () => void;
@@ -164,6 +175,11 @@ function shapeChanged(displayed: readonly (readonly number[])[], game: GameView)
   return displayed.some((row, seat) => row.length !== (game.pawns[seat]?.length ?? -1));
 }
 
+/** Filet : passé le battement du dé, sa face est forcément posée. */
+function settled(roll: RollView | null): RollView | null {
+  return roll === null || roll.settled ? roll : { ...roll, settled: true };
+}
+
 function placePawn(
   pawns: readonly (readonly number[])[],
   move: { seat: number; pawn: number; position: number },
@@ -210,6 +226,13 @@ export const useStore = create<StoreState>((set) => ({
       announcements: state.announcements.filter((announcement) => announcement.id !== id),
     })),
 
+  settleRoll: (id) =>
+    set((state) =>
+      state.roll === null || state.roll.id !== id || state.roll.settled
+        ? state
+        : { roll: { ...state.roll, settled: true } },
+    ),
+
   applyState: (payload) =>
     set((state) => ({
       room: payload.room,
@@ -243,6 +266,7 @@ export const useStore = create<StoreState>((set) => ({
         return {
           pawns: state.game === null ? [] : cloneRows(state.game.pawns),
           beat: null,
+          roll: settled(state.roll),
           shown,
           // La fin s'ouvre : aucune annonce ne doit se poser sur la carte.
           announcements:
@@ -271,8 +295,10 @@ export const useStore = create<StoreState>((set) => ({
                 seat: event.seat,
                 value: event.value,
                 rerollIndex: event.rerollIndex,
+                settled: false,
+                budgetMs: beat.hold,
               }
-            : state.roll,
+            : settled(state.roll),
         announcements:
           announcement === null
             ? state.announcements
