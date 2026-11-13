@@ -103,9 +103,6 @@ export function SeatPanel({
           </span>
           <span className="flex flex-nowrap items-center gap-1 overflow-hidden text-[10px] font-bold tracking-[0.02em] whitespace-nowrap uppercase">
             <span className="shrink-0" style={{ color: camp.onArdoise }}>{camp.short}</span>
-            {player?.isBot === true && <Tag>Robot</Tag>}
-            {player?.standIn === true && <Tag tone="danger">Remplacé</Tag>}
-            {player?.connected === false && player.isBot !== true && <Tag tone="danger">Absent</Tag>}
           </span>
         </span>
 
@@ -139,6 +136,13 @@ export function SeatPanel({
             transition={SPRING.panel}
           />
         </div>
+        {/* Les étiquettes vivent sur cette ligne, où la barre leur cède la
+            place : sur celle du nom, « ROBOT » se coupait en « ROBO ». */}
+        <span className="flex shrink-0 gap-1 text-[9px] font-bold tracking-[0.04em] uppercase">
+            {player?.isBot === true && <Tag>Robot</Tag>}
+            {player?.standIn === true && <Tag tone="danger">Remplacé</Tag>}
+            {player?.connected === false && player.isBot !== true && <Tag tone="danger">Absent</Tag>}
+        </span>
         {homeCount > 0 && (
           <span className="tnum text-[11px] font-bold" style={{ color: 'var(--laiton-sur-ardoise)' }}>
             {homeCount}★
