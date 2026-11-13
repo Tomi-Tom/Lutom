@@ -70,4 +70,19 @@ describe('Le bandeau de tour', () => {
     // présents au même rendu prouvent la transition croisée.
     expect(screen.getByRole('status').querySelectorAll('[data-bandeau]')).toHaveLength(2);
   });
+
+  it('dit « Zoé rejoue » quand c’est l’adversaire qui a fait 6, « vous rejouez » sinon', () => {
+    const state = createGame({ playerCount: 2, options: DEFAULT_OPTIONS }, { nextInt: () => 0 });
+    const game = viewFor({ ...state, current: 1, sixStreak: 1 }, 0);
+    const { rerender } = render(
+      <TurnBanner game={game} room={fixtureRoom()} camp={campOf(2)} name="Zoé" roll={null} mine={false} offset={0} />,
+    );
+    expect(screen.getByText('un 6 — Zoé rejoue')).toBeInTheDocument();
+    expect(screen.queryByText('un 6 — vous rejouez')).toBeNull();
+    const mien = viewFor({ ...state, current: 0, sixStreak: 1 }, 0);
+    rerender(
+      <TurnBanner game={mien} room={fixtureRoom()} camp={campOf(0)} name="Camarade" roll={null} mine offset={0} />,
+    );
+    expect(screen.getByText('un 6 — vous rejouez')).toBeInTheDocument();
+  });
 });

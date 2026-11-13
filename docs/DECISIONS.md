@@ -187,5 +187,7 @@ fine qu'« un coup légal au hasard » peut arriver plus tard sans toucher aux
 règles.
 
 **D32 — Durée de tour et valeur du timeout.**
-Le moteur expose `timeoutTurn` (D15) mais ne fixe aucune durée. Le réglage est
-une décision de produit, prise côté serveur.
+Le moteur expose `timeoutTurn` (D15). Depuis novembre 2026, la durée vit dans
+`engine/src/pacing.ts` (`TURN_TIMEOUT_MS`, 20 s), à côté des durées
+d'affichage, et le serveur la compte à partir de la fin de l'affichage du coup
+précédent ; à l'échéance, le coup du robot est joué d'office (R94).

@@ -33,10 +33,10 @@ export const DEFAULT_OPTIONS: RoomOptions = {
   aucunSaut: false,
   sortieProtegee: false,
   deuxChevaux: false,
-  // Rentrer les quatre chevaux avant l'adversaire, à quatre joueurs, prend
-  // une médiane de 497 jets (~50 min) : le pire des huit réglages possibles
-  // (docs/refonte/audits/lutom.md, P0). Le premier cheval rentré suffit à
-  // gagner ramène la partie à ~10 min, la cible de la maison.
+  // Rentrer les quatre chevaux, à quatre joueurs, prend une médiane de 37 min
+  // (près de 600 jets, mesure du 13 nov. 2026 sur le tempo de `pacing.ts`).
+  // Le premier cheval rentré ramène la partie à 4 à 8 min : c'est la formule
+  // « Course courte » du salon, et le défaut depuis la refonte (RULES.md §11.8).
   victoireUnCheval: true,
 };
 

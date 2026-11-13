@@ -1,43 +1,50 @@
 /**
  * Longueur d'une partie, mesurée par simulation.
  *
- * Le rapport de refonte (docs/refonte/audits/lutom.md) a mesuré une médiane
- * de 497 jets à quatre joueurs avec les réglages par défaut — environ
- * 50 minutes, à 1,46 s par jet (THROW_MS + READ_MS + LEAVE_MS du client). Ce
- * test rejoue la même mesure sur le moteur actuel, avec le robot de la
- * maison (`chooseAction`), pour vérifier que la cible tient AVANT de
- * changer `DEFAULT_OPTIONS`, et pour empêcher qu'un futur réglage par défaut
- * fasse à nouveau dériver la durée d'une partie sans que personne ne le
- * remarque.
+ * Le rapport de refonte (docs/refonte/audits/lutom.md) mesurait 497 jets à
+ * quatre, environ 50 minutes, avec la victoire à quatre chevaux : c'est ce qui
+ * a fait passer `victoireUnCheval` à ON par défaut. Ce test rejoue la mesure
+ * sur le moteur actuel et sur le **vrai tempo d'affichage** (`displayMs` de
+ * `pacing.ts`, animation des pions comprise), plus un temps de décision
+ * humain fixe : 900 ms pour lancer, 400 ms pour un coup unique, 1,8 s pour un
+ * vrai choix. Il empêche qu'un futur réglage par défaut, ou un tempo allongé,
+ * fasse dériver la durée annoncée au salon (« Course courte, 4 à 8 min »).
  */
 import { describe, expect, it } from 'vitest';
 
 import { chooseAction } from './bot.js';
 import { applyAction, createGame, DEFAULT_OPTIONS } from './game.js';
+import { displayMs } from './pacing.js';
 import { createSeededRng } from './rng.js';
+import { dedupeEquivalentMoves } from './rules.js';
 import type { RoomOptions } from './types.js';
 import { viewFor } from './views.js';
 
-/** THROW_MS + READ_MS + LEAVE_MS de packages/client/src/dice/useDiceStage.ts. */
-const SECONDES_PAR_JET = (560 + 600 + 300) / 1000;
-const CIBLE_MINUTES = 10;
+/** Temps de décision humain, en millisecondes, plus un aller-retour réseau. */
+const LANCER_MS = 900;
+const COUP_UNIQUE_MS = 400;
+const VRAI_CHOIX_MS = 1_800;
+const RESEAU_MS = 40;
+/** Borne haute annoncée par la formule « Course courte » (client/src/anim/formules.ts). */
+const CIBLE_MINUTES = 8;
 const NOMBRE_DE_PARTIES = 150;
 
-function jetsDUnePartie(seed: number, options: RoomOptions, playerCount: number): number {
+function minutesDUnePartie(seed: number, options: RoomOptions, playerCount: number): number {
   const rng = createSeededRng(seed);
   let state = createGame({ playerCount, options }, rng);
-  let jets = 0;
+  let ms = 0;
   let garde = 0;
   while (state.status !== 'finished') {
     garde += 1;
     if (garde > 20_000) throw new Error('partie sans fin — variantes bloquantes ?');
     const view = viewFor(state, state.current);
-    const action = chooseAction(view);
-    const step = applyAction(state, action, rng);
-    jets += step.events.filter((event) => event.type === 'dice-rolled').length;
+    if (state.phase === 'await-roll') ms += LANCER_MS;
+    else ms += dedupeEquivalentMoves(view.legalMoves).length > 1 ? VRAI_CHOIX_MS : COUP_UNIQUE_MS;
+    const step = applyAction(state, chooseAction(view), rng);
+    ms += RESEAU_MS + displayMs(step.events);
     state = step.state;
   }
-  return jets;
+  return ms / 60_000;
 }
 
 function mediane(valeurs: readonly number[]): number {
@@ -49,16 +56,19 @@ function mediane(valeurs: readonly number[]): number {
 }
 
 function medianeDesParties(options: RoomOptions, playerCount: number): number {
-  const jets = Array.from({ length: NOMBRE_DE_PARTIES }, (_, seed) =>
-    jetsDUnePartie(seed + 1, options, playerCount),
+  return mediane(
+    Array.from({ length: NOMBRE_DE_PARTIES }, (_, seed) =>
+      minutesDUnePartie(seed + 1, options, playerCount),
+    ),
   );
-  return mediane(jets);
 }
 
-describe('durée d’une partie, réglages par défaut, 4 joueurs', () => {
-  it(`tient sous ${String(CIBLE_MINUTES)} minutes (médiane, robot de la maison)`, () => {
-    const jets = medianeDesParties(DEFAULT_OPTIONS, 4);
-    const minutes = (jets * SECONDES_PAR_JET) / 60;
-    expect(minutes).toBeLessThanOrEqual(CIBLE_MINUTES + 2); // tolérance de mesure
+describe('durée d’une partie, réglages par défaut', () => {
+  it(`tient sous ${String(CIBLE_MINUTES)} minutes à quatre (médiane)`, () => {
+    expect(medianeDesParties(DEFAULT_OPTIONS, 4)).toBeLessThanOrEqual(CIBLE_MINUTES);
+  });
+
+  it('dure au moins deux minutes à deux : le tempo n’a pas été vidé', () => {
+    expect(medianeDesParties(DEFAULT_OPTIONS, 2)).toBeGreaterThanOrEqual(2);
   });
 });

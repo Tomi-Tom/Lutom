@@ -219,7 +219,7 @@ export const OPTION_COPY: readonly OptionCopy[] = [
   {
     id: 'barrage',
     label: 'Barrage : 2 chevaux forment un mur',
-    hint: 'Deux chevaux d’une même couleur peuvent partager une case : plus personne ne passe ni ne les mange.',
+    hint: 'Deux chevaux d’une même couleur peuvent partager une case : aucun adversaire ne passe ni ne les mange.',
   },
   {
     id: 'aucunSaut',
