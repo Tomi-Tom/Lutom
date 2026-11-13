@@ -37,7 +37,7 @@ export interface Eclairage {
 
 /** Monte l'éclairage sur `canvas`, déjà à sa taille de rendu. */
 export function eclairer(canvas: HTMLCanvasElement, cartes: Cartes): Eclairage {
-  const g = canvas.getContext('webgl', { antialias: false, alpha: false, preserveDrawingBuffer: true });
+  const g = canvas.getContext('webgl', { antialias: false, alpha: false, preserveDrawingBuffer: false });
   if (g === null) return repli(canvas, cartes);
   try {
     const shader = (type: number, src: string) => {

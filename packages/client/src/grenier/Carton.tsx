@@ -54,12 +54,14 @@ export function Carton({ rotation }: { rotation: number }) {
           lumiere = eclairer(c, cartes);
           lumiere.dessiner(0);
           setPret(true);
-          // Splendide : le rayon frémit quand un nuage passe, à 30 i/s au plus.
+          // Splendide : le rayon frémit quand un nuage passe. Il bouge lentement :
+          // 15 i/s suffisent, et laissent la main aux chevaux (mesuré : le rayon
+          // à 30 i/s et 40 grains de poussière coûtaient 10 i/s, CPU ×4).
           if (palier === 'haut' && mouvement === 'plein' && lumiere.gl) {
             let dernier = 0;
             const pas = (t: number) => {
               boucle = requestAnimationFrame(pas);
-              if (t - dernier < 33 || document.hidden) return;
+              if (t - dernier < 66 || document.hidden) return;
               dernier = t;
               lumiere?.dessiner(t / 1000);
             };

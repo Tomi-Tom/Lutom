@@ -107,7 +107,7 @@ export function Grenier({ children, ecran }: { children: ReactNode; ecran: strin
     ? Math.max(cadre.h - (ZONE_PLANCHER.y + ZONE_PLANCHER.h) * sk, Math.min(syVoulu, -ZONE_PLANCHER.y * sk))
     : 0;
 
-  const poussieres = useMemo(() => grainsDePoussiere(palier === 'haut' ? 40 : palier === 'moyen' ? 12 : 0), [palier]);
+  const poussieres = useMemo(() => grainsDePoussiere(palier === 'haut' ? 28 : palier === 'moyen' ? 12 : 0), [palier]);
 
   return (
     <CadreContexte.Provider value={cadre}>
