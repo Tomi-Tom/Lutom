@@ -30,3 +30,12 @@ export function contraste(a: string, b: string): number {
   const lb = luminance(b);
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
+
+/** `fg` posée à l'opacité `alpha` sur `bg` : la couleur réellement vue, en `#rrggbb`. */
+export function melange(fg: string, bg: string, alpha: number): string {
+  const a = versRvb(fg);
+  const b = versRvb(bg);
+  return `#${[0, 1, 2]
+    .map((i) => Math.round((a[i] ?? 0) * alpha + (b[i] ?? 0) * (1 - alpha)).toString(16).padStart(2, '0'))
+    .join('')}`;
+}

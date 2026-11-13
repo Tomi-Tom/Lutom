@@ -40,7 +40,11 @@ import {
   CLOCHE_BALANCEMENT_MS,
   CLOCHE_BARRIERE_MS,
   CLOCHE_ENTREE_MS,
+  DANGER_SUR_TOLE,
+  ENCRE_SUR_TOLE,
   SPRING,
+  TEINTE_CASE,
+  TRAIT_NEUTRE,
   type Camp,
 } from '../anim/tokens.js';
 import {
@@ -246,7 +250,7 @@ export function Board({ game, pawns, moves, beat, awaiting, onPick }: BoardProps
               cy={capturedPoint.y}
               r={PAWN_RADIUS * 1.9}
               fill="none"
-              stroke="var(--danger)"
+              stroke={DANGER_SUR_TOLE}
               strokeWidth={0.6}
               strokeDasharray="1.6 1.2"
             />
@@ -349,10 +353,13 @@ function TrackCells({
               width={TILE}
               height={TILE}
               rx={CELL * 0.22}
+              // Teinte à 32 % et trait de la couleur « sur tôle » : la case se
+              // lisait surtout par son joint (1,06 à 1,24:1 sur la tôle).
               fill={inPlay ? camp.color : '#cdc2a6'}
-              fillOpacity={inPlay ? 0.16 : 0.14}
-              stroke="rgb(16 24 31 / 0.24)"
-              strokeWidth={0.28}
+              fillOpacity={inPlay ? TEINTE_CASE : 0.2}
+              stroke={inPlay ? camp.onTole : TRAIT_NEUTRE}
+              strokeOpacity={inPlay ? 0.9 : 0.75}
+              strokeWidth={0.36}
             />
             {exitOf !== undefined && <ExitMark point={point} quadrant={exitOf} options={options} />}
           </g>
@@ -381,10 +388,14 @@ function ExitMark({
         width={TILE}
         height={TILE}
         rx={CELL * 0.22}
+        // En contour épais, plus en aplat à 72 % : un cheval posé sur sa case
+        // de sortie ne se lisait que par son ombre.
         fill={camp.color}
-        fillOpacity={0.72}
+        fillOpacity={0.45}
+        stroke={camp.onTole}
+        strokeWidth={0.75}
       />
-      <circle cx={point.x} cy={point.y} r={TILE * 0.2} fill={camp.ink} fillOpacity={0.85} />
+      <circle cx={point.x} cy={point.y} r={TILE * 0.16} fill={camp.onTole} fillOpacity={0.9} />
       {/* Le refuge (R132) change la façon de jouer : il doit se voir sur la case,
           pas seulement dans la liste des variantes du salon. */}
       {options.sortieProtegee && (
@@ -395,7 +406,7 @@ function ExitMark({
           height={TILE}
           rx={CELL * 0.22}
           fill="none"
-          stroke="var(--laiton-sur-ardoise)"
+          stroke="var(--laiton-sur-tole)"
           strokeWidth={0.55}
           strokeDasharray="1.1 0.9"
         />
@@ -428,8 +439,9 @@ function Ladder({ quadrant, lit }: { quadrant: number; lit: ReadonlySet<number> 
               rx={CELL * 0.22}
               fill={camp.color}
               fillOpacity={0.3 + (step / LADDER) * 0.5}
-              stroke="rgb(16 24 31 / 0.2)"
-              strokeWidth={0.28}
+              stroke={camp.onTole}
+              strokeOpacity={0.9}
+              strokeWidth={0.36}
             />
             {lit.has(step) && (
               <motion.rect
@@ -439,9 +451,9 @@ function Ladder({ quadrant, lit }: { quadrant: number; lit: ReadonlySet<number> 
                 width={TILE}
                 height={TILE}
                 rx={CELL * 0.22}
-                fill="var(--laiton-sur-ardoise)"
-                stroke="var(--laiton-sur-ardoise)"
-                strokeWidth={0.42}
+                fill="var(--laiton-sur-tole)"
+                stroke="var(--laiton-sur-tole)"
+                strokeWidth={0.5}
                 // Le halo monte avec la marche : la dernière, celle qui touche
                 // le centre, est la plus chaude des six.
                 animate={{ fillOpacity: [0.1, 0.16 + (step / LADDER) * 0.3, 0.1] }}
@@ -543,15 +555,15 @@ function Center({ quadrantsInPlay }: { quadrantsInPlay: readonly number[] }) {
         height={half * 2}
         rx={CELL * 0.16}
         fill="none"
-        stroke="var(--laiton-sur-ardoise)"
+        stroke="var(--laiton-sur-tole)"
         strokeWidth={0.7}
       />
       {/* L'étoile de l'arrivée : le seul point du plateau où toutes les
           couleurs finissent, il mérite une marque à lui. */}
       <path
         d={starPath(center, CELL * 0.3, CELL * 0.13)}
-        fill="var(--laiton-sur-ardoise)"
-        fillOpacity={0.9}
+        fill="var(--laiton-sur-tole)"
+        fillOpacity={0.95}
       />
     </g>
   );
@@ -580,7 +592,7 @@ function Stable({
         rx={CELL * 0.45}
         fill={camp.shade}
         fillOpacity={0.28}
-        stroke={camp.color}
+        stroke={camp.onTole}
         strokeWidth={0.55}
       />
       {Array.from({ length: STABLE_SLOTS }, (_, slot) => {
@@ -605,8 +617,7 @@ function Stable({
         textAnchor="middle"
         fontSize={2.6}
         fontWeight={700}
-        fill={camp.color}
-        fillOpacity={0.85}
+        fill={camp.onTole}
         transform={`rotate(${String(-rotation)} ${String(pen.x + pen.width / 2)} ${String(pen.y + pen.height / 2)})`}
       >
         {camp.label.toUpperCase()}
@@ -772,7 +783,7 @@ function Destination({
         height={size}
         rx={CELL * 0.22}
         fill={eats ? 'var(--danger)' : camp.color}
-        stroke={eats ? 'var(--danger)' : 'var(--laiton-sur-ardoise)'}
+        stroke={eats ? DANGER_SUR_TOLE : ENCRE_SUR_TOLE}
         strokeWidth={0.7}
         animate={{ fillOpacity: aimed ? 0.78 : [0.4, 0.85, 0.4] }}
         transition={
@@ -785,7 +796,7 @@ function Destination({
         cx={point.x}
         cy={point.y}
         fill="none"
-        stroke={eats ? 'var(--danger)' : 'var(--laiton-sur-ardoise)'}
+        stroke={eats ? DANGER_SUR_TOLE : ENCRE_SUR_TOLE}
         strokeWidth={0.45}
         // Rayon de départ explicite : sans lui, le premier rendu écrit
         // r="undefined" dans le DOM avant que l'animation ne prenne la main.
@@ -821,7 +832,7 @@ function AimPath({ move, quadrant }: { move: LegalMove; quadrant: number }) {
       <motion.polyline
         points={points.map((point) => `${String(point.x)},${String(point.y)}`).join(' ')}
         fill="none"
-        stroke={camp.color}
+        stroke={camp.onTole}
         strokeWidth={0.75}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -836,7 +847,7 @@ function AimPath({ move, quadrant }: { move: LegalMove; quadrant: number }) {
           cx={point.x}
           cy={point.y}
           r={PAWN_RADIUS * 0.34}
-          fill={camp.color}
+          fill={camp.onTole}
           initial={{ opacity: 0, scale: 0.4 }}
           animate={{ opacity: 0.85, scale: 1 }}
           transition={{ delay: 0.03 * index, duration: 0.18 }}

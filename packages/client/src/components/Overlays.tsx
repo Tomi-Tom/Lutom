@@ -132,7 +132,7 @@ export function GameOver({
                     }}
                   />
                   <span className="min-w-0 flex-1 truncate text-sm font-bold">{nameOf(seat)}</span>
-                  <span className="text-[11px] font-bold" style={{ color: camp.color }}>
+                  <span className="text-[11px] font-bold" style={{ color: camp.onTole }}>
                     {camp.label}
                   </span>
                 </motion.li>

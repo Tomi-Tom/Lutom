@@ -101,8 +101,8 @@ export function SeatPanel({
               </span>
             )}
           </span>
-          <span className="flex flex-nowrap items-center gap-1 overflow-hidden text-[10px] font-bold tracking-[0.06em] whitespace-nowrap uppercase">
-            <span className="shrink-0" style={{ color: camp.color }}>{camp.short}</span>
+          <span className="flex flex-nowrap items-center gap-1 overflow-hidden text-[10px] font-bold tracking-[0.02em] whitespace-nowrap uppercase">
+            <span className="shrink-0" style={{ color: camp.onArdoise }}>{camp.short}</span>
             {player?.isBot === true && <Tag>Robot</Tag>}
             {player?.standIn === true && <Tag tone="danger">Remplacé</Tag>}
             {player?.connected === false && player.isBot !== true && <Tag tone="danger">Absent</Tag>}
