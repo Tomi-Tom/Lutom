@@ -237,6 +237,18 @@ svg [role='button'] {
   min-width: 0;
 }
 
+.piste-de {
+  /* La piste de feutre où le dé roule : un renfoncement, même vide, pour
+     qu'on sache où regarder quand il part. */
+  height: clamp(9rem, 26vh, 15rem);
+  border-radius: 1.4rem;
+  background:
+    radial-gradient(120% 90% at 50% 30%, rgb(46 158 91 / 0.18) 0%, transparent 70%),
+    rgb(4 16 12 / 0.38);
+  box-shadow: var(--carve);
+  border: 1px solid var(--line-soft);
+}
+
 .lutom-colonne {
   /* L'en-tête flotte au-dessus : la colonne s'en écarte, le plateau non. */
   padding-top: 3.5rem;

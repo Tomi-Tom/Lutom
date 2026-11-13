@@ -9,6 +9,8 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { PACE } from '@lutom/engine';
+
 import { HOLD } from '../anim/tokens.js';
 import {
   clampFace,
@@ -20,7 +22,7 @@ import {
   stageTiming,
   tossFrom,
   tossTurns,
-  THROW_MS,
+  MIN_THROW_MS,
   type FaceSpin,
 } from './useDiceStage.js';
 
@@ -149,33 +151,32 @@ describe('lecture du résultat rendu', () => {
 });
 
 describe('minutage de la mise en scène', () => {
-  it('pose la valeur avant que la file ne passe au battement suivant', () => {
+  it('tient tout le jet dans le battement que la file lui donne', () => {
+    for (const budget of [PACE.roll, PACE.rollRetry, Math.round(PACE.roll * 0.25)]) {
+      const timing = stageTiming(budget);
+      expect(timing.totalMs).toBe(budget);
+      expect(timing.throwCapMs + timing.readMs + timing.leaveMs).toBeLessThanOrEqual(budget);
+    }
+  });
+
+  it('laisse lire le dé posé avant le battement suivant', () => {
     // Sans cette marge, avec la variante des trois essais, un lancer chasserait
     // le précédent à l'instant même où sa valeur s'inscrit : on ne lirait rien.
-    expect(THROW_MS).toBeLessThan(HOLD['dice-rolled']);
-    expect(HOLD['dice-rolled'] - THROW_MS).toBeGreaterThanOrEqual(150);
+    const timing = stageTiming(HOLD['dice-rolled']);
+    expect(timing.totalMs - timing.leaveMs - timing.throwCapMs).toBeGreaterThanOrEqual(200);
+    expect(timing.throwCapMs).toBeGreaterThanOrEqual(400);
   });
 
-  it('un jet complet dure environ 700 ms, pas 1500', () => {
-    // Le rapport : « 1,5 s × 497 jets = 12,4 min par partie », et la table
-    // indisponible pendant tout ce temps. La cible est 700 ms.
-    const timing = stageTiming(1);
-    expect(timing.totalMs).toBeLessThanOrEqual(750);
-    expect(timing.totalMs).toBeGreaterThanOrEqual(600);
-  });
-
-  it('raccourcit sans jamais supprimer d’étape quand on demande moins de mouvement', () => {
-    const timing = stageTiming(0.25);
-    expect(timing.throwMs).toBeGreaterThan(0);
-    expect(timing.readMs).toBeGreaterThan(0);
-    expect(timing.leaveMs).toBeGreaterThan(0);
-    expect(timing.totalMs).toBeLessThan(stageTiming(1).totalMs / 3);
+  it('garde un vrai jet sur un essai suivant, plus court', () => {
+    const timing = stageTiming(PACE.rollRetry);
+    expect(timing.throwCapMs).toBeGreaterThanOrEqual(MIN_THROW_MS);
+    expect(timing.cssThrowMs).toBeLessThanOrEqual(timing.throwCapMs);
   });
 
   it('ne descend jamais à zéro, même à tempo écrasé', () => {
     const timing = stageTiming(0);
-    expect(timing.throwMs).toBe(1);
-    expect(timing.totalMs).toBe(3);
+    expect(timing.totalMs).toBe(1);
+    expect(timing.throwCapMs).toBeGreaterThanOrEqual(0);
   });
 });
 

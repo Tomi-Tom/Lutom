@@ -28,6 +28,7 @@
   display: grid;
   place-items: center;
   overflow: visible;
+  container-type: size;
 
   /* Repli tant qu'aucun camp n'a lancé : le laiton de la maison. */
   --camp: var(--laiton, #e8b23a);
@@ -36,17 +37,12 @@
   --camp-ink: #14100a;
 }
 
-/**
- * En portrait, la bande d'action occupe toute la largeur du bas : le coin du
- * dé remonte juste au-dessus d'elle plutôt que de la recouvrir.
+/*
+ * À la table, la scène se pose sur la place que l'écran de jeu lui réserve
+ * (`data-de-ancre`) : la piste de dé de la colonne en 16:9, la bande d'action
+ * au téléphone. Le coin bas-droit n'est plus qu'un repli hors table. Au
+ * téléphone, elle couvrait l'angle du plateau (8 760 px² sur l'écurie verte).
  */
-@media (max-width: 899px) and (orientation: portrait) {
-  .dice-stage {
-    bottom: calc(max(0.6rem, env(safe-area-inset-bottom)) + 7.5rem);
-    width: clamp(92px, 24vmin, 150px);
-    height: clamp(92px, 24vmin, 150px);
-  }
-}
 
 /**
  * Au repos, la scène reste montée et mesurable.
@@ -107,29 +103,35 @@
 }
 
 /**
- * Une fois la valeur inscrite, le dé passe derrière : il a fini de raconter.
- * Cela couvre aussi le cas où la physique traîne un peu — le chiffre domine,
- * et l'on ne reste jamais suspendu à une simulation.
+ * Le dé posé reste net : c'est lui qu'on lit, le chiffre ne fait que le
+ * redire à côté. (Il passait à 40 % et flou derrière un chiffre qui le
+ * contredisait parfois.)
+ *
+ * Jet 3D pas posé à l'échéance : le canevas s'efface d'un coup, le cube de
+ * repli prend sa place, posé sur la face du serveur.
  */
-.dice-stage.is-reading .dice-host,
-.dice-stage.is-leaving .dice-host,
-.dice-stage.is-reading .dice-css,
-.dice-stage.is-leaving .dice-css {
-  opacity: 0.4;
-  filter: blur(1.5px);
-  transition: opacity 220ms ease, filter 220ms ease;
+.dice-stage.is-cut .dice-host {
+  opacity: 0;
+  transition: opacity 80ms ease;
 }
 
 /* --- Le résultat ------------------------------------------------------- */
 
 .dice-readout {
-  position: relative;
+  /* Dans le coin haut-gauche de la piste, sur une plaque : à côté du dé, pas
+     dessus, et lisible quelle que soit la couleur du camp. */
+  position: absolute;
+  left: 4%;
+  top: 4%;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.45rem;
+  padding: 0.2rem 0.6rem 0.25rem 0.45rem;
+  border-radius: 0.9rem;
+  background: rgb(10 14 18 / 0.78);
+  box-shadow: inset 0 0 0 2px var(--camp), 0 6px 14px -6px rgb(0 0 0 / 0.7);
   opacity: 0;
-  transition: opacity 140ms ease;
+  transition: opacity 120ms ease;
 }
 
 .dice-stage.is-reading .dice-readout,
@@ -147,21 +149,20 @@
      chargée — le navigateur la fabriquait en épaississant du 700. */
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(3rem, 11vmin, 5.5rem);
-  line-height: 0.86;
+  font-size: clamp(1.8rem, 5.5vmin, 3.2rem);
+  line-height: 1;
   letter-spacing: -0.04em;
-  color: var(--camp);
-  text-shadow:
-    0 2px 0 var(--camp-shade),
-    0 4px 0 rgb(0 0 0 / 0.4),
-    0 12px 22px rgb(4 16 12 / 0.85);
-  animation: lutom-die-stamp 380ms cubic-bezier(0.16, 1.2, 0.3, 1) both;
+  /* Crème sur la plaque sombre, liseré du camp : le chiffre vert sur feutre
+     vert ne se lisait pas. */
+  color: var(--ink-hi, #f2e7cf);
+  text-shadow: 0 2px 0 var(--camp-shade);
+  animation: lutom-die-stamp 240ms cubic-bezier(0.16, 1.2, 0.3, 1) both;
 }
 
 .dice-caption {
   display: flex;
-  align-items: baseline;
-  gap: 0.6rem;
+  flex-direction: column;
+  gap: 0.1rem;
   animation: lutom-die-caption 320ms 90ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 
@@ -170,7 +171,7 @@
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--camp);
+  color: var(--ink-mid, #b9cebf);
 }
 
 .dice-attempt {
@@ -182,18 +183,15 @@
 
 @keyframes lutom-die-stamp {
   0% {
-    transform: scale(1.9) rotate(-7deg);
+    transform: scale(1.5) rotate(-7deg);
     opacity: 0;
-    filter: blur(10px);
   }
   55% {
     opacity: 1;
-    filter: blur(0);
   }
   100% {
     transform: scale(1) rotate(0deg);
     opacity: 1;
-    filter: blur(0);
   }
 }
 
@@ -218,7 +216,8 @@
   perspective: 900px;
   transition: opacity 220ms ease, filter 220ms ease;
 
-  --die: clamp(72px, 20vmin, 148px);
+  /* Le cube se règle sur la piste qui l'accueille, pas sur la fenêtre. */
+  --die: clamp(48px, 42cqmin, 148px);
   --half: calc(var(--die) / 2);
 }
 
@@ -344,8 +343,8 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  width: clamp(90px, 24vmin, 180px);
-  height: clamp(22px, 6vmin, 44px);
+  width: clamp(60px, 52cqmin, 180px);
+  height: clamp(16px, 13cqmin, 44px);
   transform: translate(-50%, 130%);
   border-radius: 9999px;
   background: radial-gradient(closest-side, rgb(4 16 12 / 0.66), transparent 76%);
@@ -379,13 +378,6 @@
  */
 @media (prefers-reduced-motion: reduce) {
   .dice-numeral {
-    filter: none;
-  }
-
-  .dice-stage.is-reading .dice-host,
-  .dice-stage.is-leaving .dice-host,
-  .dice-stage.is-reading .dice-css,
-  .dice-stage.is-leaving .dice-css {
-    filter: none;
+    animation: none;
   }
 }

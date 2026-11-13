@@ -112,7 +112,7 @@ export function Table({ room }: { room: RoomView }) {
         timerWaiting={timerWaiting}
         offset={clockOffset}
         turnDurationMs={room.turnDurationMs}
-        roll={roll !== null && roll.seat === seat ? roll : null}
+        roll={roll !== null && roll.settled && roll.seat === seat ? roll : null}
       />
     </div>
   );
@@ -205,7 +205,9 @@ export function Table({ room }: { room: RoomView }) {
                 carrée le centre et le met à l'échelle sans qu'on mesure rien. */}
             {board}
           </div>
-          <div className="lutom-actions mx-auto flex w-[min(28rem,100%)] flex-col gap-2">
+          {/* Au téléphone, le dé roule sur la bande d'action, neutralisée pendant
+              le jet, et plus sur l'angle du plateau. */}
+          <div data-de-ancre="" className="lutom-actions mx-auto flex w-[min(28rem,100%)] flex-col gap-2">
             {banner}
             {actions}
           </div>
@@ -236,6 +238,10 @@ export function Table({ room }: { room: RoomView }) {
             </div>
           </div>
           <aside className="lutom-colonne flex min-h-0 flex-col justify-center gap-3" aria-label="Le tour">
+            {/* La piste du dé : il roule ici, à côté du plateau, jamais dessus
+                ni dans un coin d'écran (la scène vit à la racine et vient se
+                poser sur cette ancre). */}
+            <div data-de-ancre="" className="piste-de" aria-hidden="true" />
             {banner}
             {actions}
             <ActiveOptions room={room} />

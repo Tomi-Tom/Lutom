@@ -47,7 +47,7 @@ export function TurnBanner({
   const rolling = game.phase === 'await-roll';
   // Le dé du tour courant seulement : la face du tour précédent induirait en
   // erreur celui qui n'a pas suivi des yeux.
-  const die = roll !== null && roll.seat === game.current ? roll : null;
+  const die = roll !== null && roll.settled && roll.seat === game.current ? roll : null;
 
   const headline = !active
     ? 'Partie terminée'
