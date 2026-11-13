@@ -73,6 +73,21 @@ construite une fois au démarrage de la partie et ne change plus.
 | 3 | `[0, 1, 2]` |
 | 4 | `[0, 1, 2, 3]` |
 
+*Équité à trois (mesure du 13 nov. 2026, 20 000 parties de robots par ligne,
+`_suivi/scripts-audit/lutom/equite-sieges.mts`).* Le quadrant vide (jaune) est
+**derrière** le siège 0 (rouge) et **devant** le siège 2 (vert). Rouge sort
+sans personne dans son dos ; vert a un quart de circuit sans case de sortie
+adverse devant lui. Le gagnant de l'écart dépend donc de la formule : en partie
+classique, rouge 37,0 % contre vert 29,9 % (personne pour le manger au départ) ;
+en course au premier cheval, vert 35,4 % contre rouge 32,2 % (la voie libre
+devant lui). C'est la géométrie d'un plateau à quatre places joué à trois, la
+même qu'autour d'une vraie table, pas un défaut du moteur : à deux et à quatre,
+les sièges sont à 50/50 et 25/25 à un point près, et le premier à jouer
+(tiré au sort, R18) garde 1 à 2,5 points d'avance, comme partout. Remède
+possible, s'il le faut : tirer au sort une rotation de `[0, 1, 2]` au départ.
+Il changerait la couleur de chacun par rapport au salon : c'est une décision de
+produit, pas une règle (voir le rapport `lutom-corr-moteur`).
+
 **R14.** Une partie compte 2, 3 ou 4 joueurs. Toute autre valeur est refusée à la
 création.
 
@@ -374,7 +389,8 @@ Audit des règles, constat 7.)*
 ## 10. Fin de partie
 
 **R95.** Un joueur gagne dès que **tous** ses chevaux sont au centre (voir
-`victoireUnCheval`, R137).
+`victoireUnCheval`, R137). **Par défaut, `victoireUnCheval` est actif : le
+premier cheval rentré gagne.** R95 décrit la formule « Classique ».
 
 **R96.** La condition de victoire est évaluée immédiatement après la résolution
 du coup, avant toute relance.
@@ -407,7 +423,7 @@ Huit variantes, et rien d'autre. Toute autre option est hors périmètre.
 | `aucunSaut` | Interdit de sauter par-dessus un cheval | OFF | R126–R131 |
 | `sortieProtegee` | Case de sortie protégée | OFF | R132–R135 |
 | `deuxChevaux` | Partie courte : 2 chevaux | OFF | R136 |
-| `victoireUnCheval` | Victoire au premier cheval rentré | OFF | R137 |
+| `victoireUnCheval` | Victoire au premier cheval rentré | ON | R137 |
 
 **R101.** Les options sont fixées à la création de la partie et ne changent pas
 en cours de partie.
@@ -547,7 +563,12 @@ chevaux y restent soumis à R35 et R52.
 **R136.** Avec `deuxChevaux`, `pawnsPerPlayer = 2` et les seuls index de chevaux
 valides sont `0` et `1`. Sinon `pawnsPerPlayer = 4`.
 
-### 11.8 `victoireUnCheval` — Victoire au premier cheval rentré (OFF par défaut)
+### 11.8 `victoireUnCheval` — Victoire au premier cheval rentré (ON par défaut)
+
+*ON par défaut depuis la refonte de septembre 2026 (`docs/refonte/decisions.md`,
+ligne « `victoireUnCheval: true` par défaut ») : rentrer les quatre chevaux à
+quatre joueurs prend une médiane de 37 min ; le premier cheval rentré ramène la
+partie à 4 à 8 min. La formule « Classique » du salon le désactive.*
 
 **R137.** Avec `victoireUnCheval`, la condition de victoire de R95 devient : un
 seul cheval au centre suffit. `game-end` est alors émis dans le même lot que le
