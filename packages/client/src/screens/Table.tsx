@@ -12,7 +12,6 @@
  */
 
 import { AnimatePresence } from 'motion/react';
-import type { ReactNode } from 'react';
 
 import { dedupeEquivalentMoves, type LegalMove, type RoomView } from '@lutom/engine';
 import { BoutonSon } from '@tombp/arcade';
@@ -23,29 +22,24 @@ import { GameOver, NotSeated, TablePaused } from '../components/Overlays.js';
 import { SeatPanel } from '../components/SeatPanel.js';
 import { describeTarget } from './moveLabels.js';
 import { TurnBanner } from '../components/TurnBanner.js';
+import { Carnet } from '../grenier/Carnet.js';
+import { ChoixRendu } from '../grenier/ChoixRendu.js';
+import { Couvercle } from '../grenier/Couvercle.js';
+import { Fete } from '../grenier/Fete.js';
 import { move as playPawn, leaveTable, roll as rollDice } from '../lib/actions.js';
-import { seatSide, useSquareArea, useViewport, type Side } from '../lib/layout.js';
 import { campAtSeat, nameAtSeat, selectMe, useStore } from '../lib/store.js';
 
 /**
- * Encombrement réservé à un panneau de joueur autour du plateau, en pixels.
- *
- * Ces trois nombres et la largeur imposée aux panneaux disent la même chose :
- * ils se modifient ensemble, sinon le plateau déborde sur les panneaux ou
- * s'arrête trop tôt.
- *
- * La hauteur est le nombre qui décidait de tout. Le carré du plateau vaut
- * `min(largeur − 2·(SEAT_WIDTH + GAP), hauteur − 2·(SEAT_HEIGHT + GAP))`, et
- * sur 1280 × 800 c'est toujours la hauteur qui gagne : deux panneaux de 84 px
- * réservés en haut et en bas ramenaient le plateau à 407 px, soit 51 % de la
- * hauteur de l'écran, alors que 420 px de largeur restaient inemployés. Les
- * panneaux du haut et du bas passent donc en ardoise fine — le même
- * `SeatPanel`, dans sa forme resserrée — et le plateau récupère la hauteur.
+ * Coin de la scène où se pose la fiche d'un camp : celui de son écurie, vu
+ * depuis le joueur local (qui est toujours en bas, écurie en bas à gauche).
+ * Les écuries se suivent dans le sens des aiguilles d'une montre.
  */
-const SEAT_WIDTH = 168;
-/** L'ardoise fine du haut et du bas : la forme resserrée du panneau, mesurée. */
-const SEAT_HEIGHT = 52;
-const SEAT_GAP = 8;
+export type Coin = 'bas-gauche' | 'haut-gauche' | 'haut-droite' | 'bas-droite';
+const COINS: readonly Coin[] = ['bas-gauche', 'haut-gauche', 'haut-droite', 'bas-droite'];
+
+export function coinDe(quadrant: number, localQuadrant: number): Coin {
+  return COINS[(((quadrant - localQuadrant) % 4) + 4) % 4] ?? 'bas-gauche';
+}
 
 export function Table({ room }: { room: RoomView }) {
   const game = useStore((state) => state.game);
@@ -55,9 +49,6 @@ export function Table({ room }: { room: RoomView }) {
   const syncing = useStore((state) => state.syncing);
   const clockOffset = useStore((state) => state.clockOffset);
   const playerId = useStore((state) => state.playerId);
-  const { compact } = useViewport();
-  // Mesuré avant toute sortie anticipée : les hooks ne se sautent pas.
-  const area = useSquareArea(2 * (SEAT_WIDTH + SEAT_GAP), 2 * (SEAT_HEIGHT + SEAT_GAP));
 
   const me = selectMe({ room, playerId });
 
@@ -75,133 +66,86 @@ export function Table({ room }: { room: RoomView }) {
   const moves = ready && game.phase === 'await-move' ? dedupeEquivalentMoves(game.legalMoves) : [];
 
   const seats = Array.from({ length: game.playerCount }, (_, seat) => seat);
-  const sideOf = (seat: number): Side => seatSide(game.quadrants[seat] ?? seat, myQuadrant);
-  const seatsOn = (side: Side): number[] => seats.filter((seat) => sideOf(seat) === side);
-
-  // `mince` : les rangées du haut et du bas, qui coûtent de la hauteur au
-  // plateau et n'ont donc pas droit à la forme large.
-  const panel = (seat: number, mince = false) => (
-    <div key={seat} style={compact ? undefined : { width: SEAT_WIDTH }}>
-      <SeatPanel
-        player={room.players.find((player) => player.seat === seat)}
-        camp={campAtSeat(game, seat)}
-        positions={pawns[seat] ?? []}
-        isTurn={playing && game.current === seat}
-        isMe={seat === mySeat}
-        compact={compact || mince}
-        deadline={room.turnDeadline}
-        offset={clockOffset}
-        turnDurationMs={room.turnDurationMs}
-        roll={roll !== null && roll.seat === seat ? roll : null}
-      />
-    </div>
-  );
-
-  const board = (
-    <Board
-      game={game}
-      pawns={pawns}
-      moves={moves}
-      beat={beat}
-      awaiting={mine}
-      onPick={(pawn) => void playPawn(pawn)}
-    />
-  );
 
   return (
-    /* `h-[100dvh]` : sur mobile, `100%` se règle sur la fenêtre barre d'adresse
-       dépliée. Le bouton « Lancer le dé », posé au ras du bas, se retrouvait
-       alors sous la barre du navigateur tant qu'on n'avait pas fait défiler —
-       or cet écran ne défile pas, donc il restait inatteignable. */
-    <div className="turf relative flex h-[100dvh] min-h-full flex-col overflow-hidden">
-      <header className="lutom-marge-cotes lutom-marge-haute relative z-10 flex shrink-0 flex-wrap items-center justify-between gap-2 py-1.5">
-        <div className="flex items-center gap-2">
-          <span
-            className="tnum rounded-lg px-2 py-1 text-sm font-bold tracking-[0.16em]"
-            style={{ background: 'rgb(4 16 12 / 0.4)', color: 'var(--laiton-sur-ardoise)' }}
-          >
-            {room.code}
-          </span>
-          {!compact && <ActiveOptions room={room} />}
-        </div>
-
-        <div className="flex items-center gap-2">
+    <div className="table-grenier" data-tour-local={mine ? 'oui' : 'non'}>
+      {/* L'en-tête : le code de la table, le son, le rendu, la sortie. En haut,
+          jamais dans la bande d'action : rien de dangereux sur le trajet du pouce. */}
+      <header className="table-entete">
+        <span className="tampon-code tnum" title="Code de la table">
+          {room.code}
+        </span>
+        <ActiveOptions room={room} />
+        <span className="table-entete-droite">
           <TablePaused room={room} />
-          {/* En haut, jamais dans `.lutom-actions` : la bande basse est
-              réservée au geste de jeu (docs/mobile.md, « rien de dangereux sur
-              le trajet du pouce »). */}
           <BoutonSon />
-          <button
-            type="button"
-            onClick={() => void leaveTable()}
-            className="min-h-11 rounded-lg px-3 py-1.5 text-xs font-bold transition"
-            style={{ background: 'rgb(4 16 12 / 0.35)', color: 'var(--ink-lo)' }}
-          >
+          <ChoixRendu />
+          <button type="button" onClick={() => void leaveTable()} className="bouton-papier bouton-quitter">
             Quitter
           </button>
-        </div>
+        </span>
       </header>
 
-      {/* `lutom-corps` est une grille nommée : en portrait, trois bandes
-          empilées ; en paysage écrasé, le plateau à gauche sur toute la hauteur
-          et les joueurs puis l'action à droite. Voir la feuille de style — la
-          bascule est entièrement en CSS, le DOM ne change pas. */}
-      <main className="lutom-corps lutom-marge-cotes lutom-marge-basse relative z-10 min-h-0 flex-1">
-        {compact && (
-          <div className="lutom-sieges flex flex-wrap justify-center gap-1.5">
-            {seats.map((seat) => panel(seat))}
-          </div>
-        )}
+      <div className="table-plateau">
+        <Board
+          game={game}
+          pawns={pawns}
+          moves={moves}
+          beat={beat}
+          awaiting={mine}
+          onPick={(pawn) => void playPawn(pawn)}
+        />
+      </div>
 
-        {/* Le plateau est un carré mesuré, et les panneaux se rangent autour de
-            lui plutôt qu'aux bords de l'écran : à un mètre du jeu, un panneau
-            ne se relie plus à sa couleur. */}
-        <div ref={area.ref} className="lutom-plateau flex min-h-0 items-center justify-center">
-          {compact ? (
-            // Sans panneaux autour, le SVG se débrouille seul : sa `viewBox`
-            // carrée le centre et le met à l'échelle sans qu'on mesure rien.
-            board
-          ) : (
-            <div className="relative" style={{ width: area.side, height: area.side }}>
-              {board}
-              <SeatRow className="bottom-full left-1/2 mb-2 -translate-x-1/2 flex-row">
-                {seatsOn('top').map((seat) => panel(seat, true))}
-              </SeatRow>
-              <SeatRow className="top-1/2 right-full mr-2 -translate-y-1/2 flex-col">
-                {seatsOn('left').map((seat) => panel(seat))}
-              </SeatRow>
-              <SeatRow className="top-1/2 left-full ml-2 -translate-y-1/2 flex-col">
-                {seatsOn('right').map((seat) => panel(seat))}
-              </SeatRow>
-              <SeatRow className="top-full left-1/2 mt-2 -translate-x-1/2 flex-row">
-                {seatsOn('bottom').map((seat) => panel(seat, true))}
-              </SeatRow>
-            </div>
-          )}
-        </div>
+      <div className="table-etiquette">
+        <TurnBanner
+          game={game}
+          room={room}
+          camp={campAtSeat(game, game.current)}
+          name={nameAtSeat(room, game.current)}
+          roll={roll}
+          mine={mine}
+          offset={clockOffset}
+        />
+      </div>
 
-        <div className="lutom-actions mx-auto flex w-[min(28rem,100%)] flex-col gap-2">
-          <TurnBanner
-            game={game}
-            room={room}
-            camp={campAtSeat(game, game.current)}
-            name={nameAtSeat(room, game.current)}
-            roll={roll}
-            mine={mine}
+      {seats.map((seat) => (
+        <div key={seat} className="table-fiche" data-coin={coinDe(game.quadrants[seat] ?? seat, myQuadrant)}>
+          <SeatPanel
+            player={room.players.find((player) => player.seat === seat)}
+            camp={campAtSeat(game, seat)}
+            positions={pawns[seat] ?? []}
+            isTurn={playing && game.current === seat}
+            isMe={seat === mySeat}
+            compact={false}
+            deadline={room.turnDeadline}
             offset={clockOffset}
-          />
-          <ActionZone
-            playing={playing}
-            mine={mine}
-            standIn={standIn}
-            rolling={game.phase === 'await-roll'}
-            syncing={syncing}
-            moves={moves}
-            camp={campAtSeat(game, mySeat)}
-            onPick={(pawn) => void playPawn(pawn)}
+            turnDurationMs={room.turnDurationMs}
+            roll={roll !== null && roll.seat === seat ? roll : null}
           />
         </div>
-      </main>
+      ))}
+
+      <Carnet room={room} />
+
+      <div className="table-couvercle">
+        <Couvercle />
+      </div>
+
+      <div className="table-actions lutom-actions">
+        <ActionZone
+          playing={playing}
+          mine={mine}
+          standIn={standIn}
+          rolling={game.phase === 'await-roll'}
+          syncing={syncing}
+          moves={moves}
+          camp={campAtSeat(game, mySeat)}
+          onPick={(pawn) => void playPawn(pawn)}
+        />
+      </div>
+
+      <Fete />
 
       <AnimatePresence>
         {game.status === 'finished' && (
@@ -215,11 +159,6 @@ export function Table({ room }: { room: RoomView }) {
       </AnimatePresence>
     </div>
   );
-}
-
-/** Une rangée de panneaux accrochée à un bord du plateau. */
-function SeatRow({ className, children }: { className: string; children: ReactNode }) {
-  return <div className={`absolute flex gap-2 ${className}`}>{children}</div>;
 }
 
 /**
@@ -250,28 +189,18 @@ function ActionZone({
 }) {
   const moveCount = moves.length;
   if (!playing) {
-    return <div className="h-13" aria-hidden="true" />;
+    return <div className="action-vide" aria-hidden="true" />;
   }
 
   if (standIn) {
     return (
-      <p
-        className="grid h-13 place-items-center rounded-2xl px-4 text-center text-sm font-semibold"
-        style={{ background: 'rgb(4 16 12 / 0.3)', color: 'var(--ink-mid)' }}
-      >
-        Un robot tient votre place — il vous la rend dès que possible.
-      </p>
+      <p className="action-note">Un robot tient votre place — il vous la rend dès que possible.</p>
     );
   }
 
   if (!mine) {
     return (
-      <p
-        className="grid h-13 place-items-center text-center text-sm"
-        style={{ color: 'var(--ink-lo)' }}
-      >
-        La table joue — votre tour arrive.
-      </p>
+      <p className="action-note">La table joue — votre tour arrive.</p>
     );
   }
 
@@ -284,10 +213,10 @@ function ActionZone({
         // Le raccourci Espace, la relance automatique et le coup unique joué
         // tout seul vivent dans `App` : ce bouton ne fait que le geste explicite.
         aria-keyshortcuts="Space"
-        className="laiton sheen relative h-13 w-full overflow-hidden rounded-2xl text-lg font-bold"
+        className="bouton-lancer"
       >
         Lancer le dé
-        <span className="ml-2 text-xs font-semibold opacity-70">ou Espace</span>
+        <small>ou barre d’espace</small>
       </button>
     );
   }
@@ -297,21 +226,13 @@ function ActionZone({
   // panne. On dit ce qui se passe vraiment.
   if (syncing) {
     return (
-      <p
-        className="grid h-13 place-items-center text-center text-sm"
-        style={{ color: 'var(--ink-lo)' }}
-      >
-        Le dé se pose…
-      </p>
+      <p className="action-note">Le dé se pose…</p>
     );
   }
 
   if (moveCount === 0 || moveCount === 1) {
     return (
-      <p
-        className="grid h-13 place-items-center rounded-2xl px-4 text-center text-sm font-bold"
-        style={{ background: 'rgb(232 178 58 / 0.14)', color: 'var(--laiton-sur-ardoise)' }}
-      >
+      <p className="action-note action-note-forte">
         {moveCount === 0
           ? 'Aucun coup possible — la main passe'
           : 'Un seul coup possible : il part tout seul'}
@@ -350,11 +271,7 @@ function MoveChoice({
   onPick: (pawn: number) => void;
 }) {
   return (
-    <div
-      className="flex flex-wrap items-stretch justify-center gap-2"
-      role="group"
-      aria-label="Coups possibles"
-    >
+    <div className="choix-coups" role="group" aria-label="Coups possibles">
       {moves.map((move) => {
         const eats = move.captures !== null;
         return (
@@ -368,18 +285,11 @@ function MoveChoice({
             // tour, et un plateau qui change de taille pendant qu'on décide est
             // insupportable. En dessous de 4,75 rem par bouton, on préfère
             // encore le repli sur deux rangées à un libellé illisible.
-            className="flex min-h-13 min-w-[4.75rem] flex-1 basis-0 flex-col items-center justify-center rounded-2xl px-2 py-2 text-sm font-bold"
-            style={{
-              background: eats ? 'rgb(224 80 63 / 0.22)' : 'rgb(232 178 58 / 0.16)',
-              boxShadow: `inset 0 0 0 1.5px ${eats ? 'var(--danger)' : camp.color}`,
-              color: 'var(--ink-hi)',
-            }}
+            className={`choix-coup${eats ? ' choix-coup-prise' : ''}`}
+            style={{ ['--camp' as string]: camp.color }}
           >
             <span>Cheval {move.pawn + 1}</span>
-            <span
-              className="text-center text-[11px] leading-tight font-semibold"
-              style={{ color: eats ? 'var(--danger)' : 'var(--ink-mid)' }}
-            >
+            <span className="choix-coup-detail">
               {eats ? `mange · ${describeTarget(move.to)}` : describeTarget(move.to)}
             </span>
           </button>
@@ -393,21 +303,12 @@ function MoveChoice({
 function ActiveOptions({ room }: { room: RoomView }) {
   const active = OPTION_COPY.filter((copy) => room.options[copy.id]);
   if (active.length === 0) {
-    return (
-      <span className="text-[11px] font-semibold" style={{ color: 'var(--ink-lo)' }}>
-        règles classiques
-      </span>
-    );
+    return <span className="regles-actives">règles classiques</span>;
   }
   return (
-    <span className="flex flex-wrap items-center gap-1">
+    <span className="regles-actives">
       {active.map((copy) => (
-        <span
-          key={copy.id}
-          title={copy.hint}
-          className="rounded-md px-1.5 py-0.5 text-[10px] font-bold tracking-[0.04em] uppercase"
-          style={{ background: 'rgb(232 178 58 / 0.16)', color: 'var(--laiton-sur-ardoise)' }}
-        >
+        <span key={copy.id} title={copy.hint} className="regle-active">
           {copy.label}
         </span>
       ))}

@@ -18,8 +18,14 @@ import type { Transition } from 'motion/react';
 /**
  * Les quatre camps, dans l'ordre des quadrants du plateau (R12).
  *
- * Le rendu du plateau, les pastilles du salon et les bannières lisent tous
- * cette table : une couleur de camp ne doit exister qu'en un exemplaire.
+ * Les encres de la boîte du grenier : rouge, bleu, vert, jaune d'imprimerie,
+ * passés au soleil de la lucarne. Le rendu du plateau, les fiches, le salon et
+ * les bannières lisent tous cette table : une couleur de camp ne doit exister
+ * qu'en un exemplaire.
+ *
+ * La couleur n'est jamais seule : chaque camp a aussi ses **filets** de hêtre
+ * tournés dans la laque du pion (aucun, un, deux, trois), repris sur les
+ * fiches — le compte se lit sans distinguer le rouge du vert.
  */
 export interface Camp {
   /** Index de quadrant, tel que le moteur le distribue. */
@@ -33,13 +39,17 @@ export interface Camp {
   glow: string;
   /** Encre lisible posée *sur* la couleur du camp. */
   ink: string;
+  /** Couleur du camp lisible *sur le papier* (texte, trait). */
+  onPaper: string;
+  /** Nombre de filets de hêtre sur le pion : le repère qui ne dépend pas de la couleur. */
+  filets: number;
 }
 
 export const CAMPS: readonly Camp[] = [
-  { quadrant: 0, label: 'Vermillon', color: '#d8452f', shade: '#8f2a1a', glow: 'rgb(216 69 47 / 0.45)', ink: '#fff4ef' },
-  { quadrant: 1, label: 'Bleu roi', color: '#2a5cc7', shade: '#1a3a88', glow: 'rgb(42 92 199 / 0.45)', ink: '#f0f6ff' },
-  { quadrant: 2, label: 'Vert prairie', color: '#2e9e5b', shade: '#166134', glow: 'rgb(46 158 91 / 0.45)', ink: '#f0fff5' },
-  { quadrant: 3, label: 'Jaune paille', color: '#f0c21f', shade: '#9a7d06', glow: 'rgb(240 194 31 / 0.45)', ink: '#2a1a05' },
+  { quadrant: 0, label: 'Rouge', color: '#B8432F', shade: '#7E2A1D', glow: 'rgb(184 67 47 / 0.4)', ink: '#FBF1DE', onPaper: '#9E3524', filets: 0 },
+  { quadrant: 1, label: 'Bleu', color: '#2F5E92', shade: '#1D3D63', glow: 'rgb(47 94 146 / 0.4)', ink: '#FBF1DE', onPaper: '#2A5585', filets: 1 },
+  { quadrant: 2, label: 'Vert', color: '#3E8048', shade: '#28562F', glow: 'rgb(62 128 72 / 0.4)', ink: '#FBF1DE', onPaper: '#2F6A39', filets: 2 },
+  { quadrant: 3, label: 'Jaune', color: '#D9A82E', shade: '#9A7419', glow: 'rgb(217 168 46 / 0.45)', ink: '#2B2620', onPaper: '#7E5E12', filets: 3 },
 ];
 
 /**

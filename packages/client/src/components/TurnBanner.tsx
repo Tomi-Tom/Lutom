@@ -39,8 +39,8 @@ export function TurnBanner({ game, room, camp, name, roll, mine, offset }: TurnB
     ? 'Partie terminée'
     : mine
       ? rolling
-        ? 'À vous — lancez le dé'
-        : 'À vous — choisissez un cheval'
+        ? 'À vous : lancez le dé'
+        : 'À vous : choisissez un cheval'
       : `${name} ${rolling ? 'lance le dé' : 'joue'}`;
 
   // « d'affilée » ne s'emploie pas à partir d'un seul élément : un premier 6 se
@@ -53,74 +53,53 @@ export function TurnBanner({ game, room, camp, name, roll, mine, offset }: TurnB
         ? 'un 6 — vous rejouez'
         : null;
 
+  const sub = !active
+    ? ''
+    : mine
+      ? rolling
+        ? 'Bouton « Lancer le dé » ou barre d’espace.'
+        : 'Cliquez un cheval, ou sa case entourée au crayon.'
+      : camp.label;
+
   return (
     /* `role="status"` sur le conteneur, qui lui reste monté : c'est ce nœud-là
        qui porte l'annonce, et il ne bouge pas d'une phase à l'autre. */
-    <div className="flex flex-col items-center gap-2" role="status" aria-live="polite">
-      {/* La grille empile les deux bandeaux dans la même case. Sans
-          `mode="wait"`, le sortant et l'entrant s'animent ensemble — avec, le
-          bandeau partait d'abord et le suivant n'arrivait qu'après, laissant
-          une image vide juste au-dessus du bouton, là où l'oeil revient à
-          chaque tour (rapport, P2, axe D). Et sans la grille, la colonne
-          gagnerait une ligne le temps du croisement : le bouton d'action
-          sauterait à chaque phase, ce qui serait pire encore. */}
-      <div className="grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
-        <AnimatePresence initial={false}>
-          <motion.div
-            data-bandeau=""
-            key={`${String(game.current)}-${game.phase}-${String(active)}`}
-            initial={{ y: 10, opacity: 0, scale: 0.96 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: -8, opacity: 0, scale: 0.96 }}
-            transition={SPRING.badge}
-            className="flex items-center gap-3 rounded-full py-1.5 pr-4 pl-1.5"
-            style={{
-              background: mine
-                ? `linear-gradient(100deg, ${camp.color} 0%, ${camp.shade} 100%)`
-                : 'rgb(4 16 12 / 0.45)',
-              boxShadow: mine ? `0 0 0 1px ${camp.color}, var(--lift-2)` : 'inset 0 0 0 1px var(--line-soft)',
-              color: mine ? camp.ink : 'var(--ink-hi)',
-            }}
-          >
-            <span
-              className="lacquer relative size-7 shrink-0"
-              style={{
-                background: `radial-gradient(120% 120% at 32% 24%, ${camp.color}, ${camp.shade})`,
-              }}
-            >
-              {/* Le halo respire tant que la table attend ce joueur : on repère
-                  de loin que rien n'est bloqué, seulement en attente. */}
-              {active && (
-                <span
-                  className="anim-breathe absolute -inset-1 rounded-full"
-                  style={{ background: camp.glow }}
-                  aria-hidden="true"
-                />
-              )}
-            </span>
+    <div
+      className={`etiquette${mine ? ' etiquette-moi' : ''}`}
+      role="status"
+      aria-live="polite"
+      style={{ ['--camp' as string]: camp.color }}
+    >
+      {/* Le titre et le sous-titre gardent leur place : l'étiquette ne change
+          pas de taille d'une phase à l'autre (audit table, n° 8). */}
+      <AnimatePresence initial={false} mode="popLayout">
+        <motion.span
+          data-bandeau=""
+          key={`${String(game.current)}-${game.phase}-${String(active)}`}
+          className="etiquette-titre"
+          initial={{ y: 8, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: -6, opacity: 0 }}
+          transition={SPRING.badge}
+        >
+          {headline}
+          {die !== null && <DieFace key={die.id} value={die.value} camp={camp} size={34} />}
+        </motion.span>
+      </AnimatePresence>
+      <span className="etiquette-sous">{aside !== null && active ? aside : sub}</span>
 
-            <span className="text-sm font-bold whitespace-nowrap">{headline}</span>
-
-            {die !== null && <DieFace key={die.id} value={die.value} camp={camp} size={26} />}
-          </motion.div>
-        </AnimatePresence>
-      </div>
-
-      {aside !== null && active && (
-        <span className="text-[11px] font-semibold tracking-[0.08em] uppercase" style={{ color: 'var(--laiton-sur-ardoise)' }}>
-          {aside}
-        </span>
-      )}
-
-      {active && (
-        <TimerBar
-          deadline={room.turnDeadline}
-          offset={offset}
-          totalMs={room.turnDurationMs}
-          accent={mine ? 'var(--laiton-sur-ardoise)' : camp.color}
-          label={mine ? 'Temps restant pour jouer' : `Temps restant pour ${name}`}
-        />
-      )}
+      <span className="etiquette-minuterie">
+        {active && (
+          <TimerBar
+            deadline={room.turnDeadline}
+            offset={offset}
+            totalMs={room.turnDurationMs}
+            accent={mine ? 'var(--rouge-tampon)' : camp.color}
+            label={mine ? 'Temps restant pour jouer' : `Temps restant pour ${name}`}
+            height={4}
+          />
+        )}
+      </span>
     </div>
   );
 }
@@ -178,8 +157,8 @@ export function DieFace({ value, camp, size = 24 }: { value: number; camp: Camp;
       style={{
         width: size,
         height: size,
-        background: 'linear-gradient(155deg, #fdf6e6 0%, #e6d5b4 100%)',
-        boxShadow: 'inset 0 -2px 3px rgb(16 24 31 / 0.28), 0 2px 4px rgb(4 16 12 / 0.55)',
+        background: 'radial-gradient(circle at 32% 26%, #FBF3DE, #E8D9B3 60%, #D1BE92)',
+        boxShadow: 'inset 0 -2px 3px rgb(80 60 30 / 0.3), 0 2px 3px rgb(20 14 8 / 0.45)',
       }}
       role="img"
       aria-label={`Dé : ${String(value)}`}
@@ -195,7 +174,7 @@ export function DieFace({ value, camp, size = 24 }: { value: number; camp: Camp;
             height: size * 0.17,
             marginLeft: -size * 0.085,
             marginTop: -size * 0.085,
-            background: camp.shade,
+            background: value === 1 ? '#9E3524' : '#2B2620',
           }}
         />
       ))}
