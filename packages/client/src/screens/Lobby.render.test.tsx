@@ -63,10 +63,10 @@ describe('Le salon — combien de temps ça dure', () => {
     expect(carte).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('garde les huit variantes, repliées derrière « Régler à la main »', () => {
+  it('garde les neuf variantes, repliées derrière « Régler à la main »', () => {
     render(<Lobby room={fixtureSalon([joueur(0), joueur(1)])} />);
     expect(screen.getByText('Régler à la main')).toBeInTheDocument();
-    expect(screen.getAllByRole('checkbox')).toHaveLength(8);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(9);
   });
 });
 

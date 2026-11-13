@@ -68,6 +68,18 @@ export const ACK_TIMEOUT_MS = 8_000;
 export const HEARTBEAT_MS = 3_000;
 
 /**
+ * Silence au-delà duquel le **serveur** tient un client pour disparu.
+ *
+ * Un portable qui se met en veille, un Wi-Fi qui tombe sans fermeture TCP :
+ * la socket reste ouverte côté serveur, le siège reste « connecté » et aucun
+ * remplaçant ne joue. Trois battements manqués (`HEARTBEAT_MS`) et un peu de
+ * marge suffisent à trancher. Le serveur ne surveille qu'un client qui a déjà
+ * battu au moins une fois : un client plus ancien, muet, n'est jamais coupé
+ * pour son silence.
+ */
+export const SERVER_SILENCE_MS = 10_000;
+
+/**
  * Attente entre deux tentatives de reconnexion.
  *
  * On double à chaque échec, jusqu'à un plafond : une coupure d'une heure ne
