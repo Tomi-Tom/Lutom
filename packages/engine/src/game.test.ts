@@ -503,8 +503,11 @@ describe('bot', () => {
     expect(chooseAction(viewFor(state, 0))).toEqual(chooseAction(view));
   });
 
-  it('sort dès qu’il le peut', () => {
-    const state = withDie(scene({ pawns: [[10, -1, -1, -1], [-1, -1, -1, -1]] }), 6);
+  it('en partie longue, sort sur un 6 quand rien ne presse', () => {
+    const state = withDie(
+      scene({ options: { victoireUnCheval: false }, pawns: [[10, -1, -1, -1], [-1, -1, -1, -1]] }),
+      6,
+    );
     expect(chooseMove(viewFor(state, 0))?.kind).toBe('out');
   });
 

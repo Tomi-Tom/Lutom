@@ -18,6 +18,7 @@ import {
   createGame,
   IllegalActionError,
   sanitizeOptions,
+  styleFor,
   timeoutTurn,
   viewFor,
   type Action,
@@ -784,7 +785,13 @@ export class RoomManager {
     const seat = room.game.current;
     if (!this.isAutomated(this.playerAtSeat(room, seat))) return;
     try {
-      this.runAction(room, seat, chooseAction(viewFor(room.game, seat)));
+      // Tempérament lié au nom du robot (Fripon mange, Bijou se protège) ; un
+      // remplaçant joue neutre, sans écart : il tient la place d'un humain.
+      const player = this.playerAtSeat(room, seat);
+      const action = player?.isBot
+        ? chooseAction(viewFor(room.game, seat), { rng, style: styleFor(player.name) })
+        : chooseAction(viewFor(room.game, seat));
+      this.runAction(room, seat, action);
     } catch (error) {
       // Un robot qui bafouille ne doit jamais figer la table : le compte à
       // rebours de la décision prendra le relais.
