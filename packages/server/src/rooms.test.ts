@@ -10,7 +10,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { GameEvent } from '@lutom/engine';
+import { displayMs, type GameEvent } from '@lutom/engine';
 
 import type { SyncPayload } from '@lutom/engine';
 import { RoomError, RoomManager, STAND_IN_DELAY_MS, TURN_TIMEOUT_MS } from './rooms.js';
@@ -476,6 +476,61 @@ describe('robots', () => {
     // en choisissant parmi les coups que le moteur lui donne.
     expect(events.some((event) => event.type === 'pawn-out' && event.seat === botSeat)).toBe(true);
     expect(last.get('s0')!.game!.pawns[botSeat]!.some((position) => position !== -1)).toBe(true);
+  });
+
+  it('attend la fin de l’affichage, puis laisse l’humain partir avec 20 s pleines', () => {
+    vi.useFakeTimers();
+    delete process.env.LUTOM_BOT_DELAY_MS;
+    const payloads: SyncPayload[] = [];
+    const manager = new RoomManager({
+      toSocket: (socketId, payload) => {
+        if (socketId === 's0') payloads.push(payload);
+      },
+      notice: () => undefined,
+    });
+    manager.createRoom('s0', 'Tom', {});
+    manager.addBot('s0', 1);
+    manager.addBot('s0', 2);
+    manager.addBot('s0', 3);
+    manager.startGame('s0');
+
+    // L'écran de Tom, simulé : chaque lot s'affiche après le précédent.
+    let shown = 0;
+    let botActions = 0;
+    let humanTurns = 0;
+    const gaps: number[] = [];
+    let seen = 0;
+    for (let tick = 0; tick < 4000 && humanTurns < 40; tick += 1) {
+      vi.advanceTimersByTime(50);
+      for (; seen < payloads.length; seen += 1) {
+        const payload = payloads[seen]!;
+        if (payload.events.length === 0) continue;
+        const first = payload.events[0]!;
+        const actor = 'seat' in first ? first.seat : -1;
+        if (actor !== 0) {
+          // Un robot n'agit jamais pendant que l'écran raconte encore le coup d'avant.
+          expect(payload.serverNow).toBeGreaterThanOrEqual(shown);
+          botActions += 1;
+        }
+        shown = Math.max(payload.serverNow, shown) + displayMs(payload.events);
+        const game = payload.game!;
+        if (game.status === 'playing' && game.current === 0 && payload.room.turnDeadline !== null) {
+          gaps.push(payload.room.turnDeadline - shown);
+        }
+      }
+      const last = payloads[payloads.length - 1]!;
+      if (last.game?.status !== 'playing') break;
+      // Tom joue dès qu'il le peut, sans attendre son échéance.
+      if (last.game.current === 0 && Date.now() >= shown) {
+        humanTurns += 1;
+        if (last.game.phase === 'await-roll') manager.roll('s0');
+        else manager.move('s0', last.game.legalMoves[0]!.pawn);
+      }
+    }
+    expect(botActions).toBeGreaterThan(20);
+    expect(gaps.length).toBeGreaterThan(10);
+    for (const gap of gaps) expect(Math.abs(gap - TURN_TIMEOUT_MS)).toBeLessThanOrEqual(100);
+    manager.stop();
   });
 
   it('fait tenir la place d’un joueur qui quitte une partie en cours', () => {
