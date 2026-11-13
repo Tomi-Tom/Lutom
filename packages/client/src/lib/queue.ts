@@ -13,9 +13,7 @@
  * file auto-réparatrice après une reconnexion ou un évènement manqué.
  */
 
-import { HOME, STABLE, type SyncPayload, type GameEvent } from '@lutom/engine';
-
-import { HOLD, STEP_MS } from '../anim/tokens.js';
+import { eventHoldsMs, HOME, STABLE, type SyncPayload, type GameEvent } from '@lutom/engine';
 
 /** Placement d'un cheval dans le repère de sa couleur (-1 écurie, 62 centre). */
 export interface PawnPlacement {
@@ -53,8 +51,13 @@ function scaled(ms: number, tempo: number): number {
 export function expand(payload: SyncPayload, tempo = 1): Beat[] {
   const beats: Beat[] = [];
 
-  for (const event of payload.events) {
-    const hold = scaled(HOLD[event.type], tempo);
+  // Le tempo vient du moteur (`pacing.ts`) : le serveur compte exactement les
+  // mêmes battements pour savoir quand la table a fini de raconter un coup.
+  payload.events.forEach((event, index) => {
+    const holds = eventHoldsMs(event, index > 0 ? payload.events[index - 1] : undefined).map(
+      (ms) => scaled(ms, tempo),
+    );
+    const hold = holds[holds.length - 1] ?? 1;
     switch (event.type) {
       case 'pawn-out':
         beats.push({ event, move: { seat: event.seat, pawn: event.pawn, position: 0 }, hold });
@@ -65,13 +68,11 @@ export function expand(payload: SyncPayload, tempo = 1): Beat[] {
         // le recalcule jamais. Un `path` vide ne devrait pas exister, mais un
         // saut direct vaut mieux qu'un cheval qui n'arrive pas.
         const path = event.path.length > 0 ? event.path : [event.to];
-        const stepHold = scaled(STEP_MS, tempo);
-        path.forEach((position, index) => {
-          const last = index === path.length - 1;
+        path.forEach((position, step) => {
           beats.push({
             event,
             move: { seat: event.seat, pawn: event.pawn, position },
-            hold: last ? hold : stepHold,
+            hold: holds[step] ?? hold,
           });
         });
         break;
@@ -100,7 +101,7 @@ export function expand(payload: SyncPayload, tempo = 1): Beat[] {
         beats.push({ event, move: null, hold });
         break;
     }
-  }
+  });
 
   beats.push({ event: null, move: null, hold: 0 });
   return beats;

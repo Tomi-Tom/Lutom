@@ -12,7 +12,8 @@ import {
   type SyncPayload,
 } from '@lutom/engine';
 
-import { HOLD, STEP_MS } from '../anim/tokens.js';
+import { HOLD } from '../anim/tokens.js';
+import { PACE } from '@lutom/engine';
 import { createSyncQueue, expand, type Beat, type Scheduler } from './queue.js';
 
 const room: RoomView = {
@@ -50,8 +51,9 @@ describe('expand', () => {
       true,
     );
     // Les pas intermédiaires filent, l'arrivée se pose.
-    expect(beats[0]?.hold).toBe(STEP_MS);
-    expect(beats[1]?.hold).toBe(STEP_MS);
+    // Trois cases : les deux pas avant l'arrivée sont freinés (`pacing.ts`).
+    expect(beats[0]?.hold).toBe(PACE.stepBrake);
+    expect(beats[1]?.hold).toBe(PACE.stepBrake);
     expect(beats[2]?.hold).toBe(HOLD['pawn-moved']);
     expect(beats[3]).toEqual({ event: null, move: null, hold: 0 });
   });

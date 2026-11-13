@@ -203,7 +203,7 @@ export const useStore = create<StoreState>((set) => ({
       }
 
       const event = beat.event;
-      const announcement = describe(event, state.room);
+      const announcement = describe(event, state.room, state.beat?.event ?? null);
       return {
         pawns: beat.move === null ? state.pawns : placePawn(state.pawns, beat.move),
         beat: { id: nextId(), event },
@@ -260,7 +260,11 @@ export function campAtSeat(game: GameView | null, seat: number) {
  * bannière par case ferait du bruit. On ne dit que ce que le plateau ne montre
  * pas de lui-même — pourquoi la main passe, pourquoi le coup est annulé.
  */
-function describe(event: GameEvent, room: RoomView | null): Announcement | null {
+function describe(
+  event: GameEvent,
+  room: RoomView | null,
+  previous: GameEvent | null,
+): Announcement | null {
   switch (event.type) {
     case 'pawn-captured':
       return {
@@ -297,12 +301,14 @@ function describe(event: GameEvent, room: RoomView | null): Announcement | null 
     case 'turn-cancelled':
       return {
         id: nextId(),
-        text: 'Troisième 6 : coup annulé',
+        text: 'Troisième 6 : tour annulé',
         detail: 'la main passe',
         seat: event.seat,
         tone: 'bad',
       };
     case 'turn-passed':
+      // Après un troisième 6, « tour annulé » a déjà dit que la main passe.
+      if (previous?.type === 'turn-cancelled') return null;
       return {
         id: nextId(),
         text: event.reason === 'timeout' ? 'Temps écoulé' : 'Aucun coup possible',
