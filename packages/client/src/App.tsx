@@ -28,6 +28,7 @@ import { loadName, loadToken } from './lib/identity.js';
 import { createSyncQueue } from './lib/queue.js';
 import { useRoute } from './lib/router.js';
 import { Announcements, Notices } from './components/Annonces.js';
+import { qualite } from './lib/qualite/index.js';
 import { selectMe, useStore } from './lib/store.js';
 import { socket } from './lib/socket.js';
 import { Home } from './screens/Home.js';
@@ -97,6 +98,14 @@ export function App() {
   }, [connected, code, epoch]);
 
   useAutoPace();
+
+  // Le palier de rendu se règle tout seul : estimation, sonde de démarrage,
+  // puis surveillance. Il ne change qu'à table calme (aucun battement en cours).
+  useEffect(() => {
+    const q = qualite({ estCalme: () => !useStore.getState().syncing });
+    q.demarrer();
+    return () => q.arreter();
+  }, []);
 
   const screen =
     room === null ? (
