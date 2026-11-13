@@ -15,21 +15,21 @@ import { dedupeEquivalentMoves, type NoticePayload, type SyncPayload } from '@lu
 import { Rideau } from '@tombp/arcade';
 
 import {
+  ANNOUNCEMENT_MS,
   AUTO_MOVE_MS,
   AUTO_ROLL_MS,
+  NOTICE_MS,
   prefersReducedMotion,
   REDUCED_TEMPO,
   SPRING,
 } from './anim/tokens.js';
 import { sonsDuBattement } from './audio/declencheurs.js';
-import { DiceStage } from './dice/DiceStage.js';
+import { Grenier } from './grenier/Grenier.js';
 import { joinTable, move, roll } from './lib/actions.js';
 import { loadName, loadToken } from './lib/identity.js';
 import { createSyncQueue } from './lib/queue.js';
 import { useRoute } from './lib/router.js';
-import { Announcements, Notices } from './components/Annonces.js';
-import { qualite } from './lib/qualite/index.js';
-import { selectMe, useStore } from './lib/store.js';
+import { campAtSeat, selectMe, useStore, type Announcement, type Notice } from './lib/store.js';
 import { socket } from './lib/socket.js';
 import { Home } from './screens/Home.js';
 import { Lobby } from './screens/Lobby.js';
@@ -99,14 +99,6 @@ export function App() {
 
   useAutoPace();
 
-  // Le palier de rendu se règle tout seul : estimation, sonde de démarrage,
-  // puis surveillance. Il ne change qu'à table calme (aucun battement en cours).
-  useEffect(() => {
-    const q = qualite({ estCalme: () => !useStore.getState().syncing });
-    q.demarrer();
-    return () => q.arreter();
-  }, []);
-
   const screen =
     room === null ? (
       <Home initialCode={code} />
@@ -116,6 +108,8 @@ export function App() {
       <Table room={room} />
     );
 
+  const ecran = room === null ? 'accueil' : room.status === 'lobby' ? 'salon' : 'table';
+
   return (
     <div className="relative h-full">
       {/* La seconde moitié du geste du hub : le rack s'y écrase en un point,
@@ -124,7 +118,10 @@ export function App() {
           l'arrivée directe, sans passer par le hub, il ne coûte qu'un
           fondu de trois dixièmes. */}
       <Rideau sens="ouverture" />
-      {screen}
+      {/* Une seule pièce pour les trois écrans : le grenier ne se démonte pas
+          quand on passe de l'accueil au salon puis à la table, le plateau
+          reste où il est et la lumière ne se repeint pas. */}
+      <Grenier ecran={ecran}>{screen}</Grenier>
       {/* Le moteur 3D pèse 540 Kio : il ne doit pas se construire tant
           qu'aucune table n'est rejointe, sinon un joueur qui tape son pseudo
           l'a déjà téléchargé et a déjà ouvert un contexte WebGL
@@ -132,7 +129,8 @@ export function App() {
           null` — salon compris — donne au moteur toute la durée du salon pour
           se construire avant le premier jet, ce que le commentaire de
           `DiceStage` visait déjà, juste au mauvais endroit. */}
-      {room !== null && <DiceStage />}
+      {/* Le dé vit désormais dans le couvercle de la boîte, à côté du
+          plateau (`grenier/Couvercle.tsx`) : plus de moteur 3D à charger. */}
 
       {/*
         Annonces et avis tombent du haut, ensemble.
@@ -141,16 +139,15 @@ export function App() {
         recouvrait précisément le geste qu'il commentait. Le haut ne porte que
         des étiquettes de sièges, déjà lues.
       */}
-      {/* À la table, annonces et avis ont leur place réservée (`AnnouncementSlot`
-          dans `Table`) : posés en haut de l'écran, ils couvraient le siège
-          d'en face — à deux joueurs, le seul adversaire — et le bouton du son.
-          Hors table, ils tombent du haut comme avant. */}
-      {(room === null || room.status === 'lobby') && (
-        <div className="pointer-events-none fixed inset-x-0 top-4 z-110 flex flex-col items-center gap-2 px-4">
+      <div className="avis pointer-events-none fixed inset-x-0 top-4 z-110 flex flex-col items-center gap-2 px-4">
+        {/* Les annonces de la partie s'écrivent dans le carnet, à côté du
+            plateau : ici, elles couvraient le siège d'en face. Elles restent
+            pour qui joue sans voir l'écran (lecteur d'écran), hors de la vue. */}
+        <div className="sr-only">
           <Announcements />
-          <Notices />
         </div>
-      )}
+        <Notices />
+      </div>
 
       {/* Une partie finie doit pouvoir se quitter sans passer par la barre
           d'adresse. Ce retour vivait ici ; il vit désormais dans `<EcranFin>`
@@ -235,4 +232,110 @@ function useAutoPace(): void {
     const timer = setTimeout(() => void move(pawn), AUTO_MOVE_MS);
     return () => clearTimeout(timer);
   }, [active, phase, onlyMove]);
+}
+
+function Notices() {
+  const notices = useStore((state) => state.notices);
+  const dismiss = useStore((state) => state.dismissNotice);
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <AnimatePresence initial={false}>
+        {notices.map((notice) => (
+          <NoticeCard key={notice.id} notice={notice} onDone={() => dismiss(notice.id)} />
+        ))}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function NoticeCard({ notice, onDone }: { notice: Notice; onDone: () => void }) {
+  useEffect(() => {
+    const timer = setTimeout(onDone, NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [onDone]);
+
+  return (
+    <motion.div
+      layout
+      initial={{ y: -16, opacity: 0, scale: 0.96 }}
+      animate={{ y: 0, opacity: 1, scale: 1 }}
+      exit={{ y: -8, opacity: 0, scale: 0.96 }}
+      transition={SPRING.badge}
+      className={`avis-papier pointer-events-auto${notice.tone === 'error' ? ' avis-erreur' : ''}`}
+      role="status"
+    >
+      {notice.message}
+    </motion.div>
+  );
+}
+
+function Announcements() {
+  const announcements = useStore((state) => state.announcements);
+  const dismiss = useStore((state) => state.dismissAnnouncement);
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <AnimatePresence initial={false}>
+        {announcements.map((announcement) => (
+          <AnnouncementCard
+            key={announcement.id}
+            announcement={announcement}
+            onDone={() => dismiss(announcement.id)}
+          />
+        ))}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function AnnouncementCard({
+  announcement,
+  onDone,
+}: {
+  announcement: Announcement;
+  onDone: () => void;
+}) {
+  const game = useStore((state) => state.game);
+  useEffect(() => {
+    const timer = setTimeout(onDone, ANNOUNCEMENT_MS);
+    return () => clearTimeout(timer);
+  }, [onDone]);
+
+  const camp = announcement.seat === null ? null : campAtSeat(game, announcement.seat);
+  const accent =
+    announcement.tone === 'bad'
+      ? 'var(--danger)'
+      : announcement.tone === 'good'
+        ? 'var(--good)'
+        : 'var(--laiton)';
+
+  return (
+    <motion.div
+      layout
+      initial={{ y: -18, opacity: 0, scale: 0.94 }}
+      animate={{ y: 0, opacity: 1, scale: 1 }}
+      exit={{ y: -12, opacity: 0, scale: 0.94 }}
+      transition={SPRING.badge}
+      className="flex items-center gap-3 rounded-2xl px-4 py-2.5"
+      style={{
+        background: 'var(--color-ardoise-800)',
+        boxShadow: `var(--lift-3), inset 0 0 0 1px ${camp?.color ?? accent}`,
+      }}
+      role="status"
+    >
+      {camp !== null && (
+        <span
+          className="lacquer size-4 shrink-0"
+          style={{ background: `radial-gradient(120% 120% at 32% 24%, ${camp.color}, ${camp.shade})` }}
+        />
+      )}
+      <span className="text-sm font-bold" style={{ color: accent }}>
+        {announcement.text}
+      </span>
+      {announcement.detail !== null && (
+        <span className="text-xs" style={{ color: 'var(--ink-lo)' }}>
+          {announcement.detail}
+        </span>
+      )}
+    </motion.div>
+  );
 }

@@ -16,9 +16,11 @@
  */
 
 @theme {
-  --font-sans: 'Archivo', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Archivo Black', var(--font-sans);
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  /* Le Grenier : texte imprimé en IM Fell, titres en Gloock (voir
+     grenier/grenier.css). Les trois familles sont servies avec le jeu. */
+  --font-sans: 'IM Fell French Canon', Georgia, serif;
+  --font-display: 'Gloock', Georgia, serif;
+  --font-mono: 'Gloock', Georgia, serif;
 
   /* Le turf : le vert hors piste, et le fond de tout l'écran. */
   --color-turf-900: #0a2a20;
@@ -119,7 +121,7 @@ body {
   margin: 0;
   font-family: var(--font-sans);
   color: var(--ink-hi);
-  background: var(--color-turf-900);
+  background: #1d1a16;
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
   /* On tape sur un plateau : ni halo bleu de tap, ni sélection de texte sur un

@@ -20,6 +20,7 @@ import { EcranFin } from '@tombp/arcade';
 
 import { FORMULES } from '../anim/formules.js';
 import { campOf, SPRING } from '../anim/tokens.js';
+import { CHEVAUX } from '../grenier/sprites.gen.js';
 import { leaveTable, rematch, revancheCourte } from '../lib/actions.js';
 
 /** La formule qui se finit en dix minutes, celle de la revanche courte. */
@@ -66,9 +67,9 @@ export function GameOver({
         initial={{ y: 30, opacity: 0, scale: 0.96 }}
         animate={{ y: 0, opacity: 1, scale: 1 }}
         transition={SPRING.panel}
-        className="paper relative w-[min(34rem,94vw)] overflow-hidden rounded-[28px] p-2 [&_.arcade-fin]:min-h-0"
+        className="feuille-fin [&_.arcade-fin]:min-h-0"
       >
-        <Fanfare quadrant={game.quadrants[winner ?? 0] ?? 0} />
+        <span className="fiche-punaise" aria-hidden="true" />
 
         {/* Le cadre est commun, l'intérieur est libre : `EcranFin` tient le
             verdict, le chiffre, les trois lignes et les trois actions dans
@@ -101,7 +102,7 @@ export function GameOver({
             { libelle: 'QUITTER LA TABLE', surClic: () => void leaveTable() },
           ]}
         >
-          <ol className="flex flex-col gap-1.5" aria-label="Classement">
+          <ol className="podium" aria-label="Classement">
             {ranked.map((seat, rank) => {
               const camp = campAt(seat);
               return (
@@ -110,76 +111,28 @@ export function GameOver({
                   initial={{ x: -18, opacity: 0 }}
                   animate={{ x: 0, opacity: 1 }}
                   transition={{ ...SPRING.badge, delay: 0.06 * rank }}
-                  className="flex items-center gap-3 rounded-2xl px-3 py-2"
-                  style={{
-                    background: rank === 0 ? 'rgb(232 178 58 / 0.22)' : 'rgb(16 24 31 / 0.06)',
-                    boxShadow:
-                      seat === game.seat
-                        ? `inset 0 0 0 2px ${camp.color}`
-                        : 'inset 0 0 0 1px var(--line-paper)',
-                  }}
+                  className={`podium-ligne${rank === 0 ? ' podium-premier' : ''}${seat === game.seat ? ' podium-moi' : ''}`}
+                  style={{ ['--camp' as string]: camp.color, ['--camp-papier' as string]: camp.onPaper }}
                 >
-                  <span
-                    className="tnum w-5 text-center text-sm font-bold"
-                    style={{ color: 'var(--paper-mid)' }}
-                  >
-                    {rank + 1}
-                  </span>
-                  <span
-                    className="lacquer size-6 shrink-0"
-                    style={{
-                      background: `radial-gradient(120% 120% at 32% 24%, ${camp.color}, ${camp.shade})`,
-                    }}
-                  />
-                  <span className="min-w-0 flex-1 truncate text-sm font-bold">{nameOf(seat)}</span>
-                  <span className="text-[11px] font-bold" style={{ color: camp.onTole }}>
-                    {camp.label}
-                  </span>
+                  <span className="podium-rang">{rank + 1}</span>
+                  {CHEVAUX[camp.quadrant] !== undefined && (
+                    <img className="podium-pion" src={CHEVAUX[camp.quadrant]?.src} alt="" aria-hidden="true" />
+                  )}
+                  <span className="podium-nom">{nameOf(seat)}</span>
+                  <span className="podium-camp">{camp.label}</span>
                 </motion.li>
               );
             })}
           </ol>
 
           {!isHost && (
-            <p className="mt-3 text-center text-sm font-semibold" style={{ color: 'var(--paper-mid)' }}>
+            <p className="feuille-fin-note">
               L’hôte peut ramener la table au salon pour une revanche.
             </p>
           )}
         </EcranFin>
       </motion.div>
     </Backdrop>
-  );
-}
-
-/**
- * L'éclat du vainqueur : une couronne de pions laqués qui s'ouvre derrière le
- * panneau. Sans elle, gagner ressemble à recevoir un reçu.
- */
-function Fanfare({ quadrant }: { quadrant: number }) {
-  const camp = campOf(quadrant);
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      {Array.from({ length: 14 }, (_, index) => {
-        const angle = (index / 14) * Math.PI * 2;
-        return (
-          <motion.span
-            key={index}
-            className="lacquer absolute top-8 left-1/2 size-3"
-            style={{
-              background: `radial-gradient(120% 120% at 32% 24%, ${camp.color}, ${camp.shade})`,
-            }}
-            initial={{ x: 0, y: 0, scale: 0, opacity: 0.9 }}
-            animate={{
-              x: Math.cos(angle) * 150,
-              y: Math.sin(angle) * 150 + 60,
-              scale: 1,
-              opacity: 0,
-            }}
-            transition={{ duration: 1.5, delay: 0.05 * index, ease: 'easeOut' }}
-          />
-        );
-      })}
-    </div>
   );
 }
 
@@ -205,11 +158,9 @@ export function TablePaused({ room }: { room: RoomView }) {
       initial={{ y: -12, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={SPRING.badge}
-      className="flex items-center justify-center gap-2 rounded-xl px-3 py-1.5 text-xs font-semibold"
-      style={{ background: 'rgb(224 80 63 / 0.16)', color: 'var(--ink-mid)' }}
+      className="note-absent"
       role="status"
     >
-      <span className="size-2 shrink-0 rounded-full" style={{ background: 'var(--danger)' }} />
       {/* L'accord suit le nombre d'absents : à deux, « a perdu » et « son
           retour » deviennent faux. */}
       {replaced
@@ -222,23 +173,20 @@ export function TablePaused({ room }: { room: RoomView }) {
 /** Table en cours, mais on n'y a pas de place : on ne montre rien du jeu. */
 export function NotSeated({ room }: { room: RoomView }) {
   return (
-    <div className="turf grid h-full min-h-full place-items-center p-6 text-center">
+    <div className="table-grenier hors-table">
       <motion.div
         initial={{ y: 20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={SPRING.panel}
-        className="panel flex w-[min(24rem,92vw)] flex-col gap-3 rounded-[26px] p-6"
+        className="feuille-fin hors-table-feuille"
       >
-        <h2 className="text-xl font-bold">La partie a commencé sans vous</h2>
-        <p className="text-sm" style={{ color: 'var(--ink-mid)' }}>
+        <span className="fiche-punaise" aria-hidden="true" />
+        <h2>La partie a commencé sans vous</h2>
+        <p>
           La table {room.code} est complète ou déjà lancée. Vous pourrez la rejoindre si une place
           se libère à la revanche.
         </p>
-        <button
-          type="button"
-          onClick={() => void leaveTable()}
-          className="laiton rounded-2xl px-4 py-3 text-sm font-bold"
-        >
+        <button type="button" onClick={() => void leaveTable()} className="bouton-lancer">
           Revenir à l’accueil
         </button>
       </motion.div>
@@ -257,8 +205,9 @@ function Backdrop({ children }: { children: ReactNode }) {
       // `overflow-y-auto` : la table est en `overflow-hidden` et ne défile pas.
       // Un panneau de fin plus haut que l'écran — quatre joueurs sur un
       // téléphone couché — s'y retrouvait coupé, bouton « Revanche » compris.
-      className="absolute inset-0 z-70 grid place-items-center overflow-y-auto px-4 pt-4 pb-20"
-      style={{ background: 'rgb(12 6 2 / 0.68)', backdropFilter: 'blur(6px)' }}
+      // Pas de flou d'arrière-plan : il coûte une passe plein écran à chaque
+      // image, et la pénombre suffit à poser la feuille.
+      className="voile-fin"
       role="dialog"
       aria-modal="true"
     >

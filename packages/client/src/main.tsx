@@ -7,7 +7,20 @@ import { armerPremierGeste } from './audio/bruitages.js';
 // Le cadre commun d'abord, la feuille du jeu ensuite : les quatre variables
 // `--arcade-*` posées dans `styles.css` habillent ses composants.
 import '@tombp/arcade/arcade.css';
+// Les trois polices du Grenier, servies avec le jeu, en latin seulement.
+import '@fontsource/gloock/latin-400.css';
+import '@fontsource/im-fell-french-canon/latin-400.css';
+import '@fontsource/im-fell-french-canon/latin-400-italic.css';
+import '@fontsource/reenie-beanie/latin-400.css';
 import './styles.css';
+import './grenier/grenier.css';
+import './grenier/accueil.css';
+import { qualite } from './lib/qualite/index.js';
+import { useStore } from './lib/store.js';
+
+// Le palier de rendu : estimé tout de suite, sondé une seconde et demie plus
+// tard, surveillé ensuite. Il ne change qu'entre deux mouvements.
+qualite({ estCalme: () => !useStore.getState().syncing }).demarrer();
 
 const container = document.getElementById('root');
 if (container === null) {

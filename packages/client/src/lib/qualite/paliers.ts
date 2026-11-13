@@ -1,9 +1,7 @@
 /**
  * Les trois paliers de rendu, communs à la collection.
  *
- * Copie du module de Belotom (`Belotom/packages/client/src/lib/qualite`), à
- * garder identique tant qu'il n'a pas rejoint le cadre commun. Il ne dépend
- * ni de React ni d'un jeu : il est écrit pour rejoindre
+ * Ce dossier ne dépend ni de React ni de Belotom : il est écrit pour rejoindre
  * un jour `@tombp/arcade/quality`. Les jeux lisent le palier sur la racine du
  * document (`data-palier`), jamais l'inverse.
  *
