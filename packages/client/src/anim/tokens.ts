@@ -25,6 +25,8 @@ export interface Camp {
   /** Index de quadrant, tel que le moteur le distribue. */
   quadrant: number;
   label: string;
+  /** Libellé court, d'un mot : il tient sur une ligne dans un panneau de siège. */
+  short: string;
   /** Laque du pion, pleine lumière. */
   color: string;
   /** Même laque, assombrie : ombres, socles, bordures. */
@@ -36,10 +38,10 @@ export interface Camp {
 }
 
 export const CAMPS: readonly Camp[] = [
-  { quadrant: 0, label: 'Vermillon', color: '#d8452f', shade: '#8f2a1a', glow: 'rgb(216 69 47 / 0.45)', ink: '#fff4ef' },
-  { quadrant: 1, label: 'Bleu roi', color: '#2a5cc7', shade: '#1a3a88', glow: 'rgb(42 92 199 / 0.45)', ink: '#f0f6ff' },
-  { quadrant: 2, label: 'Vert prairie', color: '#2e9e5b', shade: '#166134', glow: 'rgb(46 158 91 / 0.45)', ink: '#f0fff5' },
-  { quadrant: 3, label: 'Jaune paille', color: '#f0c21f', shade: '#9a7d06', glow: 'rgb(240 194 31 / 0.45)', ink: '#2a1a05' },
+  { quadrant: 0, label: 'Vermillon', short: 'Vermillon', color: '#d8452f', shade: '#8f2a1a', glow: 'rgb(216 69 47 / 0.45)', ink: '#fff4ef' },
+  { quadrant: 1, label: 'Bleu roi', short: 'Bleu', color: '#2a5cc7', shade: '#1a3a88', glow: 'rgb(42 92 199 / 0.45)', ink: '#f0f6ff' },
+  { quadrant: 2, label: 'Vert prairie', short: 'Vert', color: '#2e9e5b', shade: '#166134', glow: 'rgb(46 158 91 / 0.45)', ink: '#f0fff5' },
+  { quadrant: 3, label: 'Jaune paille', short: 'Jaune', color: '#f0c21f', shade: '#9a7d06', glow: 'rgb(240 194 31 / 0.45)', ink: '#2a1a05' },
 ];
 
 /**

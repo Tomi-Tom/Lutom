@@ -53,10 +53,12 @@ export function SeatPanel({
   const ratio = progressRatio(positions);
 
   return (
+    // Hauteur fixe, place du dé et de la minuterie réservée même hors tour :
+    // le panneau grandissait de 59 à 66 px (93 à 117 en grand) quand venait le
+    // tour, et les panneaux latéraux, centrés, bougeaient dans les deux sens.
     <motion.div
-      layout
-      transition={SPRING.panel}
-      className={`relative flex flex-col rounded-2xl ${compact ? 'gap-1 px-2.5 py-2' : 'gap-2 p-3'}`}
+      data-siege=""
+      className={`relative flex flex-col justify-between overflow-hidden rounded-2xl ${compact ? 'h-[60px] px-2.5 py-1.5' : 'h-[88px] px-3 py-2.5'}`}
       style={{
         background: isTurn
           ? `linear-gradient(140deg, ${camp.glow} 0%, rgb(4 16 12 / 0.45) 70%)`
@@ -67,7 +69,7 @@ export function SeatPanel({
         opacity: player?.connected === false ? 0.72 : 1,
       }}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2">
         <span className="relative shrink-0">
           {/* Halo qui respire : c'est lui qu'on voit du coin de l'oeil quand on
               cherche à qui la table appartient à cet instant. */}
@@ -90,7 +92,7 @@ export function SeatPanel({
         </span>
 
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
-          <span className={`truncate font-bold ${compact ? 'text-xs' : 'text-sm'}`}>
+          <span className={`truncate whitespace-nowrap font-bold ${compact ? 'text-xs' : 'text-sm'}`}>
             {name}
             {isMe && (
               <span style={{ color: 'var(--ink-lo)' }} className="font-semibold">
@@ -99,15 +101,20 @@ export function SeatPanel({
               </span>
             )}
           </span>
-          <span className="flex flex-wrap items-center gap-1 text-[10px] font-bold tracking-[0.06em] uppercase">
-            <span style={{ color: camp.color }}>{camp.label}</span>
+          <span className="flex flex-nowrap items-center gap-1 overflow-hidden text-[10px] font-bold tracking-[0.06em] whitespace-nowrap uppercase">
+            <span style={{ color: camp.color }}>{camp.short}</span>
             {player?.isBot === true && <Tag>Robot</Tag>}
             {player?.standIn === true && <Tag tone="danger">Remplacé</Tag>}
             {player?.connected === false && player.isBot !== true && <Tag tone="danger">Absent</Tag>}
           </span>
         </span>
 
-        {isTurn && roll !== null && <DieFace key={roll.id} value={roll.value} camp={camp} size={compact ? 20 : 24} />}
+        {/* La place du dé est gardée hors tour : rien ne pousse le nom. */}
+        <span className="grid shrink-0 place-items-center" style={{ width: compact ? 20 : 24, height: compact ? 20 : 24 }}>
+          {isTurn && roll !== null && (
+            <DieFace key={roll.id} value={roll.value} camp={camp} size={compact ? 20 : 24} />
+          )}
+        </span>
       </div>
 
       {/* Un pion par cheval : le camp se lit sans compter, et le passage au
@@ -139,7 +146,7 @@ export function SeatPanel({
         )}
       </div>
 
-      {isTurn && (
+      {isTurn ? (
         <TimerBar
           deadline={deadline}
           waiting={timerWaiting}
@@ -149,6 +156,8 @@ export function SeatPanel({
           label={`Temps restant pour ${name}`}
           height={3}
         />
+      ) : (
+        <div className="h-[3px]" aria-hidden="true" />
       )}
     </motion.div>
   );
