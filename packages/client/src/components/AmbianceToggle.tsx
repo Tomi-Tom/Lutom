@@ -22,11 +22,7 @@ export function AmbianceToggle() {
         eveillerSons();
         regler(!active);
       }}
-      className="min-h-11 rounded-lg px-3 py-1.5 text-xs font-bold transition"
-      style={{
-        background: 'rgb(4 16 12 / 0.35)',
-        color: active ? 'var(--laiton-sur-ardoise)' : 'var(--ink-lo)',
-      }}
+      className="bouton-papier bouton-ambiance"
     >
       Ambiance {active ? 'oui' : 'non'}
     </button>

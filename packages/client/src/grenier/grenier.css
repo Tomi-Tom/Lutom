@@ -1,0 +1,1210 @@
+/**
+ * Lutom, direction « Le Grenier ».
+ *
+ * Un mercredi de pluie, la vieille boîte de jeux ressortie au grenier, posée
+ * sur le plancher dans le rayon de la lucarne. Carton imprimé jauni, encre
+ * noire, bordure en toile vert bouteille, pions de hêtre laqué, fiches de
+ * score punaisées, carnet au crayon.
+ *
+ * Trois polices : Gloock (titres, étiquettes, boutons), IM Fell French Canon
+ * (texte imprimé), Reenie Beanie (tout ce qui est écrit à la main).
+ */
+
+:root {
+  --papier: #e9dcb9;
+  --papier-clair: #f4ebd3;
+  --fiche: #efe4c8;
+  --encre: #2b2620;
+  --encre-douce: #5b5145;
+  --toile: #2e4a3b;
+  --kraft: #b08d62;
+  --graphite: rgb(52 48 46 / 0.86);
+  --rouge-tampon: #b8432f;
+  --plancher: #1d1a16;
+  --font-titre: 'Gloock', Georgia, serif;
+  --font-texte: 'IM Fell French Canon', Georgia, serif;
+  --font-main: 'Reenie Beanie', 'Comic Sans MS', cursive;
+}
+
+/* --- La pièce ----------------------------------------------------------- */
+
+/* Le cadre commun lit ces quatre variables : il prend l'encre et le papier. */
+.grenier {
+  --arcade-encre: var(--encre);
+  --arcade-fond: var(--papier-clair);
+  --arcade-trait: var(--encre);
+  --arcade-accent: var(--rouge-tampon);
+  --arcade-fond-sur-accent: var(--papier-clair);
+}
+
+.grenier .arcade-son-bouton {
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--encre);
+  border-radius: 0;
+  background: var(--papier-clair);
+  box-shadow: 3px 4px 0 var(--encre);
+}
+
+.grenier {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--plancher);
+  color: var(--encre);
+  font-family: var(--font-texte);
+}
+
+.grenier-scene {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+.grenier-sol {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.grenier-sol canvas {
+  position: absolute;
+  display: block;
+}
+
+/* Le rai de lumière dans l'air : un calque normal, pas un mélange. */
+.grenier-air {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.grenier-rai {
+  position: absolute;
+  left: -380px;
+  top: -420px;
+  width: 1500px;
+  height: 560px;
+  transform: rotate(31deg);
+  transform-origin: 0 0;
+  background: linear-gradient(
+    180deg,
+    rgb(255 236 196 / 0) 0%,
+    rgb(255 236 196 / 0.1) 35%,
+    rgb(255 236 196 / 0.13) 50%,
+    rgb(255 236 196 / 0.08) 70%,
+    rgb(255 236 196 / 0) 100%
+  );
+  mask-image: linear-gradient(90deg, #000 10%, rgb(0 0 0 / 0.5) 60%, transparent 92%);
+}
+
+.grenier-poussiere {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgb(255 244 214 / var(--o));
+  animation: lutom-flotte var(--d) linear infinite;
+}
+
+@keyframes lutom-flotte {
+  0% { translate: 0 0; }
+  25% { translate: 18px -30px; }
+  50% { translate: -6px -64px; }
+  75% { translate: -24px -30px; }
+  100% { translate: 0 0; }
+}
+
+[data-palier='bas'] .grenier-rai,
+[data-palier='bas'] .grenier-poussiere {
+  display: none;
+}
+
+[data-palier='moyen'] .grenier-poussiere,
+[data-mouvement='reduit'] .grenier-poussiere {
+  animation: none;
+}
+
+/* --- Le plateau ----------------------------------------------------------- */
+
+.plateau {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+}
+
+.plateau-plan {
+  position: absolute;
+  inset: 0;
+  transform: perspective(284cqw) rotateX(20deg);
+}
+
+/* La bordure en toile vert bouteille, la tranche de carton, l'ombre. */
+.plateau-plan::before {
+  content: '';
+  position: absolute;
+  inset: -2.7cqw;
+  border-radius: 0.6cqw;
+  background:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.09) 0 1px, transparent 1px 3px),
+    linear-gradient(135deg, #355643, #26402f 60%, #20372a);
+  box-shadow:
+    0 0 0 1px #1b2d22,
+    0 1cqw 0 -1px #6d6250,
+    0 1.15cqw 0 0 #3a3228;
+}
+
+.carton {
+  position: absolute;
+  inset: 0;
+  background: var(--papier);
+}
+
+.carton-toile {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.plateau-marques {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.plateau-pions {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Rond au crayon autour de l'écurie dont c'est le tour : il se trace. */
+.tour-crayon path {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: lutom-trace 0.7s 0.1s ease-out forwards;
+}
+
+@keyframes lutom-trace {
+  to { stroke-dashoffset: 0; }
+}
+
+.anneau-jouable {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 0.5;
+  stroke-dasharray: 1.3 1;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+[data-palier='haut'] .anneau-jouable {
+  animation: lutom-tourne 6s linear infinite;
+}
+
+@keyframes lutom-tourne {
+  to { rotate: 360deg; }
+}
+
+.destination {
+  cursor: pointer;
+}
+
+.destination-trait {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.destination-visee .destination-trait {
+  stroke-width: 7.5;
+}
+
+.destination-prise .destination-trait {
+  stroke: var(--rouge-tampon);
+  stroke-width: 7;
+}
+
+.destination-prise .destination-nappe {
+  fill: var(--rouge-tampon);
+  fill-opacity: 0.2;
+}
+
+.trajet circle {
+  fill: var(--graphite);
+}
+
+.marche-allumee {
+  fill: rgb(255 244 210);
+  animation: lutom-lueur 1.6s ease-in-out infinite;
+}
+
+@keyframes lutom-lueur {
+  50% { fill: rgb(255 226 150); }
+}
+
+.depart-hop text {
+  font-family: var(--font-main);
+  font-size: 5.4px;
+  fill: var(--encre);
+  paint-order: stroke;
+  stroke: var(--papier-clair);
+  stroke-width: 0.8px;
+  animation: lutom-hop 0.38s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@keyframes lutom-hop {
+  from { opacity: 0; translate: 0 2px; scale: 0.6; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+
+.croix-prise {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.croix-prise path {
+  fill: none;
+  stroke: var(--rouge-tampon);
+  stroke-width: 0.85;
+  stroke-linecap: round;
+}
+
+.croix-prise-fond {
+  fill: rgb(244 235 211 / 0.9);
+  stroke: var(--rouge-tampon);
+  stroke-width: 0.35;
+}
+
+[data-palier='haut'] .croix-prise {
+  animation: lutom-flotte-croix 1.4s ease-in-out infinite;
+}
+
+@keyframes lutom-flotte-croix {
+  50% { translate: 0 -0.8px; }
+}
+
+.pion-ombre {
+  fill: url(#lutom-ombre-pion);
+}
+
+.pion-jouable {
+  pointer-events: auto;
+  cursor: pointer;
+  outline: none;
+}
+
+.pion-jouable:focus-visible image {
+  filter: drop-shadow(0 0 1px var(--encre)) drop-shadow(0 0 1px var(--encre));
+}
+
+.pion-etoile {
+  fill: #f2d27a;
+  stroke: var(--encre);
+  stroke-width: 0.3;
+}
+
+.chandelles text {
+  fill: #f2d27a;
+  stroke: var(--encre);
+  stroke-width: 0.35px;
+  paint-order: stroke;
+}
+
+/* --- La table : positions dans la scène ------------------------------------ */
+
+.table-grenier {
+  position: absolute;
+  inset: 0;
+}
+
+.table-grenier > * {
+  position: absolute;
+  z-index: 5;
+}
+
+.table-grenier > .table-plateau {
+  z-index: 2;
+}
+
+[data-format='paysage'] .table-plateau { left: 520px; top: 112px; width: 880px; height: 880px; }
+[data-format='paysage'] .table-etiquette { left: 560px; top: 16px; width: 800px; }
+[data-format='paysage'] .table-entete { left: 24px; right: 24px; top: 14px; }
+[data-format='paysage'] .table-fiche[data-coin='bas-gauche'] { left: 214px; top: 860px; --r: 2deg; }
+[data-format='paysage'] .table-fiche[data-coin='haut-gauche'] { left: 250px; top: 150px; --r: -2.5deg; }
+[data-format='paysage'] .table-fiche[data-coin='haut-droite'] { left: 1434px; top: 150px; --r: 1.5deg; }
+[data-format='paysage'] .table-fiche[data-coin='bas-droite'] { left: 1448px; top: 860px; --r: -1.5deg; }
+[data-format='paysage'] .carnet { left: 56px; top: 410px; width: 340px; }
+[data-format='paysage'] .table-couvercle { left: 1478px; top: 362px; }
+[data-format='paysage'] .table-actions { left: 1490px; top: 690px; width: 360px; }
+
+[data-format='portrait'] .table-entete { left: 24px; right: 24px; top: 20px; }
+[data-format='portrait'] .table-etiquette { left: 40px; right: 40px; top: 200px; }
+[data-format='portrait'] .table-plateau { left: 40px; top: 400px; width: 1000px; height: 1000px; }
+[data-format='portrait'] .table-fiche { top: 1412px; width: 250px; }
+[data-format='portrait'] .table-fiche[data-coin='bas-gauche'] { left: 18px; --r: 1.5deg; }
+[data-format='portrait'] .table-fiche[data-coin='haut-gauche'] { left: 284px; --r: -2deg; }
+[data-format='portrait'] .table-fiche[data-coin='haut-droite'] { left: 550px; --r: 1deg; }
+[data-format='portrait'] .table-fiche[data-coin='bas-droite'] { left: 816px; --r: -1.5deg; }
+[data-format='portrait'] .carnet { left: 40px; right: 40px; bottom: 420px; }
+[data-format='portrait'][data-haut='non'] .carnet { display: none; }
+[data-format='portrait'] .table-couvercle { left: 28px; bottom: 36px; }
+[data-format='portrait'] .table-actions { right: 34px; bottom: 60px; width: 560px; }
+
+/* --- L'en-tête : tampons et onglets ---------------------------------------- */
+
+.table-entete {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  pointer-events: none;
+}
+
+.table-entete > * {
+  pointer-events: auto;
+}
+
+.table-entete-droite {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  max-width: 440px;
+}
+
+.tampon-code {
+  padding: 6px 14px 4px;
+  font-family: var(--font-titre);
+  font-size: 30px;
+  letter-spacing: 0.18em;
+  color: var(--rouge-tampon);
+  border: 3px solid var(--rouge-tampon);
+  border-radius: 6px;
+  background: rgb(244 235 211 / 0.92);
+  rotate: -3deg;
+  box-shadow: 0 3px 6px rgb(0 0 0 / 0.4);
+}
+
+.regles-actives {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 470px;
+  padding-top: 6px;
+  font-family: var(--font-main);
+  font-size: 26px;
+  line-height: 1;
+  color: rgb(244 235 211 / 0.82);
+}
+
+.regle-active {
+  padding: 2px 8px;
+  background: rgb(244 235 211 / 0.88);
+  color: var(--encre);
+  rotate: -1deg;
+}
+
+.bouton-papier,
+.choix-rendu,
+.table-entete-droite > button {
+  min-height: 48px;
+  padding: 6px 16px;
+  font-family: var(--font-titre);
+  font-size: 20px;
+  color: var(--encre);
+  background: var(--papier-clair);
+  border: 2px solid var(--encre);
+  box-shadow: 3px 4px 0 var(--encre);
+  transition: translate 0.08s, box-shadow 0.08s;
+}
+
+.bouton-ambiance[aria-pressed='true'] {
+  background: #f3e3bc;
+  border-color: var(--rouge-tampon);
+  box-shadow: 3px 4px 0 var(--rouge-tampon);
+}
+
+.bouton-papier:active,
+.table-entete-droite > button:active {
+  translate: 2px 3px;
+  box-shadow: 1px 1px 0 var(--encre);
+}
+
+.choix-rendu {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.choix-rendu-titre {
+  font-family: var(--font-texte);
+  font-style: italic;
+  font-size: 17px;
+  color: var(--encre-douce);
+}
+
+.choix-rendu select {
+  font-family: var(--font-titre);
+  font-size: 19px;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px dotted var(--encre);
+  color: var(--encre);
+  cursor: pointer;
+}
+
+/* --- L'étiquette du couvercle : à qui le tour ------------------------------- */
+
+.etiquette {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 40px 10px;
+  text-align: center;
+  background: var(--papier);
+  border: 2px solid var(--encre);
+  outline: 2px solid var(--papier);
+  outline-offset: -8px;
+  box-shadow: 0 0 0 5px var(--papier), 0 0 0 7px var(--encre), 0 10px 18px rgb(0 0 0 / 0.4);
+  rotate: -0.5deg;
+}
+
+.etiquette-moi {
+  border-color: var(--rouge-tampon);
+  box-shadow: 0 0 0 5px var(--papier), 0 0 0 7px var(--rouge-tampon), 0 10px 18px rgb(0 0 0 / 0.4);
+}
+
+.etiquette-titre {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+  font-family: var(--font-titre);
+  font-size: 38px;
+  line-height: 1.05;
+  color: var(--encre);
+}
+
+.etiquette-sous {
+  min-height: 1.3em;
+  margin-top: 2px;
+  font-style: italic;
+  font-size: 19px;
+  color: var(--encre-douce);
+}
+
+.etiquette-minuterie {
+  display: block;
+  width: 60%;
+  height: 6px;
+  margin-top: 6px;
+}
+
+.etiquette-minuterie .carved,
+.fiche .carved {
+  background: rgb(43 38 32 / 0.14);
+  box-shadow: none;
+  border: 0;
+}
+
+/* --- Les fiches de score punaisées ---------------------------------------- */
+
+.table-fiche {
+  width: 250px;
+}
+
+.fiche {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px 10px 64px;
+  min-height: 116px;
+  color: var(--encre);
+  background-color: var(--fiche);
+  background-image: repeating-linear-gradient(180deg, transparent 0 25px, rgb(47 94 146 / 0.22) 25px 26px);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.15), 0 8px 14px rgb(0 0 0 / 0.35);
+  rotate: var(--r, -2deg);
+  transition: rotate 0.3s, translate 0.3s, box-shadow 0.3s;
+}
+
+.fiche-active {
+  rotate: 0deg;
+  translate: 0 -8px;
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.15), 0 18px 26px rgb(0 0 0 / 0.45), inset 0 0 0 3px var(--camp);
+}
+
+.fiche-active::after {
+  content: 'à son tour';
+  position: absolute;
+  right: -6px;
+  top: -34px;
+  font-family: var(--font-main);
+  font-size: 34px;
+  line-height: 1;
+  color: var(--papier-clair);
+  text-shadow: 0 2px 3px rgb(0 0 0 / 0.7);
+  rotate: -8deg;
+}
+
+.fiche-active[data-moi='oui']::after {
+  content: 'à vous !';
+}
+
+/* Les fiches du haut ont l'en-tête au-dessus d'elles : la note passe dessous. */
+[data-coin^='haut'] .fiche-active::after {
+  top: auto;
+  bottom: -40px;
+  rotate: 5deg;
+}
+
+.fiche-punaise {
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #e9e3d6, #8f877a 70%);
+  box-shadow: 0 2px 2px rgb(0 0 0 / 0.5);
+}
+
+.fiche-pion {
+  position: absolute;
+  left: 6px;
+  top: 10px;
+  width: 52px;
+  height: auto;
+}
+
+.fiche-nom {
+  overflow: hidden;
+  font-family: var(--font-main);
+  font-size: 36px;
+  line-height: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fiche-vous {
+  font-size: 24px;
+  color: var(--encre-douce);
+}
+
+.fiche-camp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-style: italic;
+  color: var(--camp-papier);
+}
+
+.fiche-filets {
+  font-style: normal;
+  font-family: var(--font-titre);
+  letter-spacing: 0.12em;
+  color: var(--encre-douce);
+}
+
+.fiche-tag {
+  padding: 0 6px;
+  font-style: normal;
+  font-size: 14px;
+  color: var(--encre);
+  border: 1px solid var(--encre);
+}
+
+.fiche-tag-alerte {
+  color: var(--rouge-tampon);
+  border-color: var(--rouge-tampon);
+}
+
+.fiche-chevaux {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 15px;
+  font-style: italic;
+  color: var(--encre-douce);
+}
+
+.fiche-pip {
+  display: grid;
+  place-items: center;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--camp);
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.25);
+  font-size: 10px;
+  line-height: 1;
+  color: var(--encre);
+}
+
+.fiche-pip-ecurie {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--camp);
+}
+
+.fiche-pip-echelle {
+  box-shadow: inset 0 0 0 2px var(--encre);
+}
+
+.fiche-pip-centre {
+  background: #f2d27a;
+  box-shadow: inset 0 0 0 1.5px var(--encre);
+}
+
+.fiche-compte {
+  flex-basis: 100%;
+  margin-top: 1px;
+}
+
+.fiche-progres {
+  display: block;
+  height: 4px;
+  margin-top: 2px;
+  background: rgb(43 38 32 / 0.12);
+}
+
+.fiche-progres > span {
+  display: block;
+  height: 100%;
+  background: var(--camp);
+}
+
+.fiche-de {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+}
+
+/* --- Le carnet de la partie ------------------------------------------------ */
+
+.carnet {
+  min-height: 250px;
+  padding: 20px 20px 16px 46px;
+  background-color: #f1e8d2;
+  background-image:
+    linear-gradient(90deg, transparent 34px, rgb(184 67 47 / 0.5) 34px 36px, transparent 36px),
+    repeating-linear-gradient(180deg, transparent 0 27px, rgb(47 94 146 / 0.28) 27px 28px);
+  rotate: -1.5deg;
+  box-shadow: 0 10px 18px rgb(0 0 0 / 0.4);
+}
+
+.carnet ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-main);
+  font-size: 27px;
+  line-height: 28px;
+  color: #2c2a3a;
+}
+
+.carnet li {
+  min-height: 28px;
+}
+
+/* --- Le couvercle de la boîte et le dé ------------------------------------- */
+
+.couvercle {
+  position: relative;
+  width: 380px;
+  height: 300px;
+  rotate: 3deg;
+  border-radius: 4px;
+  background:
+    radial-gradient(120% 90% at 30% 25%, rgb(255 240 210 / 0.18), transparent 60%),
+    repeating-linear-gradient(97deg, rgb(0 0 0 / 0.04) 0 2px, transparent 2px 5px),
+    var(--kraft);
+  box-shadow:
+    inset 0 0 0 14px var(--rouge-tampon),
+    inset 0 0 0 16px var(--encre),
+    inset 0 10px 22px rgb(0 0 0 / 0.45),
+    0 14px 24px rgb(0 0 0 / 0.5);
+}
+
+.couvercle-rebord {
+  position: absolute;
+  inset: -6px;
+  border: 6px solid var(--toile);
+  border-radius: 5px;
+  pointer-events: none;
+}
+
+.couvercle-plateau {
+  position: absolute;
+  inset: 0;
+}
+
+.de-saut {
+  position: absolute;
+  left: 176px;
+  top: 112px;
+  width: 78px;
+  height: 78px;
+  perspective: 700px;
+  --dz: 74px;
+}
+
+.de-ombre {
+  position: absolute;
+  left: 8%;
+  top: 62%;
+  width: 96%;
+  height: 52%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.45), rgb(0 0 0 / 0));
+}
+
+.de-incline {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(-22deg) rotateY(18deg);
+}
+
+.de-cube {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.de-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  padding: 14%;
+  border-radius: 16%;
+  background: radial-gradient(circle at 32% 26%, #fbf3de, #e8d9b3 60%, #d1be92);
+  box-shadow: inset 0 0 8px rgb(120 90 40 / 0.35);
+  backface-visibility: hidden;
+}
+
+.de-face i {
+  display: block;
+  margin: auto;
+  width: 70%;
+  height: 70%;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(circle at 40% 35%, #5a3a22, #24160c 70%);
+  box-shadow: inset 0 2px 2px rgb(0 0 0 / 0.6), 0 1px 0 rgb(255 255 255 / 0.5);
+}
+
+.de-face i.oui {
+  opacity: 1;
+}
+
+.de-face-1 i.oui {
+  width: 84%;
+  height: 84%;
+  background: radial-gradient(circle at 40% 35%, #c2513b, #7e2a1d 70%);
+}
+
+.de-face-1 { transform: translateZ(calc(var(--dz) / 2)); }
+.de-face-6 { transform: rotateY(180deg) translateZ(calc(var(--dz) / 2)); }
+.de-face-3 { transform: rotateY(90deg) translateZ(calc(var(--dz) / 2)); }
+.de-face-4 { transform: rotateY(-90deg) translateZ(calc(var(--dz) / 2)); }
+.de-face-2 { transform: rotateX(90deg) translateZ(calc(var(--dz) / 2)); }
+.de-face-5 { transform: rotateX(-90deg) translateZ(calc(var(--dz) / 2)); }
+
+.cornet {
+  position: absolute;
+  left: 26px;
+  top: 30px;
+  width: 92px;
+  height: 110px;
+  transform-origin: 50% 90%;
+  rotate: -14deg;
+}
+
+.cornet i {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px 10px 18px 18px / 10px 10px 26px 26px;
+  background: linear-gradient(90deg, #3d2416, #7a4a2c 35%, #8c5a36 50%, #5c3520 80%, #3a2215);
+  box-shadow: inset 0 -12px 0 -6px #2a180e, 0 8px 10px rgb(0 0 0 / 0.45);
+}
+
+.cornet i::before,
+.cornet i::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  border-top: 2px dashed rgb(240 210 160 / 0.6);
+}
+
+.cornet i::before { top: 8px; }
+.cornet i::after { bottom: 14px; left: 4px; right: 4px; opacity: 0.75; }
+
+.couvercle-legende {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 22px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--font-main);
+  font-size: 32px;
+  line-height: 1;
+  color: var(--encre);
+}
+
+.couvercle-pastille {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--camp);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.25), 0 1px 1px rgb(0 0 0 / 0.4);
+}
+
+/* --- Le geste : lancer, choisir --------------------------------------------- */
+
+.bouton-lancer {
+  display: block;
+  width: 100%;
+  padding: 14px 10px 10px;
+  font-family: var(--font-titre);
+  font-size: 40px;
+  line-height: 1;
+  color: var(--encre);
+  background: #f3e3bc;
+  border: 2px solid var(--rouge-tampon);
+  box-shadow: 5px 6px 0 var(--rouge-tampon), 0 12px 18px rgb(0 0 0 / 0.4);
+  rotate: -1deg;
+  cursor: pointer;
+  transition: translate 0.08s, box-shadow 0.08s;
+}
+
+.bouton-lancer small {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-texte);
+  font-style: italic;
+  font-size: 17px;
+  color: var(--encre-douce);
+}
+
+.bouton-lancer:active:not(:disabled) {
+  translate: 4px 5px;
+  box-shadow: 1px 1px 0 var(--rouge-tampon);
+}
+
+.bouton-lancer:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.bouton-lancer:focus-visible {
+  outline: 3px solid var(--encre);
+  outline-offset: 4px;
+}
+
+.action-note,
+.action-vide {
+  min-height: 84px;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  padding: 10px 18px;
+  text-align: center;
+  font-family: var(--font-main);
+  font-size: 34px;
+  line-height: 1.05;
+  color: var(--papier-clair);
+  text-shadow: 0 2px 4px rgb(0 0 0 / 0.7);
+}
+
+.action-note-forte {
+  color: var(--encre);
+  text-shadow: none;
+  background: var(--fiche);
+  rotate: 1deg;
+  box-shadow: 0 8px 14px rgb(0 0 0 / 0.35);
+}
+
+.choix-coups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.choix-coup {
+  flex: 1 1 0;
+  min-width: 150px;
+  min-height: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  font-family: var(--font-titre);
+  font-size: 24px;
+  color: var(--encre);
+  background: var(--papier-clair);
+  border: 2px solid var(--encre);
+  box-shadow: 4px 5px 0 var(--camp, var(--encre));
+  cursor: pointer;
+}
+
+.choix-coup-titre {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Le même jeton que sur le pion : le bouton désigne un cheval du plateau. */
+.choix-coup-numero {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-style: normal;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--encre);
+  background: var(--papier-clair);
+  border: 2px solid var(--encre);
+  box-shadow: inset 0 0 0 3px var(--camp, var(--encre));
+}
+
+.choix-coup-detail {
+  font-family: var(--font-texte);
+  font-style: italic;
+  font-size: 16px;
+  color: var(--encre-douce);
+}
+
+.choix-coup-prise {
+  border-color: var(--rouge-tampon);
+  box-shadow: 4px 5px 0 var(--rouge-tampon);
+}
+
+.choix-coup-prise .choix-coup-detail {
+  color: var(--rouge-tampon);
+}
+
+/* --- Les grands moments ------------------------------------------------------ */
+
+.fete {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fete-active {
+  display: grid;
+  place-items: center;
+}
+
+.fete-active > * {
+  grid-area: 1 / 1;
+}
+
+.fete .confetti {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 18px;
+  height: 11px;
+  margin: -5px -9px;
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.2);
+}
+
+.fete-eclat {
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(closest-side at 50% 48%, rgb(255 238 200 / 0.55), rgb(255 238 200 / 0.15) 55%, transparent 100%);
+  animation: lutom-eclat var(--d) ease-out both;
+}
+
+@keyframes lutom-eclat {
+  0% { opacity: 0; }
+  10% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.fete-rayons {
+  width: 1100px;
+  height: 1100px;
+  fill: rgb(255 236 190 / 0.5);
+  animation: lutom-rayons var(--d) cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+@keyframes lutom-rayons {
+  0% { opacity: 0; scale: 0.3; rotate: 0deg; }
+  12% { opacity: 1; }
+  100% { opacity: 0; scale: 1.5; rotate: 24deg; }
+}
+
+.fete-cheval {
+  width: 520px;
+  height: 520px;
+  translate: -120px -40px;
+  overflow: visible;
+  filter: drop-shadow(0 18px 24px rgb(0 0 0 / 0.5));
+  animation: lutom-cheval var(--d) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@keyframes lutom-cheval {
+  0% { opacity: 0; scale: 2.6; rotate: -22deg; }
+  14% { opacity: 1; scale: 0.92; rotate: -5deg; }
+  20% { scale: 1.05; }
+  26% { scale: 1; rotate: -6deg; }
+  82% { opacity: 1; scale: 1.03; }
+  100% { opacity: 0; scale: 1.12; rotate: -4deg; }
+}
+
+.fete-cheval-aplat { fill: var(--camp); }
+.fete-cheval-trait { fill: none; stroke: var(--encre); stroke-width: 2.4; }
+.fete-cheval-oeil { fill: var(--encre); }
+
+.fete-tampon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  translate: 170px 150px;
+  padding: 18px 38px 14px;
+  font-family: var(--font-titre);
+  font-size: 128px;
+  line-height: 0.95;
+  color: var(--rouge-tampon);
+  background: rgb(244 235 211 / 0.96);
+  border: 7px double var(--rouge-tampon);
+  rotate: -7deg;
+  box-shadow: 0 16px 30px rgb(0 0 0 / 0.5);
+  animation: lutom-tampon var(--d) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.fete-tampon small {
+  font-family: var(--font-main);
+  font-size: 44px;
+  line-height: 1.1;
+  color: var(--encre);
+}
+
+@keyframes lutom-tampon {
+  0%, 8% { opacity: 0; scale: 3.2; }
+  17% { opacity: 1; scale: 0.9; }
+  23% { scale: 1.03; }
+  28% { scale: 1; }
+  84% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: 0.96; }
+}
+
+.fete-cocarde {
+  width: 460px;
+  height: 552px;
+  translate: 0 -40px;
+  overflow: visible;
+  filter: drop-shadow(0 18px 24px rgb(0 0 0 / 0.5));
+  animation: lutom-cocarde var(--d) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@keyframes lutom-cocarde {
+  0% { opacity: 0; scale: 0.2; rotate: -200deg; }
+  18% { opacity: 1; scale: 1.08; rotate: 8deg; }
+  26% { scale: 1; rotate: 0deg; }
+  88% { opacity: 1; scale: 1.02; }
+  100% { opacity: 0; scale: 1.06; }
+}
+
+.fete-petale { fill: var(--camp); stroke: var(--camp-fonce); stroke-width: 2; }
+.fete-petale:nth-child(odd) { fill: var(--camp-fonce); }
+.fete-ruban { fill: var(--camp-fonce); stroke: var(--encre); stroke-width: 2; }
+.fete-coeur { fill: var(--papier-clair); stroke: var(--encre); stroke-width: 3; }
+.fete-chiffre { font-family: var(--font-titre); font-size: 64px; fill: var(--encre); }
+
+.fete-banniere {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  translate: 0 300px;
+  padding: 16px 70px 12px;
+  font-family: var(--font-main);
+  font-size: 110px;
+  line-height: 0.9;
+  color: var(--encre);
+  background: var(--papier);
+  border: 2px solid var(--encre);
+  box-shadow: 0 0 0 6px var(--papier), 0 0 0 8px var(--encre), 0 20px 34px rgb(0 0 0 / 0.55);
+  rotate: -2deg;
+  animation: lutom-banniere var(--d) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.fete-banniere small {
+  font-family: var(--font-titre);
+  font-size: 54px;
+  line-height: 1.1;
+}
+
+@keyframes lutom-banniere {
+  0%, 10% { opacity: 0; scale: 0.4 1; }
+  22% { opacity: 1; scale: 1.05 1; }
+  30% { scale: 1; }
+  90% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: 1; }
+}
+
+/* Mouvement réduit : l'état final, immobile, le temps du battement. */
+[data-mouvement='reduit'] .fete-active * {
+  animation: none !important;
+}
+
+[data-mouvement='reduit'] .tour-crayon path {
+  animation: none;
+  stroke-dashoffset: 0;
+}
+
+[data-mouvement='reduit'] .anneau-jouable,
+[data-mouvement='reduit'] .croix-prise,
+[data-mouvement='reduit'] .marche-allumee {
+  animation: none;
+}
+
+/* Les avis (lien copié, erreur réseau) : un bout de papier qui tombe d'en haut. */
+.avis-papier {
+  padding: 8px 18px;
+  font-family: 'Reenie Beanie', cursive;
+  font-size: 26px;
+  line-height: 1.1;
+  color: #2b2620;
+  background: #f0e2aa;
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.45);
+  rotate: -1deg;
+}
+
+.avis-erreur {
+  color: #fbf1de;
+  background: #b8432f;
+}

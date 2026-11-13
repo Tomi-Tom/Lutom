@@ -1,0 +1,925 @@
+/**
+ * L'accueil : le couvercle de la boîte, sur le plancher, là où s'ouvrira le
+ * plateau. Positions en pixels de scène (1920×1080, ou 1080 de large en
+ * portrait).
+ */
+
+.accueil {
+  position: absolute;
+  inset: 0;
+}
+
+.accueil > * {
+  position: absolute;
+  z-index: 5;
+}
+
+.accueil-barre {
+  left: 30px;
+  right: 30px;
+  top: 24px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.accueil-barre-droite {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.accueil-barre a {
+  border-radius: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 6px 16px;
+  font-family: var(--font-titre);
+  font-size: 20px;
+  color: var(--encre);
+  text-decoration: none;
+  background: var(--papier-clair);
+  border: 2px solid var(--encre);
+  box-shadow: 3px 4px 0 var(--encre);
+}
+
+.accueil-signature {
+  right: 34px;
+  bottom: 22px;
+  font-family: var(--font-texte);
+  font-style: italic;
+  font-size: 18px;
+  color: rgb(244 235 211 / 0.75);
+}
+
+.accueil-signature .signature__name {
+  color: var(--papier-clair);
+  font-weight: 400;
+}
+
+/* --- Le couvercle ------------------------------------------------------ */
+
+.couvercle-boite {
+  left: 330px;
+  top: 140px;
+  width: 1220px;
+  height: 790px;
+  padding: 16px;
+  border-radius: 6px;
+  background: #24402f;
+  box-shadow: 0 30px 50px rgb(0 0 0 / 0.55), 0 0 0 2px #1b2d22;
+}
+
+/* Le jour de la lucarne sur le carton glacé : un reflet posé, pas un mélange. */
+.couvercle-boite::after {
+  content: '';
+  position: absolute;
+  inset: 16px;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    rgb(0 0 0 / 0.16) 18%,
+    rgb(255 236 190 / 0.2) 34%,
+    rgb(255 236 190 / 0.16) 52%,
+    rgb(0 0 0 / 0.14) 66%
+  );
+}
+
+.couvercle-litho {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background-color: #ecddb6;
+  background-image:
+    radial-gradient(circle at 80% 85%, rgb(150 110 60 / 0.18), transparent 30%),
+    radial-gradient(circle at 12% 20%, rgb(150 110 60 / 0.14), transparent 22%);
+}
+
+.couvercle-bandeau {
+  padding: 30px 60px 26px;
+  background: var(--rouge-tampon);
+  border-bottom: 3px solid var(--encre);
+}
+
+.couvercle-titre {
+  margin: 0;
+  font-family: var(--font-titre);
+  font-size: 190px;
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+  color: #f2e6c6;
+  text-shadow: 5px 4px 0 var(--encre);
+}
+
+.couvercle-sous {
+  margin: 8px 0 0;
+  font-family: var(--font-texte);
+  font-style: italic;
+  font-size: 46px;
+  line-height: 1;
+  color: #f2e6c6;
+}
+
+.couvercle-prix {
+  position: absolute;
+  left: 760px;
+  top: 110px;
+  padding: 10px 16px;
+  font-family: var(--font-titre);
+  font-size: 28px;
+  line-height: 1;
+  color: var(--rouge-tampon);
+  background: #fff8ea;
+  border: 3px solid var(--rouge-tampon);
+  border-radius: 8px;
+  rotate: 9deg;
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.25);
+}
+
+.couvercle-scotch {
+  position: absolute;
+  width: 190px;
+  height: 44px;
+  background: rgb(232 210 140 / 0.55);
+  box-shadow: inset 0 0 0 1px rgb(160 130 60 / 0.25);
+  pointer-events: none;
+}
+
+.couvercle-scotch-1 { left: -40px; bottom: 30px; rotate: -38deg; }
+.couvercle-scotch-2 { right: -30px; bottom: 120px; rotate: 52deg; }
+
+.couvercle-etiquette {
+  position: absolute;
+  left: 58px;
+  top: 300px;
+  width: 380px;
+  padding: 18px 22px 20px;
+  background: #fffdf5;
+  border: 3px double #2f5e92;
+  border-radius: 18px;
+  rotate: -3deg;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.2);
+}
+
+.couvercle-etiquette span {
+  display: block;
+  font-family: var(--font-texte);
+  font-style: italic;
+  font-size: 22px;
+  line-height: 1;
+  color: #2f5e92;
+}
+
+.couvercle-etiquette input {
+  width: 100%;
+  margin-top: 6px;
+  font-family: var(--font-main);
+  font-size: 58px;
+  line-height: 1;
+  color: #1d2a52;
+  background: none;
+  border: 0;
+  border-bottom: 2px dotted #2f5e92;
+  outline: none;
+}
+
+.couvercle-etiquette input::placeholder {
+  color: rgb(29 42 82 / 0.32);
+}
+
+.couvercle-etiquette[data-reclame='oui'] {
+  animation: lutom-reclame 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
+  border-color: var(--rouge-tampon);
+}
+
+@keyframes lutom-reclame {
+  0%, 100% { translate: 0 0; }
+  20% { translate: -10px 0; }
+  45% { translate: 8px 0; }
+  70% { translate: -4px 0; }
+}
+
+.couvercle-etiquette-rappel {
+  position: absolute;
+  left: 22px;
+  bottom: -40px;
+  font-family: var(--font-main);
+  font-style: normal;
+  font-size: 32px;
+  color: var(--rouge-tampon);
+  white-space: nowrap;
+}
+
+.couvercle-etiquette input:focus-visible {
+  background: rgb(47 94 146 / 0.08);
+}
+
+.couvercle-course {
+  position: absolute;
+  left: 480px;
+  top: 290px;
+  width: 600px;
+}
+
+.couvercle-course svg {
+  display: block;
+  width: 100%;
+}
+
+.couvercle-age {
+  position: absolute;
+  left: 480px;
+  top: 458px;
+  max-width: 640px;
+  margin: 0;
+  font-family: var(--font-texte);
+  font-style: italic;
+  font-size: 24px;
+  color: var(--encre);
+}
+
+.couvercle-pitch {
+  position: absolute;
+  left: 480px;
+  top: 494px;
+  max-width: 620px;
+  margin: 0;
+  font-family: var(--font-texte);
+  font-size: 18px;
+  line-height: 1.3;
+  color: var(--encre-douce);
+}
+
+.couvercle-onglets {
+  position: absolute;
+  left: 58px;
+  right: 58px;
+  bottom: 40px;
+  display: flex;
+  gap: 22px;
+  align-items: stretch;
+}
+
+.onglet {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 116px;
+  padding: 16px 18px 14px;
+  font-family: var(--font-titre);
+  font-size: 30px;
+  line-height: 1.05;
+  text-align: center;
+  color: var(--encre);
+  background: #f4ebd3;
+  border: 2px solid var(--encre);
+  box-shadow: 5px 6px 0 var(--encre);
+  cursor: pointer;
+  transition: translate 0.08s, box-shadow 0.08s;
+}
+
+.onglet small {
+  font-family: var(--font-texte);
+  font-style: italic;
+  font-size: 17px;
+  color: var(--encre-douce);
+}
+
+.onglet:hover:not(:disabled) {
+  translate: -1px -2px;
+}
+
+.onglet:active:not(:disabled) {
+  translate: 4px 5px;
+  box-shadow: 1px 1px 0 var(--encre);
+}
+
+.onglet:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.onglet-prem {
+  background: #3e8048;
+  color: #f4ebd3;
+}
+
+.onglet-prem small {
+  color: rgb(244 235 211 / 0.85);
+}
+
+.onglet-code {
+  align-items: stretch;
+  text-align: left;
+  font-size: 20px;
+  cursor: default;
+}
+
+.onglet-code label {
+  font-family: var(--font-texte);
+  font-style: italic;
+  font-size: 20px;
+}
+
+.onglet-code input {
+  width: 100%;
+  font-family: var(--font-titre);
+  font-size: 34px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--encre);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid var(--encre);
+}
+
+.onglet-code input::placeholder {
+  color: rgb(43 38 32 / 0.3);
+}
+
+.onglet-code button {
+  align-self: flex-end;
+  min-height: 44px;
+  font-family: var(--font-titre);
+  font-size: 22px;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.onglet-code button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.couvercle-mot {
+  position: absolute;
+  right: -110px;
+  top: -36px;
+  width: 340px;
+  margin: 0;
+  padding: 20px 24px;
+  font-family: var(--font-main);
+  font-size: 34px;
+  line-height: 1.05;
+  color: #2c2a3a;
+  background: rgb(240 226 170 / 0.95);
+  rotate: 6deg;
+  box-shadow: 0 4px 8px rgb(0 0 0 / 0.3);
+}
+
+/* --- Portrait : le couvercle debout, les onglets en colonne --------------- */
+
+[data-format='portrait'] .couvercle-boite {
+  left: 50px;
+  top: 190px;
+  width: 980px;
+  height: 1500px;
+}
+
+[data-format='portrait'] .couvercle-titre { font-size: 180px; }
+[data-format='portrait'] .couvercle-prix { left: auto; right: 40px; top: 60px; }
+[data-format='portrait'] .couvercle-etiquette { left: 60px; top: 330px; width: 520px; }
+[data-format='portrait'] .couvercle-course { left: 60px; top: 560px; width: 820px; }
+[data-format='portrait'] .couvercle-age { left: 60px; top: 800px; max-width: 860px; font-size: 30px; }
+[data-format='portrait'] .couvercle-pitch { left: 60px; top: 860px; max-width: 840px; font-size: 26px; }
+[data-format='portrait'] .couvercle-onglets { flex-direction: column; bottom: 50px; gap: 18px; }
+[data-format='portrait'] .onglet { min-height: 110px; font-size: 38px; }
+[data-format='portrait'] .couvercle-mot { right: -20px; top: auto; bottom: -140px; rotate: -4deg; }
+[data-format='portrait'] .accueil-barre { top: 40px; }
+[data-format='portrait'] .accueil-signature { bottom: 40px; font-size: 26px; }
+
+/* --- Le salon : la boîte ouverte ------------------------------------------ */
+
+.salon .carnet.salon-invitation {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  font-family: var(--font-main);
+  font-size: 30px;
+  line-height: 28px;
+  color: #2c2a3a;
+}
+
+.salon-invitation p {
+  margin: 0;
+}
+
+.salon-invitation-code {
+  font-family: var(--font-titre);
+  font-size: 54px;
+  line-height: 1.1;
+  letter-spacing: 0.18em;
+  color: var(--rouge-tampon);
+}
+
+.salon-invitation .bouton-papier {
+  margin-top: 10px;
+}
+
+[data-format='paysage'] .feuillet { left: 1462px; top: 330px; width: 430px; }
+[data-format='portrait'] .feuillet { left: 40px; right: 40px; bottom: 300px; }
+[data-format='portrait'] .salon .carnet { display: none; }
+
+.feuillet {
+  padding: 18px 20px 16px;
+  color: var(--encre);
+  background: var(--papier-clair);
+  background-image: linear-gradient(90deg, transparent 0 18px, rgb(184 67 47 / 0.25) 18px 19px, transparent 19px);
+  rotate: 1.5deg;
+  box-shadow: 0 12px 22px rgb(0 0 0 / 0.45);
+}
+
+.feuillet-titre {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 10px;
+  font-family: var(--font-titre);
+  font-size: 30px;
+  font-weight: 400;
+}
+
+.feuillet-titre small {
+  font-family: var(--font-main);
+  font-size: 26px;
+  color: var(--encre-douce);
+}
+
+.feuillet-formules {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+[data-format='portrait'] .feuillet-formules {
+  flex-direction: row;
+}
+
+.formule {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  padding: 8px 12px;
+  text-align: left;
+  color: var(--encre);
+  background: transparent;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.formule:disabled {
+  cursor: default;
+}
+
+.formule-active {
+  border-color: var(--encre);
+  background: #f3e3bc;
+  box-shadow: 3px 4px 0 var(--rouge-tampon);
+}
+
+.formule-tete {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.formule-nom {
+  font-family: var(--font-titre);
+  font-size: 24px;
+}
+
+.formule-duree {
+  font-family: var(--font-main);
+  font-size: 30px;
+  line-height: 1;
+  color: var(--rouge-tampon);
+}
+
+.formule-hint {
+  font-family: var(--font-texte);
+  font-size: 15px;
+  line-height: 1.25;
+  color: var(--encre-douce);
+}
+
+.feuillet-main {
+  margin-top: 10px;
+}
+
+.feuillet-main summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-family: var(--font-titre);
+  font-size: 20px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.feuillet-libre {
+  font-family: var(--font-main);
+  font-size: 24px;
+  text-decoration: none;
+  color: var(--rouge-tampon);
+}
+
+/* Le feuillet des règles de la maison se déplie par-dessus le plateau. */
+.feuillet-main[open] .feuillet-variantes {
+  position: absolute;
+  z-index: 10;
+  right: calc(100% + 30px);
+  top: -170px;
+  width: 960px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 18px;
+  padding: 24px 28px;
+  background: var(--papier);
+  border: 2px solid var(--encre);
+  box-shadow: 0 0 0 6px var(--papier), 0 0 0 8px var(--encre), 0 24px 40px rgb(0 0 0 / 0.55);
+  rotate: -1deg;
+}
+
+[data-format='portrait'] .feuillet-main[open] .feuillet-variantes {
+  right: 0;
+  left: 0;
+  top: auto;
+  bottom: calc(100% + 20px);
+  width: auto;
+  grid-template-columns: 1fr;
+}
+
+.feuillet-variantes-titre {
+  grid-column: 1 / -1;
+  margin: 0 0 4px;
+  font-family: var(--font-titre);
+  font-size: 34px;
+}
+
+.variante {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 8px 10px;
+}
+
+.variante-cochee {
+  background: rgb(243 227 188 / 0.8);
+}
+
+.variante-bloquee {
+  opacity: 0.5;
+}
+
+.variante-texte {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.variante-nom {
+  font-family: var(--font-titre);
+  font-size: 20px;
+}
+
+.variante-hint {
+  font-family: var(--font-texte);
+  font-size: 15px;
+  line-height: 1.25;
+  color: var(--encre-douce);
+}
+
+.variante-bulle {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 100%;
+  z-index: 20;
+  padding: 8px 12px;
+  font-family: var(--font-texte);
+  font-size: 15px;
+  color: var(--encre);
+  background: #fffdf5;
+  border: 1px solid var(--encre);
+  box-shadow: 0 6px 12px rgb(0 0 0 / 0.3);
+}
+
+.case-crayon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin-top: 2px;
+  border: 2px solid var(--encre);
+  background: #fffdf5;
+}
+
+.case-crayon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.case-crayon path {
+  fill: none;
+  stroke: var(--rouge-tampon);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.case-crayon-muette {
+  opacity: 0.6;
+}
+
+.feuillet-note {
+  margin: 8px 0 0;
+  font-family: var(--font-main);
+  font-size: 24px;
+  line-height: 1;
+  color: var(--encre-douce);
+}
+
+.fiche-libre {
+  background-color: rgb(239 228 200 / 0.75);
+  border: 2px dashed rgb(43 38 32 / 0.4);
+}
+
+.fiche-pion-pale {
+  opacity: 0.35;
+  filter: grayscale(0.6);
+}
+
+.fiche-nom-vide {
+  color: var(--encre-douce);
+}
+
+.fiche-gestes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.fiche-geste {
+  min-height: 44px;
+  padding: 4px 10px;
+  font-family: var(--font-titre);
+  font-size: 17px;
+  color: var(--encre);
+  background: var(--papier-clair);
+  border: 2px solid var(--encre);
+  box-shadow: 2px 3px 0 var(--encre);
+  cursor: pointer;
+}
+
+.fiche-retirer {
+  margin-left: auto;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.fiche-tag-hote {
+  color: var(--rouge-tampon);
+  border-color: var(--rouge-tampon);
+}
+
+/* --- Les fenêtres : la feuille de match, la table en attente -------------- */
+
+.voile-fin {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 30px;
+  background: rgb(14 10 6 / 0.62);
+}
+
+.feuille-fin {
+  position: relative;
+  width: 640px;
+  padding: 26px 34px 22px 64px;
+  color: var(--encre);
+  background-color: var(--fiche);
+  background-image:
+    linear-gradient(90deg, transparent 44px, rgb(184 67 47 / 0.5) 44px 46px, transparent 46px),
+    repeating-linear-gradient(180deg, transparent 0 33px, rgb(47 94 146 / 0.22) 33px 34px);
+  rotate: -1deg;
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.15), 0 26px 44px rgb(0 0 0 / 0.55);
+}
+
+[data-format='portrait'] .feuille-fin {
+  width: 960px;
+}
+
+.feuille-fin .arcade-fin {
+  min-height: 0;
+  padding: 0;
+  background: none;
+  color: var(--encre);
+}
+
+.lutom-fin .arcade-fin-verdict {
+  font-family: var(--font-titre);
+  font-weight: 400;
+  font-size: 92px;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--encre);
+}
+
+.lutom-fin .arcade-fin-chiffre {
+  font-family: var(--font-main);
+  font-weight: 400;
+  font-size: 110px;
+  line-height: 0.9;
+  color: var(--rouge-tampon);
+  rotate: -4deg;
+}
+
+.lutom-fin .arcade-fin-lignes {
+  font-family: var(--font-texte);
+  font-style: italic;
+  font-size: 22px;
+  color: var(--encre-douce);
+}
+
+.lutom-fin .arcade-fin-actions {
+  gap: 12px;
+}
+
+.lutom-fin .arcade-fin-action {
+  min-height: 52px;
+  padding: 8px 18px;
+  font-family: var(--font-titre);
+  font-size: 20px;
+  letter-spacing: 0.02em;
+  color: var(--encre);
+  background: var(--papier-clair);
+  border: 2px solid var(--encre);
+  border-radius: 0;
+  box-shadow: 3px 4px 0 var(--encre);
+}
+
+.lutom-fin .arcade-fin-action.est-premiere {
+  background: #3e8048;
+  color: var(--papier-clair);
+}
+
+.lutom-fin .arcade-fin-pied {
+  font-family: var(--font-texte);
+  font-style: italic;
+  font-size: 15px;
+  color: var(--encre-douce);
+}
+
+.podium {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 10px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.podium-ligne {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 2px 8px;
+}
+
+.podium-premier {
+  background: rgb(242 210 122 / 0.45);
+}
+
+.podium-moi {
+  box-shadow: inset 0 0 0 2px var(--camp);
+}
+
+.podium-rang {
+  width: 34px;
+  font-family: var(--font-main);
+  font-size: 40px;
+  line-height: 1;
+  text-align: center;
+  color: var(--rouge-tampon);
+}
+
+.podium-pion {
+  width: 40px;
+  height: auto;
+}
+
+.podium-nom {
+  flex: 1;
+  overflow: hidden;
+  font-family: var(--font-main);
+  font-size: 38px;
+  line-height: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.podium-camp {
+  font-family: var(--font-texte);
+  font-style: italic;
+  font-size: 18px;
+  color: var(--camp-papier);
+}
+
+.feuille-fin-note {
+  margin: 8px 0 0;
+  font-family: var(--font-main);
+  font-size: 28px;
+  text-align: center;
+  color: var(--encre-douce);
+}
+
+.hors-table {
+  display: grid;
+  place-items: center;
+}
+
+.hors-table-feuille {
+  position: relative !important;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hors-table-feuille h2 {
+  margin: 0;
+  font-family: var(--font-titre);
+  font-weight: 400;
+  font-size: 44px;
+}
+
+.hors-table-feuille p {
+  margin: 0;
+  font-size: 22px;
+}
+
+.note-absent {
+  display: flex;
+  align-items: center;
+  max-width: 420px;
+  min-height: 48px;
+  padding: 6px 12px;
+  font-family: var(--font-main);
+  font-size: 24px;
+  line-height: 1;
+  color: var(--rouge-tampon);
+  background: rgb(240 226 170 / 0.95);
+  rotate: -2deg;
+  box-shadow: 0 4px 8px rgb(0 0 0 / 0.3);
+}
+
+/* --- Portrait : la scène est réduite au tiers, l'écriture grossit ---------- */
+
+[data-format='portrait'] .etiquette-titre { font-size: 58px; }
+[data-format='portrait'] .etiquette-sous { font-size: 30px; }
+[data-format='portrait'] .feuillet-titre { font-size: 48px; }
+[data-format='portrait'] .feuillet-titre small { font-size: 38px; }
+[data-format='portrait'] .formule-nom { font-size: 38px; }
+[data-format='portrait'] .formule-duree { font-size: 40px; }
+[data-format='portrait'] .formule-hint { font-size: 26px; }
+[data-format='portrait'] .feuillet-main summary { font-size: 34px; min-height: 80px; }
+[data-format='portrait'] .feuillet-variantes-titre { font-size: 50px; }
+[data-format='portrait'] .variante-nom { font-size: 34px; }
+[data-format='portrait'] .variante-hint { font-size: 26px; }
+[data-format='portrait'] .case-crayon { width: 48px; height: 48px; }
+[data-format='portrait'] .fiche-geste { font-size: 26px; min-height: 64px; }
+[data-format='portrait'] .fiche-camp { font-size: 24px; }
+[data-format='portrait'] .fiche-chevaux { font-size: 22px; }
+[data-format='portrait'] .bouton-lancer { font-size: 60px; }
+[data-format='portrait'] .bouton-lancer small { font-size: 28px; }
+[data-format='portrait'] .action-note { font-size: 48px; }
+[data-format='portrait'] .choix-coup { font-size: 36px; min-height: 120px; }
+[data-format='portrait'] .choix-coup-detail { font-size: 26px; }
+[data-format='portrait'] .couvercle-legende { font-size: 44px; }
+[data-format='portrait'] .tampon-code { font-size: 44px; }
+[data-format='portrait'] .bouton-papier,
+[data-format='portrait'] .choix-rendu,
+[data-format='portrait'] .table-entete-droite > button { font-size: 30px; min-height: 72px; }
+[data-format='portrait'] .grenier .arcade-son-bouton,
+[data-format='portrait'] .arcade-son-bouton { width: 72px; height: 72px; }
+[data-format='portrait'] .table-entete-droite { max-width: 680px; }
+[data-format='portrait'] .regles-actives { display: none; }
+[data-format='portrait'] .accueil-barre a { font-size: 30px; min-height: 72px; }
