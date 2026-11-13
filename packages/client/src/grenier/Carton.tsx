@@ -21,17 +21,21 @@ async function polices(): Promise<void> {
 }
 
 /** Peint (ou retrouve) les cartes du plateau. */
-export async function cartesDuPlateau(rotation: number, S: number): Promise<Cartes> {
-  const cle = `${String(rotation)}:${String(S)}`;
+export async function cartesDuPlateau(rotation: number, S: number, slots = 4): Promise<Cartes> {
+  const cle = `${String(rotation)}:${String(S)}:${String(slots)}`;
   const deja = memoire.get(cle);
   if (deja !== undefined) return deja;
   await polices();
-  const cartes = peindrePlateau(S, rotation);
+  const cartes = peindrePlateau(S, rotation, slots);
   memoire.set(cle, cartes);
   return cartes;
 }
 
-export function Carton({ rotation }: { rotation: number }) {
+/**
+ * `slots` : chevaux par joueur. En formule à deux chevaux, l'écurie ne peint
+ * que deux logements : les deux vides ressemblaient à des chevaux sortis.
+ */
+export function Carton({ rotation, slots = 4 }: { rotation: number; slots?: number }) {
   const { palier, mouvement } = useQualite();
   const hote = useRef<HTMLDivElement>(null);
   const [pret, setPret] = useState(false);
@@ -42,7 +46,7 @@ export function Carton({ rotation }: { rotation: number }) {
     let boucle = 0;
     const S = palier === 'bas' ? 512 : 1024;
     const id = setTimeout(() => {
-      void cartesDuPlateau(rotation, S)
+      void cartesDuPlateau(rotation, S, slots)
         .then((cartes) => {
           const h = hote.current;
           if (annule || h === null) return;
@@ -76,7 +80,7 @@ export function Carton({ rotation }: { rotation: number }) {
       cancelAnimationFrame(boucle);
       lumiere?.liberer();
     };
-  }, [rotation, palier, mouvement]);
+  }, [rotation, palier, mouvement, slots]);
 
   return <div ref={hote} className="carton" data-pret={pret ? 'oui' : 'non'} aria-hidden="true" />;
 }
