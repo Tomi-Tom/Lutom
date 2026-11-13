@@ -102,7 +102,7 @@ export function SeatPanel({
             )}
           </span>
           <span className="flex flex-nowrap items-center gap-1 overflow-hidden text-[10px] font-bold tracking-[0.06em] whitespace-nowrap uppercase">
-            <span style={{ color: camp.color }}>{camp.short}</span>
+            <span className="shrink-0" style={{ color: camp.color }}>{camp.short}</span>
             {player?.isBot === true && <Tag>Robot</Tag>}
             {player?.standIn === true && <Tag tone="danger">Remplacé</Tag>}
             {player?.connected === false && player.isBot !== true && <Tag tone="danger">Absent</Tag>}
@@ -187,7 +187,7 @@ function PawnPip({ position, camp }: { position: number; camp: Camp }) {
 function Tag({ children, tone }: { children: string; tone?: 'danger' }) {
   return (
     <span
-      className="rounded px-1 py-px"
+      className="shrink-0 rounded px-1 py-px"
       style={{
         color: tone === 'danger' ? 'var(--danger)' : 'var(--ink-lo)',
         background: 'rgb(4 16 12 / 0.45)',

@@ -84,7 +84,7 @@ export function TurnBanner({
           chaque tour (rapport, P2, axe D). Et sans la grille, la colonne
           gagnerait une ligne le temps du croisement : le bouton d'action
           sauterait à chaque phase, ce qui serait pire encore. */}
-      <div className="grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
+      <div className="grid h-11 place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
         <AnimatePresence initial={false}>
           <motion.div
             data-bandeau=""
@@ -93,7 +93,7 @@ export function TurnBanner({
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: -8, opacity: 0, scale: 0.96 }}
             transition={SPRING.badge}
-            className="flex items-center gap-3 rounded-full py-1.5 pr-4 pl-1.5"
+            className="flex h-11 items-center gap-3 rounded-full py-1.5 pr-4 pl-1.5"
             style={{
               background: mine
                 ? `linear-gradient(100deg, ${camp.color} 0%, ${camp.shade} 100%)`
@@ -126,13 +126,17 @@ export function TurnBanner({
         </AnimatePresence>
       </div>
 
-      {aside !== null && active && (
-        <span className="text-[11px] font-semibold tracking-[0.08em] uppercase" style={{ color: 'var(--laiton-sur-ardoise)' }}>
-          {aside}
-        </span>
-      )}
+      {/* Ligne réservée, même vide : elle apparaissait et disparaissait au fil
+          des 6, et le plateau rapetissait de 3 % à chaque fois. */}
+      <span
+        className="h-4 text-[11px] leading-4 font-semibold tracking-[0.08em] whitespace-nowrap uppercase"
+        style={{ color: 'var(--laiton-sur-ardoise)' }}
+        aria-hidden={aside === null || !active}
+      >
+        {aside !== null && active ? aside : ''}
+      </span>
 
-      {active && (
+      {active ? (
         <TimerBar
           deadline={room.turnDeadline}
           waiting={timerWaiting}
@@ -141,6 +145,8 @@ export function TurnBanner({
           accent={mine ? 'var(--laiton-sur-ardoise)' : camp.color}
           label={mine ? 'Temps restant pour jouer' : `Temps restant pour ${name}`}
         />
+      ) : (
+        <div className="h-[5px] w-full" aria-hidden="true" />
       )}
     </div>
   );

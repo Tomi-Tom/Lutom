@@ -45,7 +45,7 @@ import { campAtSeat, nameAtSeat, selectMe, useStore, withShownTurn } from '../li
  */
 const SEAT_WIDTH = 168;
 /** L'ardoise fine du haut et du bas : la forme resserrée du panneau, mesurée. */
-const SEAT_HEIGHT = 52;
+const SEAT_HEIGHT = 60;
 const SEAT_GAP = 8;
 
 /** Les évènements où un cheval bouge : le choix est fait, la table raconte. */
@@ -128,13 +128,44 @@ export function Table({ room }: { room: RoomView }) {
     />
   );
 
+  const banner = (
+    <TurnBanner
+      game={told}
+      room={room}
+      camp={campAtSeat(game, told.current)}
+      name={nameAtSeat(room, told.current)}
+      roll={roll}
+      mine={mine}
+      offset={clockOffset}
+      timerWaiting={timerWaiting}
+      acting={beat !== null && PAWN_EVENTS.has(beat.event.type)}
+    />
+  );
+
+  const actions = (
+    <ActionZone
+      playing={playing}
+      mine={mine}
+      standIn={standIn}
+      rolling={told.phase === 'await-roll'}
+      syncing={syncing}
+      moves={moves}
+      camp={campAtSeat(game, mySeat)}
+      onPick={(pawn) => void playPawn(pawn)}
+    />
+  );
+
   return (
     /* `h-[100dvh]` : sur mobile, `100%` se règle sur la fenêtre barre d'adresse
        dépliée. Le bouton « Lancer le dé », posé au ras du bas, se retrouvait
        alors sous la barre du navigateur tant qu'on n'avait pas fait défiler —
        or cet écran ne défile pas, donc il restait inatteignable. */
     <div className="turf relative flex h-[100dvh] min-h-full flex-col overflow-hidden">
-      <header className="lutom-marge-cotes lutom-marge-haute relative z-10 flex shrink-0 flex-wrap items-center justify-between gap-2 py-1.5">
+      {/* En 16:9, l'en-tête flotte dans les coins : il ne coûte plus de
+          hauteur au plateau, qui commande tout. Au téléphone, il garde sa bande. */}
+      <header
+        className={`lutom-marge-cotes lutom-marge-haute z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 py-1.5 ${compact ? 'relative' : 'pointer-events-none absolute inset-x-0 top-0 [&>*]:pointer-events-auto'}`}
+      >
         <div className="flex items-center gap-2">
           <span
             className="tnum rounded-lg px-2 py-1 text-sm font-bold tracking-[0.16em]"
@@ -142,7 +173,6 @@ export function Table({ room }: { room: RoomView }) {
           >
             {room.code}
           </span>
-          {!compact && <ActiveOptions room={room} />}
         </div>
 
         <div className="flex items-center gap-2">
@@ -163,26 +193,32 @@ export function Table({ room }: { room: RoomView }) {
         </div>
       </header>
 
-      {/* `lutom-corps` est une grille nommée : en portrait, trois bandes
-          empilées ; en paysage écrasé, le plateau à gauche sur toute la hauteur
-          et les joueurs puis l'action à droite. Voir la feuille de style — la
-          bascule est entièrement en CSS, le DOM ne change pas. */}
-      <main className="lutom-corps lutom-marge-cotes lutom-marge-basse relative z-10 min-h-0 flex-1">
-        {compact && (
+      {compact ? (
+        /* Téléphone : trois bandes empilées (voir `.lutom-corps` dans la
+           feuille de style), la bande d'action de hauteur fixe. */
+        <main className="lutom-corps lutom-marge-cotes lutom-marge-basse relative z-10 min-h-0 flex-1">
           <div className="lutom-sieges flex flex-wrap justify-center gap-1.5">
             {seats.map((seat) => panel(seat))}
           </div>
-        )}
-
-        {/* Le plateau est un carré mesuré, et les panneaux se rangent autour de
-            lui plutôt qu'aux bords de l'écran : à un mètre du jeu, un panneau
-            ne se relie plus à sa couleur. */}
-        <div ref={area.ref} className="lutom-plateau flex min-h-0 items-center justify-center">
-          {compact ? (
-            // Sans panneaux autour, le SVG se débrouille seul : sa `viewBox`
-            // carrée le centre et le met à l'échelle sans qu'on mesure rien.
-            board
-          ) : (
+          <div ref={area.ref} className="lutom-plateau flex min-h-0 items-center justify-center">
+            {/* Sans panneaux autour, le SVG se débrouille seul : sa `viewBox`
+                carrée le centre et le met à l'échelle sans qu'on mesure rien. */}
+            {board}
+          </div>
+          <div className="lutom-actions mx-auto flex w-[min(28rem,100%)] flex-col gap-2">
+            {banner}
+            {actions}
+          </div>
+        </main>
+      ) : (
+        /* 16:9 : le plateau et ses quatre sièges à gauche, à 80-87 % de la
+           hauteur ; à droite une colonne fixe pour le dé, le tour et le geste.
+           Toutes les bandes ont une hauteur fixe : rien ne pousse le plateau. */
+        <main className="lutom-large relative z-10 min-h-0 flex-1">
+          <div ref={area.ref} className="lutom-large-plateau flex min-h-0 items-center justify-center">
+            {/* Le plateau est un carré mesuré, et les panneaux se rangent
+                autour de lui plutôt qu'aux bords de l'écran : à un mètre du
+                jeu, un panneau ne se relie plus à sa couleur. */}
             <div className="relative" style={{ width: area.side, height: area.side }}>
               {board}
               <SeatRow className="bottom-full left-1/2 mb-2 -translate-x-1/2 flex-row">
@@ -198,33 +234,14 @@ export function Table({ room }: { room: RoomView }) {
                 {seatsOn('bottom').map((seat) => panel(seat, true))}
               </SeatRow>
             </div>
-          )}
-        </div>
-
-        <div className="lutom-actions mx-auto flex w-[min(28rem,100%)] flex-col gap-2">
-          <TurnBanner
-            game={told}
-            room={room}
-            camp={campAtSeat(game, told.current)}
-            name={nameAtSeat(room, told.current)}
-            roll={roll}
-            mine={mine}
-            offset={clockOffset}
-            timerWaiting={timerWaiting}
-            acting={beat !== null && PAWN_EVENTS.has(beat.event.type)}
-          />
-          <ActionZone
-            playing={playing}
-            mine={mine}
-            standIn={standIn}
-            rolling={told.phase === 'await-roll'}
-            syncing={syncing}
-            moves={moves}
-            camp={campAtSeat(game, mySeat)}
-            onPick={(pawn) => void playPawn(pawn)}
-          />
-        </div>
-      </main>
+          </div>
+          <aside className="lutom-colonne flex min-h-0 flex-col justify-center gap-3" aria-label="Le tour">
+            {banner}
+            {actions}
+            <ActiveOptions room={room} />
+          </aside>
+        </main>
+      )}
 
       {/* La fin s'ouvre sur le récit, pas sur l'état : le cheval gagnant
           marche, rentre au centre, la table fête la victoire le temps de
@@ -378,7 +395,7 @@ function MoveChoice({
 }) {
   return (
     <div
-      className="flex flex-wrap items-stretch justify-center gap-2"
+      className="flex h-13 items-stretch justify-center gap-2"
       role="group"
       aria-label="Coups possibles"
     >
@@ -395,7 +412,7 @@ function MoveChoice({
             // tour, et un plateau qui change de taille pendant qu'on décide est
             // insupportable. En dessous de 4,75 rem par bouton, on préfère
             // encore le repli sur deux rangées à un libellé illisible.
-            className="flex min-h-13 min-w-[4.75rem] flex-1 basis-0 flex-col items-center justify-center rounded-2xl px-2 py-2 text-sm font-bold"
+            className="flex h-13 min-w-0 flex-1 basis-0 flex-col items-center justify-center rounded-2xl px-1.5 py-1 text-sm leading-tight font-bold"
             style={{
               background: eats ? 'rgb(224 80 63 / 0.22)' : 'rgb(232 178 58 / 0.16)',
               boxShadow: `inset 0 0 0 1.5px ${eats ? 'var(--danger)' : camp.color}`,
@@ -404,7 +421,7 @@ function MoveChoice({
           >
             <span>Cheval {move.pawn + 1}</span>
             <span
-              className="text-center text-[11px] leading-tight font-semibold"
+              className="w-full truncate text-center text-[11px] leading-tight font-semibold"
               style={{ color: eats ? 'var(--danger)' : 'var(--ink-mid)' }}
             >
               {eats ? `mange · ${describeTarget(move.to)}` : describeTarget(move.to)}
