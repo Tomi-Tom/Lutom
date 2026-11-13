@@ -21,6 +21,7 @@ import type { DiceBoxConfig, DiceColorSet, DiceResults } from '@3d-dice/dice-box
 import { PACE } from '@lutom/engine';
 
 import { prefersReducedMotion, type Camp } from '../anim/tokens.js';
+import { useQualite } from '../lib/qualite/index.js';
 import { campAtSeat, useStore } from '../lib/store.js';
 
 /** Identifiant du noeud qui accueille le canevas 3D. Le paquet exige un sélecteur. */
@@ -292,11 +293,12 @@ const GRAVITY = 10000;
 const SLEEP_TIME_S = 0.05;
 const SLEEP_SPEED = 150;
 
-function boxConfig(host: HTMLElement): Partial<DiceBoxConfig> {
+function boxConfig(host: HTMLElement, splendid: boolean): Partial<DiceBoxConfig> {
   return {
     assetPath: './',
     sounds: false,
-    shadows: true,
+    // Les ombres et le verre sont le palier « Splendide » ; « Équilibré » s'en passe.
+    shadows: splendid,
     framerate: 1 / 60,
     // Deux fois la pesanteur d'origine, pas quinze. Une gravité écrasante
     // plaquait le dé au sol dès son entrée : il s'immobilisait dans le coin où
@@ -315,7 +317,7 @@ function boxConfig(host: HTMLElement): Partial<DiceBoxConfig> {
     // Les deux seuls réglages capables de déclencher un chargement de fichier
     // externe : aucune texture, aucun son. Le paquet devient autonome.
     theme_texture: 'none',
-    theme_material: 'glass',
+    theme_material: splendid ? 'glass' : 'plastic',
     theme_colorset: 'white',
   };
 }
@@ -371,6 +373,9 @@ function expire(ms: number, reason: string): Promise<never> {
   });
 }
 
+/** Matière des dés, fixée à la construction de la boîte selon le palier. */
+let diceMaterial = 'glass';
+
 function colorSetFor(camp: Camp): DiceColorSet {
   return {
     // Un nom par camp : le paquet met les jeux de couleurs en cache par nom.
@@ -380,7 +385,7 @@ function colorSetFor(camp: Camp): DiceColorSet {
     outline: camp.shade,
     // « none » est la seule valeur qui ne déclenche aucun chargement d'image.
     texture: 'none',
-    material: 'glass',
+    material: diceMaterial,
   };
 }
 
@@ -390,7 +395,8 @@ function colorSetFor(camp: Camp): DiceColorSet {
  * L'import est dynamique : les 700 ko de three.js et de cannon-es ne doivent
  * pas peser sur le premier écran, qui n'a pas encore de dé à lancer.
  */
-function acquireBox(host: HTMLElement): SharedBox {
+function acquireBox(host: HTMLElement, splendid: boolean): SharedBox {
+  diceMaterial = splendid ? 'glass' : 'plastic';
   if (pendingDisposal !== null) {
     clearTimeout(pendingDisposal);
     pendingDisposal = null;
@@ -415,7 +421,7 @@ function acquireBox(host: HTMLElement): SharedBox {
     const module = await import('@3d-dice/dice-box-threejs');
     // Toute la configuration passe par le constructeur : `updateConfig` ne
     // recharge en réalité que les jeux de couleurs (bogue amont, `Object.apply`).
-    const box = new module.default(`#${DICE_HOST_ID}`, boxConfig(host));
+    const box = new module.default(`#${DICE_HOST_ID}`, boxConfig(host, splendid));
     handle.current = box;
     // Développement seulement : de quoi mesurer la physique depuis un navigateur piloté.
     if (import.meta.env.DEV) (window as unknown as { __lutomDe?: DiceBox }).__lutomDe = box;
@@ -501,8 +507,8 @@ interface WebglEngine {
   ready: Promise<unknown>;
 }
 
-function createWebglEngine(host: HTMLElement): WebglEngine {
-  const dice = acquireBox(host);
+function createWebglEngine(host: HTMLElement, splendid: boolean): WebglEngine {
+  const dice = acquireBox(host, splendid);
 
   const engine: DiceEngine = {
     mode: 'webgl',
@@ -620,7 +626,13 @@ export function useDiceStage(): DiceStageView {
   const engineRef = useRef<DiceEngine | null>(null);
   const cutRef = useRef<(() => void) | null>(null);
 
-  const [mode, setMode] = useState<DiceMode>(() => detectMode());
+  // Ce que la machine sait faire (WebGL présent, 3D démarrée)…
+  const [capable, setMode] = useState<DiceMode>(() => detectMode());
+  // … et ce qu'elle tient : au palier « Économie », le dé est en CSS. Le
+  // palier se décide seul (sonde de temps d'image, `lib/qualite`) : sans GPU,
+  // la table tombait à 0,5 image/s avec le dé 3D, contre 17 en CSS.
+  const { palier } = useQualite();
+  const mode: DiceMode = capable === 'webgl' && palier !== 'bas' ? 'webgl' : 'css';
   const [phase, setPhase] = useState<DicePhase>('idle');
   const [shot, setShot] = useState<DiceShot | null>(null);
   const [timing, setTiming] = useState<StageTiming>(() => stageTiming(PACE.roll));
@@ -633,7 +645,7 @@ export function useDiceStage(): DiceStageView {
     const host = hostRef.current;
     if (host === null) return;
 
-    const { engine, ready } = createWebglEngine(host);
+    const { engine, ready } = createWebglEngine(host, palier === 'haut');
     engineRef.current = engine;
     let alive = true;
     ready.catch((error: unknown) => {
