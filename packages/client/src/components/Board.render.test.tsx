@@ -32,7 +32,7 @@ describe('La cloche de départ', () => {
   it('sonne quand un cheval sort de l’écurie', () => {
     const pawns = AU_PRE();
     pawns[0] = [0, STABLE, STABLE, STABLE];
-    render(plateau(pawns, { id: 1, event: { type: 'pawn-out', seat: 0, pawn: 0 } }));
+    render(plateau(pawns, { id: 1, hold: 450, event: { type: 'pawn-out', seat: 0, pawn: 0 } }));
     expect(screen.getByTestId('cloche-depart')).toBeInTheDocument();
   });
 
@@ -44,7 +44,7 @@ describe('La cloche de départ', () => {
   it('ne sonne qu’au-dessus de l’écurie concernée, pas des quatre', () => {
     const pawns = AU_PRE();
     pawns[1] = [0, STABLE, STABLE, STABLE];
-    render(plateau(pawns, { id: 2, event: { type: 'pawn-out', seat: 1, pawn: 0 } }));
+    render(plateau(pawns, { id: 2, hold: 450, event: { type: 'pawn-out', seat: 1, pawn: 0 } }));
     expect(screen.getAllByTestId('cloche-depart')).toHaveLength(1);
   });
 });

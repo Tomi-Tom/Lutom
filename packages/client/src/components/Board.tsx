@@ -24,6 +24,7 @@ import {
   isOnLadder,
   LADDER,
   ladderXY,
+  PACE,
   positionXY,
   QUARTER,
   STABLE,
@@ -57,7 +58,7 @@ import {
   type Rect,
 } from '../lib/layout.js';
 import type { BeatView } from '../lib/store.js';
-import { Pawn, type PawnAccent } from './Pawn.js';
+import { Pawn, type PawnAccent, type PawnTravel } from './Pawn.js';
 
 export interface BoardProps {
   game: GameView;
@@ -96,10 +97,27 @@ export function Board({ game, pawns, moves, beat, awaiting, onPick }: BoardProps
   );
   const quadrantsInPlay = seats.map(quadrantOf);
 
+  const apart = useMemo(() => apartAt(beat), [beat]);
   const placements = useMemo(
-    () => layoutPawns(pawns, (seat) => game.quadrants[seat] ?? 0),
-    [pawns, game.quadrants],
+    () => layoutPawns(pawns, (seat) => game.quadrants[seat] ?? 0, apart),
+    [pawns, game.quadrants, apart],
   );
+  // Les cases tenues par un autre cheval que celui qui bouge : y passer, c'est sauter.
+  const occupied = useMemo(() => {
+    const keys = new Set<string>();
+    for (const placement of placements) {
+      if (apart.has(pawnKey(placement.seat, placement.pawn))) continue;
+      if (placement.position === STABLE || placement.position === HOME) continue;
+      keys.add(occupancyKey(placement.quadrant, placement.position, placement.pawn));
+    }
+    return keys;
+  }, [placements, apart]);
+  // Le haut de l'écran, exprimé dans le repère du plateau : un cheval mangé
+  // s'envole vers le haut pour tout le monde, quelle que soit la rotation.
+  const up = useMemo(() => {
+    const radians = (rotation * Math.PI) / 180;
+    return { x: -Math.sin(radians), y: -Math.cos(radians) };
+  }, [rotation]);
 
   // La dernière ligne droite : les marches restant devant un cheval en échelle
   // s'allument. Le calcul vit ici, avec les positions affichées, pour que
@@ -284,6 +302,8 @@ export function Board({ game, pawns, moves, beat, awaiting, onPick }: BoardProps
               radius={placement.position === HOME ? PAWN_RADIUS * HOME_SCALE : PAWN_RADIUS}
               boardRotation={rotation}
               accent={accentFor(beat, placement.seat, placement.pawn)}
+              travel={travelFor(beat, placement, occupied)}
+              up={up}
               playable={playable}
               aimed={playable && aimed === placement.pawn}
               home={placement.position === HOME}
@@ -867,20 +887,31 @@ function AimPath({ move, quadrant }: { move: LegalMove; quadrant: number }) {
 function layoutPawns(
   pawns: readonly (readonly number[])[],
   quadrantOf: (seat: number) => number,
+  apart: ReadonlySet<string> = NOBODY,
 ): Placement[] {
   const entries = pawns.flatMap((row, seat) =>
     row.map((position, pawn) => ({ seat, pawn, position, quadrant: quadrantOf(seat) })),
   );
 
+  // Un cheval « à part » ne compte pas dans l'occupation : il traverse la
+  // case (il saute par-dessus) ou il vient d'y être mangé. Il se pose au
+  // centre, et les autres ne s'écartent pas pour lui.
+  const placed: Placement[] = [];
+  const counted = entries.filter((entry) => {
+    if (!apart.has(pawnKey(entry.seat, entry.pawn))) return true;
+    const point = pawnPoint(entry.quadrant, entry.position, entry.pawn);
+    if (point !== null) placed.push({ ...entry, point });
+    return false;
+  });
+
   const totals = new Map<string, number>();
-  for (const entry of entries) {
+  for (const entry of counted) {
     const key = occupancyKey(entry.quadrant, entry.position, entry.pawn);
     totals.set(key, (totals.get(key) ?? 0) + 1);
   }
 
   const ranks = new Map<string, number>();
-  const placed: Placement[] = [];
-  for (const entry of entries) {
+  for (const entry of counted) {
     const key = occupancyKey(entry.quadrant, entry.position, entry.pawn);
     const rank = ranks.get(key) ?? 0;
     ranks.set(key, rank + 1);
@@ -888,6 +919,57 @@ function layoutPawns(
     if (point !== null) placed.push({ ...entry, point });
   }
   return placed;
+}
+
+const NOBODY: ReadonlySet<string> = new Set<string>();
+
+function pawnKey(seat: number, pawn: number): string {
+  return `${String(seat)}-${String(pawn)}`;
+}
+
+/**
+ * Les chevaux qui ne doivent pas pousser les autres à ce battement.
+ *
+ * - Le marcheur, sur une case de passage : il saute par-dessus l'occupant,
+ *   qui ne bouge pas (il s'écartait de 9 px puis revenait à chaque passage).
+ * - La victime d'une prise, dès l'arrivée du mangeur : il se pose au centre
+ *   de la case, pas décalé de 16 px au-dessus d'elle.
+ */
+function apartAt(beat: BeatView | null): Set<string> {
+  const apart = new Set<string>();
+  if (beat === null) return apart;
+  const event = beat.event;
+  if (event.type === 'pawn-moved' && beat.step !== undefined && beat.step.index < beat.step.count - 1) {
+    apart.add(pawnKey(event.seat, event.pawn));
+  }
+  if (beat.impact !== undefined) {
+    apart.add(pawnKey(beat.impact.seat, beat.impact.pawn));
+    if (event.type === 'pawn-moved') apart.add(pawnKey(event.seat, event.pawn));
+  }
+  return apart;
+}
+
+/**
+ * Le geste d'un cheval à ce battement : un pas, un saut par-dessus, une
+ * sortie d'écurie, une éjection — ou rien (`null`).
+ */
+function travelFor(
+  beat: BeatView | null,
+  placement: Placement,
+  occupied: ReadonlySet<string>,
+): PawnTravel | null {
+  if (beat === null) return null;
+  const event = beat.event;
+  const self = 'pawn' in event && event.seat === placement.seat && event.pawn === placement.pawn;
+  if (event.type === 'pawn-moved' && self) {
+    const key = occupancyKey(placement.quadrant, placement.position, placement.pawn);
+    const over = beat.step !== undefined && beat.step.index < beat.step.count - 1 && occupied.has(key);
+    return { kind: over ? 'saut' : 'pas', ms: Math.max(60, Math.round(Math.min(beat.hold, PACE.step) * 0.92)) };
+  }
+  if (event.type === 'pawn-out' && self) return { kind: 'sortie', ms: Math.round(Math.min(beat.hold * 0.7, 320)) };
+  if (event.type === 'pawn-home' && self) return { kind: 'pas', ms: Math.round(Math.min(beat.hold * 0.4, 300)) };
+  if (event.type === 'pawn-captured' && self) return { kind: 'prise', ms: Math.round(Math.min(beat.hold - 160, 650)) };
+  return null;
 }
 
 /** Le cheval qui bouge passe devant les autres : on le suit des yeux. */
@@ -902,6 +984,9 @@ function sortPawns(placements: readonly Placement[], beat: BeatView | null): Pla
 
 function accentFor(beat: BeatView | null, seat: number, pawn: number): PawnAccent | null {
   if (beat === null) return null;
+  if (beat.impact !== undefined && beat.impact.seat === seat && beat.impact.pawn === pawn) {
+    return { id: beat.id, type: 'pawn-impact' };
+  }
   const event = beat.event;
   switch (event.type) {
     case 'pawn-out':

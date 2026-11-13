@@ -88,6 +88,12 @@ export function withShownTurn(game: GameView, shown: ShownTurn | null): GameView
 export interface BeatView {
   id: number;
   event: GameEvent;
+  /** Temps de pose du battement : les mouvements s'y règlent. */
+  hold: number;
+  /** Rang du pas dans un trajet (`pawn-moved`). */
+  step?: { index: number; count: number };
+  /** Dernier pas d'une prise : la victime sous le mangeur. */
+  impact?: { seat: number; pawn: number };
 }
 
 interface StoreState {
@@ -287,7 +293,13 @@ export const useStore = create<StoreState>((set) => ({
       return {
         shown: handsOver && state.game !== null ? shownTurnOf(state.game) : state.shown,
         pawns: beat.move === null ? state.pawns : placePawn(state.pawns, beat.move),
-        beat: { id: nextId(), event },
+        beat: {
+          id: nextId(),
+          event,
+          hold: beat.hold,
+          ...(beat.step === undefined ? {} : { step: beat.step }),
+          ...(beat.impact === undefined ? {} : { impact: beat.impact }),
+        },
         roll:
           event.type === 'dice-rolled'
             ? {

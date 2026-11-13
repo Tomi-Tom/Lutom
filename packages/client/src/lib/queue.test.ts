@@ -13,7 +13,7 @@ import {
 } from '@lutom/engine';
 
 import { HOLD } from '../anim/tokens.js';
-import { PACE } from '@lutom/engine';
+import { displayMs, PACE } from '@lutom/engine';
 import { createSyncQueue, expand, type Beat, type Scheduler } from './queue.js';
 
 const room: RoomView = {
@@ -101,7 +101,22 @@ describe('expand', () => {
     const full = expand(payload(events));
     const quick = expand(payload(events), 0.25);
     expect(quick).toHaveLength(full.length);
-    expect(quick[2]?.hold).toBe(Math.round(HOLD['pawn-captured'] * 0.25));
+    const sum = (beats: Beat[]) => beats.reduce((total, beat) => total + beat.hold, 0);
+    expect(Math.abs(sum(quick) - sum(full) * 0.25)).toBeLessThanOrEqual(3);
+    expect(quick[2]?.hold).toBeLessThan(full[2]?.hold ?? 0);
+  });
+
+  it('joue le choc d’une prise sur le dernier pas, sans changer la durée totale', () => {
+    const events: GameEvent[] = [
+      { type: 'pawn-moved', seat: 0, pawn: 0, from: 0, to: 2, path: [1, 2] },
+      { type: 'pawn-captured', seat: 1, pawn: 3, by: 0 },
+    ];
+    const beats = expand(payload(events));
+    expect(beats[1]?.impact).toEqual({ seat: 1, pawn: 3 });
+    expect(beats[1]?.hold).toBe(PACE.captureImpact);
+    expect(beats[0]?.impact).toBeUndefined();
+    const total = beats.reduce((sum, beat) => sum + beat.hold, 0);
+    expect(total).toBe(displayMs(events));
   });
 
   it('atterrit quand même si le trajet est vide', () => {
