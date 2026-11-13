@@ -32,8 +32,13 @@ export function entreDansLEscalier(event: Deplacement, index: number): boolean {
   return avant !== undefined && avant < LADDER_START;
 }
 
-/** Au-delà, l'image est passée depuis longtemps : mieux vaut se taire. */
-export const RETARD_MAX_MS = 250;
+/**
+ * Au-delà, mieux vaut se taire. Large exprès : une machine qui rame dessine
+ * aussi l'image en retard, et le son qui l'attend reste juste. En partie
+ * réelle sur une machine lente (images de 200 à 450 ms pendant les jets 3D),
+ * une limite à 250 ms rendait muet un dé sur dix.
+ */
+export const RETARD_MAX_MS = 1000;
 
 type Planificateur = (son: () => void) => void;
 
