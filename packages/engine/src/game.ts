@@ -207,6 +207,16 @@ function applyRoll(state: GameState, rng: Rng): GameStep {
   const sixStreak = value === DIE_FACES ? state.sixStreak + 1 : 0;
   const rolled: GameState = { ...state, die: value, sixStreak, rerollIndex, phase: 'await-move' };
 
+  // Troisième 6 : le tour est annulé dès le dé, sans faire choisir un cheval
+  // pour rien (R86, R87, D3). Aucun cheval ne bouge, la main passe.
+  if (sixStreak >= MAX_SIX_STREAK) {
+    events.push(
+      { type: 'turn-cancelled', seat, reason: 'three-sixes' },
+      { type: 'turn-passed', seat, reason: 'no-move' },
+    );
+    return { state: passHand(rolled), events };
+  }
+
   if (legalMoves(rolled, seat, value).length === 0) {
     events.push({ type: 'turn-passed', seat, reason: 'no-move' });
     return { state: passHand(rolled), events };
@@ -225,8 +235,9 @@ function applyMove(state: GameState, pawn: number): GameStep {
     throw new IllegalActionError(`Coup illégal pour le cheval ${String(pawn)}`);
   }
 
-  // Troisième 6 : le coup est vérifié, puis annulé. Aucun événement de cheval
-  // n'est émis, il n'y a rien à annuler côté client (R86, R87, D3).
+  // Filet pour une partie enregistrée par un serveur plus ancien, qui laissait
+  // choisir un cheval sur le troisième 6 : le coup est vérifié, puis annulé.
+  // `applyRoll` ne produit plus cet état (R86).
   if (state.sixStreak >= MAX_SIX_STREAK) {
     return {
       state: passHand(state),

@@ -196,12 +196,13 @@ describe('relance et trois 6', () => {
     expect(state.rerollIndex).toBe(0);
   });
 
-  it('R85, R86, R87 — au 3e 6, le coup joué est annulé et la main passe', () => {
+  it('R85, R86, R87 — au 3e 6, le tour est annulé dès le dé et la main passe', () => {
     const state = scene({ pawns: [[22, -1, -1, -1], [-1, -1, -1, -1]], sixStreak: 2 });
-    const rolled = applyAction(state, { type: 'roll' }, scriptedRng([6])).state;
-    expect(rolled.sixStreak).toBe(3);
-    const step = applyAction(rolled, { type: 'move', pawn: 0 }, ZERO_RNG);
-    expect(kinds(step.events)).toEqual(['turn-cancelled', 'turn-passed']);
+    const step = applyAction(state, { type: 'roll' }, scriptedRng([6]));
+    // Aucune phase de coup : personne ne choisit un cheval pour rien.
+    expect(kinds(step.events)).toEqual(['dice-rolled', 'turn-cancelled', 'turn-passed']);
+    expect(step.events[1]).toEqual({ type: 'turn-cancelled', seat: 0, reason: 'three-sixes' });
+    expect(step.state.phase).toBe('await-roll');
     expect(step.state.pawns).toEqual(state.pawns);
     expect(step.state.current).toBe(1);
     expect(step.state.sixStreak).toBe(0);
@@ -209,23 +210,30 @@ describe('relance et trois 6', () => {
     expect(step.state.die).toBeNull();
   });
 
-  it('R86 — le 3e 6 annule aussi la capture et l’arrivée', () => {
-    // Le rouge en 10 prendrait le vert en 40, et le rouge en 61 rentrerait.
+  it('R86 — le 3e 6 ne laisse ni prendre ni rentrer', () => {
+    // Le rouge en 10 prendrait le vert en 44, et le rouge en 61 rentrerait.
     const state = scene({ pawns: [[10, 61, -1, -1], [44, -1, -1, -1]], sixStreak: 2 });
-    const rolled = applyAction(state, { type: 'roll' }, scriptedRng([6])).state;
-    const capture = applyAction(rolled, { type: 'move', pawn: 0 }, ZERO_RNG);
-    expect(capture.state.pawns).toEqual(state.pawns);
-    expect(kinds(capture.events)).not.toContain('pawn-captured');
+    const step = applyAction(state, { type: 'roll' }, scriptedRng([6]));
+    expect(step.state.pawns).toEqual(state.pawns);
+    expect(kinds(step.events)).not.toContain('pawn-captured');
   });
 
-  it('R88 — un 3e 6 sans coup légal ne produit pas turn-cancelled', () => {
+  it('R86 — une partie enregistrée en phase de coup sur un 3e 6 reste jouable', () => {
+    // État que laissait un serveur plus ancien : le coup est vérifié, puis annulé.
+    const state = { ...scene({ pawns: [[22, -1, -1, -1], [-1, -1, -1, -1]], sixStreak: 3 }), phase: 'await-move' as const, die: 6 };
+    const step = applyAction(state, { type: 'move', pawn: 0 }, ZERO_RNG);
+    expect(kinds(step.events)).toEqual(['turn-cancelled', 'turn-passed']);
+    expect(step.state.pawns).toEqual(state.pawns);
+  });
+
+  it('R88 — un 3e 6 sans coup légal annule le tour de la même façon', () => {
     const state = scene({
       options: { rebond: false, troisEssais: false },
       pawns: [[57, 58, 59, 60], [-1, -1, -1, -1]],
       sixStreak: 2,
     });
     const step = applyAction(state, { type: 'roll' }, scriptedRng([6]));
-    expect(kinds(step.events)).toEqual(['dice-rolled', 'turn-passed']);
+    expect(kinds(step.events)).toEqual(['dice-rolled', 'turn-cancelled', 'turn-passed']);
     expect(step.state.current).toBe(1);
   });
 
