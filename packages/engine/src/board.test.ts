@@ -174,7 +174,19 @@ describe('échelles et centre', () => {
     expect(() => ladderXY(0, LADDER + 1)).toThrow(RangeError);
   });
 
-  it('la grille logique porte bien 56 cases sur son pourtour', () => {
-    expect(4 * GRID - 4).toBe(TRACK);
+  it('la croix : chaque case du circuit est dans un bras de trois cases de large', () => {
+    const inArm = (value: number) => value > 6 * CELL && value < 9 * CELL;
+    for (const index of ALL_CASES) {
+      const { x, y } = caseXY(index);
+      expect(inArm(x) || inArm(y)).toBe(true);
+    }
+    // Les écuries sont dans les coins, hors des bras.
+    for (const quadrant of [0, 1, 2, 3]) {
+      for (let slot = 0; slot < STABLE_SLOTS; slot += 1) {
+        const { x, y } = stableXY(quadrant, slot);
+        expect(inArm(x) || inArm(y)).toBe(false);
+      }
+    }
+    expect(GRID).toBe(15);
   });
 });
