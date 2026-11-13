@@ -57,8 +57,17 @@ function unrefIfPossible(timer: Timer): void {
  * Le compteur repart à chaque action plutôt qu'à chaque tour : lancer puis
  * jouer sont deux décisions distinctes (R21), et un joueur qui relance sur un 6
  * ne doit pas être puni d'avoir bien joué.
+ *
+ * Vingt secondes, plus trente : le dé part tout seul à 6 s côté client, les
+ * 30 s ne servaient qu'au choix du coup, et à l'échéance le coup est désormais
+ * joué d'office (R94) plutôt que perdu.
  */
-export const TURN_TIMEOUT_MS = 30_000;
+export const TURN_TIMEOUT_MS = 20_000;
+/**
+ * Temps minimal rendu à la table quand un joueur revient après qu'elle s'est
+ * vidée : l'échéance reprend où elle en était, sans tomber à zéro.
+ */
+const MIN_RESUME_MS = 5_000;
 /**
  * Délai de grâce avant qu'un robot ne prenne la main d'un joueur déconnecté.
  * Assez long pour absorber une coupure de réseau, assez court pour ne pas
@@ -138,6 +147,11 @@ interface Room {
   game: GameState | null;
   turnTimer: Timer | null;
   turnDeadline: number | null;
+  /**
+   * Temps qui restait à la décision en cours quand la table s'est vidée ; il
+   * reprend au retour du premier joueur. `null` : rien de suspendu.
+   */
+  turnRemaining: number | null;
   botTimer: Timer | null;
   /** Origine de la création, pour le bridage. */
   origin: string;
@@ -319,6 +333,7 @@ export class RoomManager {
         game: entry.game,
         turnTimer: null,
         turnDeadline: null,
+        turnRemaining: null,
         botTimer: null,
         origin: entry.origin,
         // Personne ne regarde encore : le recyclage des tables abandonnées
@@ -360,6 +375,7 @@ export class RoomManager {
       game: null,
       turnTimer: null,
       turnDeadline: null,
+      turnRemaining: null,
       botTimer: null,
       origin,
       emptySince: null,
@@ -410,9 +426,9 @@ export class RoomManager {
         this.noticeAll(room, `${existing.name} est de retour et reprend sa main`, 'info');
       }
       this.endStandIn(existing);
-      // Le retour d'un joueur réveille la table : minuteries et robots
-      // repartent, y compris si plus personne n'était connecté.
-      this.armTimers(room);
+      // Le retour d'un joueur réveille la table si elle dormait, sans toucher
+      // à l'échéance de celui qui a la main.
+      this.refreshTimers(room);
       this.broadcast(room, []);
       return { code: room.code, playerId: existing.id, token: existing.token };
     }
@@ -605,8 +621,9 @@ export class RoomManager {
     if (room.players.every((candidate) => candidate.socketId === null)) {
       room.emptySince = Date.now();
     }
-    // Plus personne pour regarder : on suspend minuteries et robots.
-    this.armTimers(room);
+    // Plus personne pour regarder : on suspend minuteries et robots. Sinon,
+    // rien ne change pour celui qui a la main.
+    this.refreshTimers(room);
     this.broadcast(room, []);
   }
 
@@ -718,23 +735,68 @@ export class RoomManager {
   /** Recalcule les minuteries et diffuse le nouvel état après chaque action. */
   private afterGameChange(room: Room, events: GameEvent[]): void {
     if (room.game?.status === 'finished') room.status = 'finished';
-    this.armTimers(room);
+    this.armTurn(room);
     this.broadcast(room, events);
   }
 
   /**
-   * Arme ce qui doit tourner à cet instant : rien hors partie, rien quand plus
-   * personne ne regarde, sinon le compte à rebours de la décision en cours et,
-   * le cas échéant, le robot dont c'est le tour.
+   * Nouvelle décision : le compte à rebours repart plein.
+   *
+   * Seul un changement de l'état de jeu mène ici. La présence des autres
+   * (coupure, retour, remplaçant, départ) passe par `refreshTimers`, qui ne
+   * touche pas à l'échéance : un réseau qui flanche chez Bob ne doit pas
+   * rendre la main éternelle à Alice (constat 2 de l'audit des règles).
    */
-  private armTimers(room: Room): void {
+  private armTurn(room: Room): void {
     this.clearTimers(room);
+    room.turnRemaining = null;
     if (!room.game || room.status !== 'playing') return;
-    if (!this.hasAudience(room)) return;
-
-    room.turnDeadline = Date.now() + TURN_TIMEOUT_MS;
-    room.turnTimer = setTimeout(() => this.onTurnTimeout(room), TURN_TIMEOUT_MS);
+    if (!this.hasAudience(room)) {
+      room.turnRemaining = TURN_TIMEOUT_MS;
+      return;
+    }
+    this.startTurnClock(room, TURN_TIMEOUT_MS);
     this.scheduleBot(room);
+  }
+
+  /**
+   * La présence a changé : l'échéance en cours est conservée.
+   *
+   * Plus personne ne regarde : on suspend, en gardant le temps qui restait.
+   * Quelqu'un revient : on reprend avec ce temps-là. Le robot, lui, suit le
+   * siège : il part si le joueur courant passe en remplacement, s'efface s'il
+   * revient.
+   */
+  private refreshTimers(room: Room): void {
+    if (!room.game || room.status !== 'playing') {
+      this.clearTimers(room);
+      room.turnRemaining = null;
+      return;
+    }
+    if (!this.hasAudience(room)) {
+      if (room.turnDeadline !== null) {
+        room.turnRemaining = Math.max(0, room.turnDeadline - Date.now());
+      }
+      this.clearTimers(room);
+      return;
+    }
+    if (room.turnTimer === null) {
+      const left = room.turnRemaining ?? TURN_TIMEOUT_MS;
+      this.startTurnClock(room, Math.max(left, MIN_RESUME_MS));
+      room.turnRemaining = null;
+    }
+    const automated = this.isAutomated(this.playerAtSeat(room, room.game.current));
+    if (!automated && room.botTimer) {
+      clearTimeout(room.botTimer);
+      room.botTimer = null;
+    }
+    if (automated && !room.botTimer) this.scheduleBot(room);
+  }
+
+  private startTurnClock(room: Room, ms: number): void {
+    if (room.turnTimer) clearTimeout(room.turnTimer);
+    room.turnDeadline = Date.now() + ms;
+    room.turnTimer = setTimeout(() => this.onTurnTimeout(room), ms);
   }
 
   private clearTimers(room: Room): void {
@@ -746,11 +808,11 @@ export class RoomManager {
   }
 
   /**
-   * Le joueur n'a pas répondu : la main passe.
+   * Le joueur n'a pas répondu : son coup est joué d'office.
    *
-   * On ne joue pas à sa place — aux petits chevaux, un coup choisi au hasard
-   * peut renvoyer un allié ou gâcher une arrivée. Le moteur expose `timeoutTurn`
-   * exactement pour ça (R94, D15).
+   * Perdre la main punissait surtout un 6, qui l'aurait fait rejouer, et le
+   * remplaçant d'un absent jouait déjà. Le moteur joue le coup du robot, sans
+   * écart, et lance le dé au besoin (R94, D15).
    */
   private onTurnTimeout(room: Room): void {
     room.turnTimer = null;
@@ -758,9 +820,13 @@ export class RoomManager {
     const seat = room.game.current;
     const player = this.playerAtSeat(room, seat);
     try {
-      const step = timeoutTurn(room.game, seat);
+      const step = timeoutTurn(room.game, seat, rng);
       room.game = step.state;
-      this.noticeAll(room, `${player?.name ?? 'Le joueur'} n’a pas joué à temps`, 'info');
+      this.noticeAll(
+        room,
+        `${player?.name ?? 'Le joueur'} n’a pas joué à temps : coup joué d’office`,
+        'info',
+      );
       this.afterGameChange(room, step.events);
     } catch (error) {
       // Un dépassement mal placé ne doit jamais faire tomber le serveur.
@@ -816,7 +882,7 @@ export class RoomManager {
       player.token = randomUUID();
       if (room.hostId === player.id) room.hostId = this.nextHost(room, player);
       this.noticeAll(room, `${player.name} a quitté la table, un robot prend sa place`, 'info');
-      this.armTimers(room);
+      this.refreshTimers(room);
       this.broadcast(room, []);
       return;
     }
@@ -845,7 +911,7 @@ export class RoomManager {
     if (player.socketId !== null || room.status !== 'playing') return;
     player.standIn = true;
     this.noticeAll(room, `${player.name} est déconnecté, un robot joue à sa place`, 'info');
-    this.armTimers(room);
+    this.refreshTimers(room);
     this.broadcast(room, []);
   }
 
