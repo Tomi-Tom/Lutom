@@ -12,7 +12,7 @@
  * temps de lire passe pour un bug.
  */
 
-import type { GameEvent, RoomOptions } from '@lutom/engine';
+import { PACE, type GameEvent, type RoomOptions } from '@lutom/engine';
 import type { Transition } from 'motion/react';
 
 /**
@@ -84,53 +84,28 @@ export const SPRING = {
 /**
  * Temps d'affichage d'un pas de trajet, en millisecondes.
  *
- * `path` peut compter jusqu'à six cases, plus la descente d'un rebond : à ce
- * rythme le plus long trajet tient sous une seconde et demie, ce qui reste
- * dans le tempo d'un jeu de plateau vif.
+ * Le tempo vit dans le moteur (`@lutom/engine`, `pacing.ts`) : le serveur et la
+ * file d'affichage comptent les mêmes battements. Ces deux tables n'en sont que
+ * des lectures, pour les signatures qui doivent tenir dans leur battement.
  */
-export const STEP_MS = 115;
+export const STEP_MS = PACE.step;
 
 /**
- * Temps de lecture de chaque évènement du moteur, en millisecondes.
- *
- * La table est exhaustive par construction : ajouter un évènement au moteur
- * cesse de compiler tant qu'on ne lui a pas donné son temps de pose.
+ * Temps de lecture de chaque évènement du moteur, en millisecondes : durée
+ * totale du battement, telle que `eventHoldsMs` la donne (premier lancer, prise
+ * impact compris). La table est exhaustive par construction.
  */
 export const HOLD: Record<GameEvent['type'], number> = {
-  /**
-   * Le dé doit rouler, s'immobiliser, **puis se laisser lire**.
-   *
-   * 760 ms paraissaient suffisants tant qu'on comptait la pose entière ; mais le
-   * roulement en consomme la moitié, et il ne restait qu'un tiers de seconde
-   * avec la face visible — le temps de comprendre que le dé s'est arrêté, il
-   * avait disparu. Le joueur ne relit pas un dé : il le voit ou il l'a raté.
-   *
-   * D'où les 1 500 ms — et d'où les 12,4 minutes par partie pendant lesquelles
-   * la table était floutée par le voile du dé. Le voile est parti (tâche 5.7),
-   * le dé roule dans son coin et le plateau reste lisible : la pose n'a donc
-   * plus à couvrir une scène qui prend l'écran, seulement à laisser lire un
-   * chiffre. Elle suit désormais la mise en scène, 700 ms, plus la marge de
-   * lecture qui empêche un lancer de chasser le précédent.
-   */
-  'dice-rolled': 780,
-  /** Un cheval qui sort jaillit de l'écurie : bref, mais visible. */
-  'pawn-out': 380,
-  /** Pause d'arrivée, une fois le dernier pas du trajet joué. */
-  'pawn-moved': 220,
-  /** Le demi-tour au centre mérite qu'on s'arrête dessus. */
-  'pawn-bounced': 420,
-  /** Se faire manger est l'évènement le plus violent du jeu. */
-  'pawn-captured': 640,
-  /** Un cheval rentré, c'est un quart de la victoire. */
-  'pawn-home': 700,
-  /** « Vous rejouez » : l'information change ce que le joueur doit faire. */
-  'extra-turn': 480,
-  /** Coup annulé au troisième 6 : sans pause, on croit à un bug. */
-  'turn-cancelled': 950,
-  /** Main passée faute de coup jouable. */
-  'turn-passed': 520,
-  /** Fin de partie : on tient l'écran avant le tableau final. */
-  'game-end': 900,
+  'dice-rolled': PACE.roll,
+  'pawn-out': PACE.out,
+  'pawn-moved': PACE.arrive,
+  'pawn-bounced': PACE.bounce,
+  'pawn-captured': PACE.captureImpact + PACE.captureReturn,
+  'pawn-home': PACE.home,
+  'extra-turn': PACE.extraTurn,
+  'turn-cancelled': PACE.cancelled,
+  'turn-passed': PACE.passed,
+  'game-end': PACE.gameEnd,
 };
 
 /** Durée de vie d'un message éphémère, en millisecondes. */

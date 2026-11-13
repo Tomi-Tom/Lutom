@@ -28,7 +28,7 @@ export interface TimerBarProps {
 }
 
 /** En deçà, le tour devient pressant et la barre vire au rouge. */
-const URGENT_MS = 8_000;
+const URGENT_MS = 6_000;
 
 export function TimerBar({
   deadline,
