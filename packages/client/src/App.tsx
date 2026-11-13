@@ -261,12 +261,7 @@ function NoticeCard({ notice, onDone }: { notice: Notice; onDone: () => void }) 
       animate={{ y: 0, opacity: 1, scale: 1 }}
       exit={{ y: -8, opacity: 0, scale: 0.96 }}
       transition={SPRING.badge}
-      className="pointer-events-auto rounded-xl px-4 py-2.5 text-sm font-semibold"
-      style={{
-        background: notice.tone === 'error' ? 'var(--danger)' : 'var(--color-ardoise-700)',
-        color: notice.tone === 'error' ? '#fff' : 'var(--ink-hi)',
-        boxShadow: 'var(--lift-3)',
-      }}
+      className={`avis-papier pointer-events-auto${notice.tone === 'error' ? ' avis-erreur' : ''}`}
       role="status"
     >
       {notice.message}
