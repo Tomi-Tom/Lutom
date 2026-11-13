@@ -26,7 +26,7 @@ import { TurnBanner } from '../components/TurnBanner.js';
 import { AmbianceToggle } from '../components/AmbianceToggle.js';
 import { move as playPawn, leaveTable, roll as rollDice } from '../lib/actions.js';
 import { seatSide, useSquareArea, useViewport, type Side } from '../lib/layout.js';
-import { campAtSeat, nameAtSeat, selectMe, useStore } from '../lib/store.js';
+import { campAtSeat, nameAtSeat, selectMe, useStore, withShownTurn } from '../lib/store.js';
 
 /**
  * Encombrement réservé à un panneau de joueur autour du plateau, en pixels.
@@ -47,6 +47,15 @@ const SEAT_WIDTH = 168;
 /** L'ardoise fine du haut et du bas : la forme resserrée du panneau, mesurée. */
 const SEAT_HEIGHT = 52;
 const SEAT_GAP = 8;
+
+/** Les évènements où un cheval bouge : le choix est fait, la table raconte. */
+const PAWN_EVENTS: ReadonlySet<string> = new Set([
+  'pawn-out',
+  'pawn-moved',
+  'pawn-bounced',
+  'pawn-captured',
+  'pawn-home',
+]);
 
 export function Table({ room }: { room: RoomView }) {
   const game = useStore((state) => state.game);
@@ -70,11 +79,19 @@ export function Table({ room }: { room: RoomView }) {
 
   const mySeat = game.seat;
   const myQuadrant = game.quadrants[mySeat] ?? 0;
-  const playing = game.status === 'playing';
   const standIn = me?.standIn ?? false;
-  const mine = playing && game.current === mySeat && !standIn;
-  const ready = mine && !syncing;
+  // Deux tours, comme deux positions : `game` dit qui **peut** agir, le tour
+  // affiché (`told`) dit à qui la table **raconte** que c'est. Tout ce qui se
+  // voit — bandeau, panneau actif, cadre du plateau, minuterie — lit le
+  // second ; seule l'autorisation d'agir lit le premier.
+  const told = withShownTurn(game, shown);
+  const playing = told.status === 'playing';
+  const mine = playing && told.current === mySeat && !standIn;
+  const ready = game.status === 'playing' && game.current === mySeat && !standIn && !syncing;
   const moves = ready && game.phase === 'await-move' ? dedupeEquivalentMoves(game.legalMoves) : [];
+  // La minuterie ne court que pour le tour que l'on voit, une fois le récit
+  // rattrapé : le serveur arme son échéance à la fin de l'affichage.
+  const timerWaiting = syncing || told.current !== game.current;
 
   const seats = Array.from({ length: game.playerCount }, (_, seat) => seat);
   const sideOf = (seat: number): Side => seatSide(game.quadrants[seat] ?? seat, myQuadrant);
@@ -88,10 +105,11 @@ export function Table({ room }: { room: RoomView }) {
         player={room.players.find((player) => player.seat === seat)}
         camp={campAtSeat(game, seat)}
         positions={pawns[seat] ?? []}
-        isTurn={playing && game.current === seat}
+        isTurn={playing && told.current === seat}
         isMe={seat === mySeat}
         compact={compact || mince}
         deadline={room.turnDeadline}
+        timerWaiting={timerWaiting}
         offset={clockOffset}
         turnDurationMs={room.turnDurationMs}
         roll={roll !== null && roll.seat === seat ? roll : null}
@@ -185,19 +203,21 @@ export function Table({ room }: { room: RoomView }) {
 
         <div className="lutom-actions mx-auto flex w-[min(28rem,100%)] flex-col gap-2">
           <TurnBanner
-            game={game}
+            game={told}
             room={room}
-            camp={campAtSeat(game, game.current)}
-            name={nameAtSeat(room, game.current)}
+            camp={campAtSeat(game, told.current)}
+            name={nameAtSeat(room, told.current)}
             roll={roll}
             mine={mine}
             offset={clockOffset}
+            timerWaiting={timerWaiting}
+            acting={beat !== null && PAWN_EVENTS.has(beat.event.type)}
           />
           <ActionZone
             playing={playing}
             mine={mine}
             standIn={standIn}
-            rolling={game.phase === 'await-roll'}
+            rolling={told.phase === 'await-roll'}
             syncing={syncing}
             moves={moves}
             camp={campAtSeat(game, mySeat)}
