@@ -15,10 +15,8 @@ import { dedupeEquivalentMoves, type NoticePayload, type SyncPayload } from '@lu
 import { Rideau } from '@tombp/arcade';
 
 import {
-  ANNOUNCEMENT_MS,
   AUTO_MOVE_MS,
   AUTO_ROLL_MS,
-  NOTICE_MS,
   prefersReducedMotion,
   REDUCED_TEMPO,
   SPRING,
@@ -29,7 +27,8 @@ import { joinTable, move, roll } from './lib/actions.js';
 import { loadName, loadToken } from './lib/identity.js';
 import { createSyncQueue } from './lib/queue.js';
 import { useRoute } from './lib/router.js';
-import { campAtSeat, selectMe, useStore, type Announcement, type Notice } from './lib/store.js';
+import { Announcements, Notices } from './components/Annonces.js';
+import { selectMe, useStore } from './lib/store.js';
 import { socket } from './lib/socket.js';
 import { Home } from './screens/Home.js';
 import { Lobby } from './screens/Lobby.js';
@@ -133,10 +132,16 @@ export function App() {
         recouvrait précisément le geste qu'il commentait. Le haut ne porte que
         des étiquettes de sièges, déjà lues.
       */}
-      <div className="pointer-events-none fixed inset-x-0 top-4 z-110 flex flex-col items-center gap-2 px-4">
-        <Announcements />
-        <Notices />
-      </div>
+      {/* À la table, annonces et avis ont leur place réservée (`AnnouncementSlot`
+          dans `Table`) : posés en haut de l'écran, ils couvraient le siège
+          d'en face — à deux joueurs, le seul adversaire — et le bouton du son.
+          Hors table, ils tombent du haut comme avant. */}
+      {(room === null || room.status === 'lobby') && (
+        <div className="pointer-events-none fixed inset-x-0 top-4 z-110 flex flex-col items-center gap-2 px-4">
+          <Announcements />
+          <Notices />
+        </div>
+      )}
 
       {/* Une partie finie doit pouvoir se quitter sans passer par la barre
           d'adresse. Ce retour vivait ici ; il vit désormais dans `<EcranFin>`
@@ -221,115 +226,4 @@ function useAutoPace(): void {
     const timer = setTimeout(() => void move(pawn), AUTO_MOVE_MS);
     return () => clearTimeout(timer);
   }, [active, phase, onlyMove]);
-}
-
-function Notices() {
-  const notices = useStore((state) => state.notices);
-  const dismiss = useStore((state) => state.dismissNotice);
-  return (
-    <div className="flex flex-col items-center gap-2">
-      <AnimatePresence initial={false}>
-        {notices.map((notice) => (
-          <NoticeCard key={notice.id} notice={notice} onDone={() => dismiss(notice.id)} />
-        ))}
-      </AnimatePresence>
-    </div>
-  );
-}
-
-function NoticeCard({ notice, onDone }: { notice: Notice; onDone: () => void }) {
-  useEffect(() => {
-    const timer = setTimeout(onDone, NOTICE_MS);
-    return () => clearTimeout(timer);
-  }, [onDone]);
-
-  return (
-    <motion.div
-      layout
-      initial={{ y: -16, opacity: 0, scale: 0.96 }}
-      animate={{ y: 0, opacity: 1, scale: 1 }}
-      exit={{ y: -8, opacity: 0, scale: 0.96 }}
-      transition={SPRING.badge}
-      className="pointer-events-auto rounded-xl px-4 py-2.5 text-sm font-semibold"
-      style={{
-        background: notice.tone === 'error' ? 'var(--danger)' : 'var(--color-ardoise-700)',
-        color: notice.tone === 'error' ? '#fff' : 'var(--ink-hi)',
-        boxShadow: 'var(--lift-3)',
-      }}
-      role="status"
-    >
-      {notice.message}
-    </motion.div>
-  );
-}
-
-function Announcements() {
-  const announcements = useStore((state) => state.announcements);
-  const dismiss = useStore((state) => state.dismissAnnouncement);
-  return (
-    <div className="flex flex-col items-center gap-2">
-      <AnimatePresence initial={false}>
-        {announcements.map((announcement) => (
-          <AnnouncementCard
-            key={announcement.id}
-            announcement={announcement}
-            onDone={() => dismiss(announcement.id)}
-          />
-        ))}
-      </AnimatePresence>
-    </div>
-  );
-}
-
-function AnnouncementCard({
-  announcement,
-  onDone,
-}: {
-  announcement: Announcement;
-  onDone: () => void;
-}) {
-  const game = useStore((state) => state.game);
-  useEffect(() => {
-    const timer = setTimeout(onDone, ANNOUNCEMENT_MS);
-    return () => clearTimeout(timer);
-  }, [onDone]);
-
-  const camp = announcement.seat === null ? null : campAtSeat(game, announcement.seat);
-  const accent =
-    announcement.tone === 'bad'
-      ? 'var(--danger)'
-      : announcement.tone === 'good'
-        ? 'var(--good)'
-        : 'var(--laiton)';
-
-  return (
-    <motion.div
-      layout
-      initial={{ y: -18, opacity: 0, scale: 0.94 }}
-      animate={{ y: 0, opacity: 1, scale: 1 }}
-      exit={{ y: -12, opacity: 0, scale: 0.94 }}
-      transition={SPRING.badge}
-      className="flex items-center gap-3 rounded-2xl px-4 py-2.5"
-      style={{
-        background: 'var(--color-ardoise-800)',
-        boxShadow: `var(--lift-3), inset 0 0 0 1px ${camp?.color ?? accent}`,
-      }}
-      role="status"
-    >
-      {camp !== null && (
-        <span
-          className="lacquer size-4 shrink-0"
-          style={{ background: `radial-gradient(120% 120% at 32% 24%, ${camp.color}, ${camp.shade})` }}
-        />
-      )}
-      <span className="text-sm font-bold" style={{ color: accent }}>
-        {announcement.text}
-      </span>
-      {announcement.detail !== null && (
-        <span className="text-xs" style={{ color: 'var(--ink-lo)' }}>
-          {announcement.detail}
-        </span>
-      )}
-    </motion.div>
-  );
 }
