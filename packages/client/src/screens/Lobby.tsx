@@ -17,6 +17,7 @@ import { BoutonSon } from '@tombp/arcade';
 
 import { FORMULES, formuleActive, type Formule } from '../anim/formules.js';
 import { campOf, OPTION_COPY, optionBlockedBy, SPRING } from '../anim/tokens.js';
+import { AmbianceToggle } from '../components/AmbianceToggle.js';
 import {
   addBot,
   chooseSeat,
@@ -86,6 +87,7 @@ export function Lobby({ room }: { room: RoomView }) {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <AmbianceToggle />
             <BoutonSon />
             <button
               type="button"
