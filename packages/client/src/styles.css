@@ -214,6 +214,34 @@ svg [role='button'] {
   grid-area: actions;
 }
 
+/**
+ * La table en 16:9 : le plateau et ses sièges, puis une colonne fixe.
+ *
+ * Avant, le plateau ne prenait que 56 % de la hauteur en 1280×720 et 41 % de
+ * la largeur restait du feutre vide de chaque côté : l'en-tête et une rangée
+ * d'actions `auto` sous le plateau mangeaient la hauteur, la seule qui compte
+ * pour un carré. L'en-tête flotte désormais dans les coins, le dé, le tour et
+ * le geste vivent dans la colonne de droite, et le plateau prend 81 à 87 % de
+ * la hauteur (584 px en 1280×720, 944 px en 1920×1080).
+ */
+.lutom-large {
+  --colonne: clamp(16.5rem, 20vw, 23rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--colonne);
+  grid-template-rows: minmax(0, 1fr);
+  column-gap: 1rem;
+  padding: 0.5rem max(1rem, env(safe-area-inset-right)) 0.5rem max(1rem, env(safe-area-inset-left));
+}
+
+.lutom-large-plateau {
+  min-width: 0;
+}
+
+.lutom-colonne {
+  /* L'en-tête flotte au-dessus : la colonne s'en écarte, le plateau non. */
+  padding-top: 3.5rem;
+}
+
 @media (orientation: landscape) and (max-height: 560px) {
   .lutom-corps {
     column-gap: 0.75rem;
