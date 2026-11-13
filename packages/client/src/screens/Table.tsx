@@ -136,6 +136,7 @@ export function Table({ room }: { room: RoomView }) {
           offset={clockOffset}
           timerWaiting={timerWaiting}
           acting={beat !== null && PAWN_EVENTS.has(beat.event.type)}
+          ending={beat !== null && beat.event.type === 'game-end' ? nameAtSeat(room, beat.event.winner) : null}
         />
       </div>
 
@@ -174,6 +175,8 @@ export function Table({ room }: { room: RoomView }) {
           camp={campAtSeat(game, mySeat)}
           onPick={(pawn) => void playPawn(pawn)}
           onAim={setAim}
+          // Ce qui se passe vraiment pendant que la table rattrape le serveur.
+          syncLabel={beat === null || beat.event.type === 'dice-rolled' ? 'Le dé se pose…' : 'La table joue…'}
         />
       </div>
 
@@ -214,7 +217,9 @@ function ActionZone({
   camp,
   onPick,
   onAim,
+  syncLabel,
 }: {
+  syncLabel: string;
   playing: boolean;
   mine: boolean;
   standIn: boolean;
@@ -264,7 +269,7 @@ function ActionZone({
   // panne. On dit ce qui se passe vraiment.
   if (syncing) {
     return (
-      <p className="action-note">Le dé se pose…</p>
+      <p className="action-note">{syncLabel}</p>
     );
   }
 
