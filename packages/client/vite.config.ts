@@ -21,8 +21,10 @@ export default defineConfig({
     host: true,
     port: 5174,
     proxy: {
-      '/socket.io': {
-        target: 'http://localhost:3002',
+      // Le salon local (`npm run dev`, port 3002) : le client vise l'origine
+      // de la page en développement, Vite fait le reste.
+      '/ws': {
+        target: 'ws://localhost:3002',
         ws: true,
       },
     },

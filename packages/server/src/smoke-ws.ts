@@ -2,7 +2,7 @@
  * Scénario de bout en bout sur le canal natif.
  *
  * Il vérifie ce que les tests unitaires ne peuvent pas : qu'un vrai client
- * parle bien au serveur à travers le nouveau transport, accusés compris — y
+ * parle bien au serveur à travers le canal, accusés compris — y
  * compris les refus, et y compris les sièges de robots, qui sont la
  * particularité de Lutom : la table se compose siège par siège avant de partir.
  *
@@ -60,7 +60,6 @@ async function main(): Promise<void> {
   if (external !== undefined && external.length > 0) {
     url = external;
   } else {
-    process.env.LUTOM_NATIVE_CHANNEL = '1';
     // Les robots réfléchissent vite : la sonde ne teste pas leur temporisation.
     process.env.LUTOM_BOT_DELAY_MS ??= '30';
     server = createLutomServer();
