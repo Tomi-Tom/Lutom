@@ -23,10 +23,10 @@ coche les règles de sa famille, on invite par un lien, et on lance le dé.
 
 ```bash
 npm install
-npm run dev        # serveur sur 3002, client sur http://localhost:5174
+npm run dev        # salon local sur 3002, client sur http://localhost:5174
 npm run build      # moteur puis client
-npm test           # les tests du moteur
-npm run typecheck  # les trois paquets
+npm test           # les tests du moteur, du salon et du client
+npm run typecheck  # les quatre paquets
 ```
 
 ## Structure
@@ -37,12 +37,30 @@ packages/engine/   Les règles. TypeScript pur, sans dépendance, sans réseau.
                    liste des évènements qui décrivent ce qui vient de se passer.
 packages/server/   L'autorité. Tables, sièges, robots, minuteries, et le tirage
                    des dés. Valide chaque coup contre le moteur.
+                   Partagée avec le Worker, plus un salon Node local.
 packages/client/   L'affichage. Ne décide de rien, se contente de mettre en
                    scène les évènements que le serveur lui envoie.
-api/socket.ts      Point d'entrée temps réel pour l'hébergement en fonctions.
+packages/worker/   Le salon en production : Worker Cloudflare + Durable Object.
 docs/RULES.md      Les règles numérotées R1 à R153. Les tests les citent.
 docs/DECISIONS.md  Les arbitrages, et ce qui est volontairement hors périmètre.
 ```
+
+## Où vit une partie
+
+La page est servie par Vercel, rebâtie à chaque poussée sur `main` ; son build
+pose `VITE_CHANNEL_URL` (dans `vercel.json`), l'adresse du Worker Cloudflare
+`lutom-salon`. Les tables vivent dans un seul Durable Object, qui importe le
+câblage (`wire.ts`), le gestionnaire et la façade `ChannelIO` de
+`@lutom/server` tels quels, et range les tables dans son stockage. Le canal est
+un WebSocket nu sur `/ws`.
+
+En développement, `npm run dev` lance un petit salon Node sur `ws` (port 3002,
+`packages/server/src/app.ts`) qui monte la même façade et le même câblage : le
+protocole est identique à celui du Worker. Vite relaie `/ws` jusqu'à lui, le
+client n'a rien à configurer.
+
+Le worker se déploie depuis `packages/worker` (`npx wrangler deploy`) ; sa santé
+se lit sur `https://lutom-salon.yamstom-worker.workers.dev/health`.
 
 ## Comment c'est tenu
 
