@@ -15,7 +15,6 @@
     "dev:server": "npm run dev -w @lutom/server",
     "dev:client": "npm run dev -w @lutom/client",
     "build": "npm run build -w @lutom/engine && npm run build -w @lutom/client",
-    "start": "npm run start -w @lutom/server",
     "test": "npm run test -w @lutom/engine && npm run test -w @lutom/server && npm run test -w @lutom/client",
     "typecheck": "npm run build -w @lutom/engine && npm run typecheck -w @lutom/engine && npm run typecheck -w @lutom/server && npm run typecheck -w @lutom/client && npm run typecheck -w @lutom/worker",
     "smoke:endurance": "npm run smoke:endurance -w @lutom/server"

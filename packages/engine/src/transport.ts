@@ -1,11 +1,9 @@
 /**
  * Le cadrage des messages du canal temps réel.
  *
- * Socket.IO apportait ce cadrage sans qu'on y pense : un nom d'évènement, une
- * charge utile, et un accusé corrélé à la demande. Il ne tourne pas sur un
- * Worker, alors que le WebSocket natif existe dans tous les hébergements
- * envisageables — y compris ceux qui n'imposent aucune durée maximale à une
- * connexion, ce qui est toute la raison de ce fichier : une partie de petits
+ * Un nom d'évènement, une charge utile, et un accusé corrélé à la demande, sur
+ * un WebSocket nu : il existe aussi bien sous Node que dans un Worker, où
+ * aucune durée maximale n'est imposée à une connexion — une partie de petits
  * chevaux à quatre dépasse allègrement les 300 s d'une invocation de fonction.
  *
  * Trois cadres suffisent à toute la conversation de Lutom :
@@ -63,9 +61,8 @@ export type ServerFrame = AckFrame | EventFrame;
  * Taille maximale d'un message, en octets.
  *
  * Un cadre plus gros est rejeté **avant analyse** : refuser après avoir
- * parcouru dix mégaoctets de JSON, c'est offrir la dépense à l'attaquant. La
- * valeur reprend celle que Socket.IO tenait déjà (`maxHttpBufferSize`) : aucun
- * message légitime de Lutom ne dépasse quelques centaines d'octets.
+ * parcouru dix mégaoctets de JSON, c'est offrir la dépense à l'attaquant.
+ * Aucun message légitime de Lutom ne dépasse quelques centaines d'octets.
  */
 export const MAX_FRAME_BYTES = 16 * 1024;
 

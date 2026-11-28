@@ -1,7 +1,7 @@
 /**
  * Le câblage du jeu, indépendant du transport.
  *
- * Le même code sert Socket.IO et le canal WebSocket natif : ce qui suit ne
+ * Le même code sert le salon Node local et le Durable Object : ce qui suit ne
  * connaît de son serveur que trois gestes — écouter les connexions, écouter un
  * évènement, émettre vers une cible. C'est ce qui permet de déplacer le salon
  * dans un Durable Object, où aucune connexion n'est bornée dans le temps, sans
@@ -9,22 +9,34 @@
  * tromper sur un évènement, un accusé ou un siège.
  */
 
-import type { Server as IOServer } from 'socket.io';
-
 import type { Ack, ClientToServerEvents, ServerToClientEvents } from '@lutom/engine';
 
 import { RoomError, RoomManager, type RoomManagerConfig, type RoomStore } from './rooms.js';
 
+/** Ce que le client peut envoyer, plus la coupure. */
+type Listeners = ClientToServerEvents & { disconnect: () => void };
+
+type Emit = <E extends keyof ServerToClientEvents>(
+  event: E,
+  ...args: Parameters<ServerToClientEvents[E]>
+) => void;
+
+/** Une connexion, du point de vue du câblage. */
+export interface GameSocket {
+  readonly id: string;
+  handshake: { address: string; headers: Record<string, unknown> };
+  on: <E extends keyof Listeners>(event: E, handler: Listeners[E]) => void;
+}
+
 /**
- * Le serveur, tel que ce câblage le voit.
- *
- * On garde les types de Socket.IO, en **import de type seulement** : ils sont
- * effacés à la compilation, donc rien du paquet `socket.io` n'atteint le
- * Worker, et le corps du câblage conserve exactement le typage qu'il avait. La
- * façade posée sur le canal natif se présente sous ce type par un cast — elle
- * en implémente la petite part réellement utilisée.
+ * Le serveur, tel que ce câblage le voit : la petite part d'une API de type
+ * Socket.IO réellement utilisée. `ChannelIO` la pose sur le canal natif,
+ * aussi bien sous Node que dans le Durable Object.
  */
-export type MinimalIO = IOServer<ClientToServerEvents, ServerToClientEvents>;
+export interface MinimalIO {
+  on: (event: 'connection', handler: (socket: GameSocket) => void) => void;
+  to: (target: string) => { emit: Emit };
+}
 
 /** Ce qu'un hôte tient une fois le jeu câblé. */
 export interface Wired {

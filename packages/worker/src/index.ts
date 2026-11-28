@@ -124,9 +124,8 @@ export default {
       return Response.json({ ok: true });
     }
 
-    // Le chemin du canal est celui du canal, et rien ne l'écrase : sur un hôte
-    // séparé, la variable qui décrit où vit Socket.IO n'a rien à dire ici. Un
-    // jeu voisin a payé cette confusion en production.
+    // Le chemin du canal est celui du canal, et rien ne l'écrase : un jeu
+    // voisin a payé en production un chemin écrasé par une variable de build.
     if (url.pathname !== CHANNEL_PATH) {
       return new Response('Rien ici', { status: 404 });
     }

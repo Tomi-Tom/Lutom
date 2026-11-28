@@ -1,14 +1,13 @@
 /**
- * Une façade minimale compatible Socket.IO, posée sur le canal natif.
+ * Une façade minimale, dans les termes de Socket.IO, posée sur le canal natif.
  *
  * ## Pourquoi une façade plutôt qu'un portage
  *
- * Socket.IO ne tourne pas sur un Worker, et c'est la seule chose qui empêche de
- * sortir le socket des fonctions — où une connexion n'est plafonnée à 300 s que
- * parce qu'elle vit dans une invocation. Mais réécrire l'aiguillage du jeu,
- * c'est onze occasions de se tromper sur un évènement, un accusé ou un siège.
+ * Le câblage du jeu (`wire.ts`) est écrit dans les termes de Socket.IO, qui a
+ * servi Lutom avant le Worker. Le réécrire, c'eût été onze occasions de se
+ * tromper sur un évènement, un accusé ou un siège.
  *
- * On imite donc la petite part de Socket.IO que ce serveur utilise réellement —
+ * On imite donc la petite part de cette API que le câblage utilise réellement —
  * `io.on('connection')`, `socket.on(event, (payload, ack) => …)`,
  * `io.to(cible).emit(…)` — et `wire.ts` est réutilisé **tel quel**. Ce qui
  * n'est pas imité n'existe pas ici : ni salles automatiques, ni espaces de

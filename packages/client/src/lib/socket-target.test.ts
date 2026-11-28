@@ -1,72 +1,34 @@
 /**
  * Où le client va chercher le canal temps réel.
  *
- * Trois hébergements, trois réponses, et c'est la seule chose qui change quand
- * on déplace le serveur — d'où une fonction pure, décidée au build et testable
- * sans monter le moindre socket.
+ * C'est la seule chose qui change entre le développement et la production —
+ * d'où des fonctions pures, décidées au build et testables sans monter le
+ * moindre socket.
  */
 
 import { describe, expect, it } from 'vitest';
 
-import { CHANNEL_PATH, SOCKET_PATH_FUNCTIONS, SOCKET_PATH_STANDALONE } from '@lutom/engine';
+import { CHANNEL_PATH } from '@lutom/engine';
 
-import { socketTarget } from './socket-target.js';
+import { channelBase } from './socket-target.js';
 
-describe('cible du canal temps réel', () => {
-  it('reste sur la même origine quand rien n’est configuré', () => {
-    expect(socketTarget({})).toEqual({ url: undefined, path: SOCKET_PATH_STANDALONE });
+describe('hôte du salon', () => {
+  it('reste sur la même origine quand rien n’est configuré (Vite relaie /ws)', () => {
+    expect(channelBase({}, 'http://localhost:5174')).toBe('http://localhost:5174');
   });
 
-  it('suit le chemin imposé par un hébergement en fonctions', () => {
-    expect(socketTarget({ VITE_SOCKET_PATH: SOCKET_PATH_FUNCTIONS })).toEqual({
-      url: undefined,
-      path: SOCKET_PATH_FUNCTIONS,
-    });
-  });
-
-  it('vise un serveur séparé quand on lui en donne l’adresse', () => {
-    expect(socketTarget({ VITE_CHANNEL_URL: 'https://lutom.example.workers.dev' })).toEqual({
-      url: 'https://lutom.example.workers.dev',
-      // Une adresse séparée veut dire canal natif : son chemin, pas celui de
-      // Socket.IO, sinon on frapperait à une porte qui n'existe pas.
-      path: CHANNEL_PATH,
-    });
-  });
-
-  it('ignore le chemin de Socket.IO dès qu’une adresse est donnée', () => {
-    // C'est le piège, et il a déjà coûté une production dans un jeu voisin :
-    // `VITE_SOCKET_PATH` dit où vit Socket.IO **sur la même origine**, et c'est
-    // le `buildCommand` de `vercel.json` qui pose `/api/socket`. Cette valeur
-    // n'a rien à dire sur un autre hôte : la laisser écraser le chemin du canal
-    // envoyait le client frapper une porte que le Worker ne sert pas, et la
-    // connexion ne s'ouvrait jamais. La valeur exacte est écrite ici pour que
-    // le jour où `vercel.json` la repose, ce test tombe avant la production.
+  it('vise le Worker quand on lui en donne l’adresse', () => {
     expect(
-      socketTarget({
-        VITE_CHANNEL_URL: 'https://lutom.example.workers.dev',
-        VITE_SOCKET_PATH: '/api/socket',
-      }),
-    ).toEqual({ url: 'https://lutom.example.workers.dev', path: CHANNEL_PATH });
-  });
-
-  it('retire la barre finale, qui ferait doubler le séparateur', () => {
-    expect(socketTarget({ VITE_CHANNEL_URL: 'https://lutom.example.workers.dev/' }).url).toBe(
-      'https://lutom.example.workers.dev',
-    );
+      channelBase({ VITE_CHANNEL_URL: 'https://lutom.example.workers.dev' }, 'https://ludotom.tombp.fr'),
+    ).toBe('https://lutom.example.workers.dev');
   });
 
   it('ignore une valeur vide comme si elle était absente', () => {
-    expect(socketTarget({ VITE_CHANNEL_URL: '', VITE_SOCKET_PATH: '   ' })).toEqual({
-      url: undefined,
-      path: SOCKET_PATH_STANDALONE,
-    });
+    expect(channelBase({ VITE_CHANNEL_URL: '   ' }, 'http://localhost:5174')).toBe('http://localhost:5174');
   });
 
   it('ignore une valeur qui n’est pas du texte', () => {
-    expect(socketTarget({ VITE_CHANNEL_URL: 42, VITE_SOCKET_PATH: null })).toEqual({
-      url: undefined,
-      path: SOCKET_PATH_STANDALONE,
-    });
+    expect(channelBase({ VITE_CHANNEL_URL: 42 }, 'http://localhost:5174')).toBe('http://localhost:5174');
   });
 });
 

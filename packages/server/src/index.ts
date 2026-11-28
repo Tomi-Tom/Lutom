@@ -1,9 +1,11 @@
-/** Démarrage autonome : un port, un process, le client statique servi avec. */
+/** Le salon local, pour le développement : `PORT` (3002 par défaut). */
 
-import { createLutomServer, SOCKET_PATH } from './app.js';
+import { CHANNEL_PATH } from '@lutom/engine';
+
+import { createLutomServer } from './app.js';
 
 const PORT = Number(process.env.PORT ?? 3002);
 
 createLutomServer().listen(PORT, () => {
-  console.log(`Lutom écoute sur http://localhost:${String(PORT)} (canal ${SOCKET_PATH})`);
+  console.log(`Le salon de Lutom écoute sur ws://localhost:${String(PORT)}${CHANNEL_PATH}`);
 });
