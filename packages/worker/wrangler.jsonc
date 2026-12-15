@@ -2,6 +2,9 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "lutom-salon",
   "main": "src/index.ts",
+  // Les pages admises à ouvrir le canal (voir src/porte.ts). Une demande sans
+  // en-tête Origin passe toujours : ce filtre écarte les pages tierces.
+  "vars": { "ORIGINES": "https://ludotom.tombp.fr,https://lutom.vercel.app,http://localhost:5174" },
   "compatibility_date": "2026-08-01",
   // `node:crypto` est utilisé par la façade et par le gestionnaire de tables
   // (identifiants de connexion, jetons de siège) : sans ce drapeau, l'import
