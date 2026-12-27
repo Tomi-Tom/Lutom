@@ -1,95 +1,124 @@
 # Lutom
 
-Le jeu des petits chevaux, en ligne, de 2 à 4 joueurs. On ouvre une table, on
-coche les règles de sa famille, on invite par un lien, et on lance le dé.
+**TBP-003** · Les petits chevaux en ligne, de 2 à 4 joueurs. On ouvre une table, on choisit les règles
+de sa famille, on invite par un lien, on lance le dé.
 
-**En ligne :** https://ludotom.tombp.fr
+- En ligne : https://ludotom.tombp.fr (attention : **ludo**tom, alors que le dépôt s'appelle Lutom)
+- Statut : jouable, affiché dans l'arcade (https://arcade.tombp.fr)
+- Dépôt : https://github.com/Tomi-Tom/Lutom
 
-## Ce qui distingue cette version
+## Reprendre en 2 minutes
 
-- **Les huit variantes se cochent avant de commencer.** Chaque famille joue les
-  petits chevaux à sa façon, et la dispute commence toujours là : rebond ou pas
-  à l'arrivée, sortie sur un 1 ou seulement sur un 6, barrage à deux chevaux.
-  Tout est dit avant le premier lancer, et affiché en permanence pendant la
-  partie.
-- **Le dé est tiré par le serveur, jamais par le navigateur.** Le lancer 3D qui
-  s'affiche est une mise en scène qui s'immobilise sur la valeur décidée par le
-  serveur. Personne ne peut forcer un 6.
-- **Le jeu ne fait pas attendre.** Le dé se relance tout seul après six secondes
-  d'inaction, un coup qui est le seul possible se joue sans qu'on ait à cliquer,
-  et le lancer dure une seconde et demie plutôt que trois.
-
-## Commandes
+Prendre **Node 24**. `package.json` annonce « 20 ou plus », mais Vitest et Wrangler, dans les versions
+verrouillées, demandent au moins 22.19.
 
 ```bash
 npm install
-npm run dev        # salon local sur 3002, client sur http://localhost:5174
-npm run build      # moteur puis client
-npm test           # les tests du moteur, du salon et du client
-npm run typecheck  # les quatre paquets
+npm run dev          # salon local sur le port 3002 + page sur http://localhost:5174
 ```
 
-## Structure
+`npm run dev` compile le moteur, puis lance les deux ensemble. Séparément : `npm run dev:server`
+et `npm run dev:client`. On peut jouer seul contre des robots, ajoutés depuis le salon.
 
-```
-packages/engine/   Les règles. TypeScript pur, sans dépendance, sans réseau.
-                   applyAction(state, action, rng) rend un nouvel état et la
-                   liste des évènements qui décrivent ce qui vient de se passer.
-packages/server/   L'autorité. Tables, sièges, robots, minuteries, et le tirage
-                   des dés. Valide chaque coup contre le moteur.
-                   Partagée avec le Worker, plus un salon Node local.
-packages/client/   L'affichage. Ne décide de rien, se contente de mettre en
-                   scène les évènements que le serveur lui envoie.
-packages/worker/   Le salon en production : Worker Cloudflare + Durable Object.
-docs/RULES.md      Les règles numérotées R1 à R153. Les tests les citent.
-docs/DECISIONS.md  Les arbitrages, et ce qui est volontairement hors périmètre.
+Avant de livrer, dans cet ordre (le premier compile le moteur dont les tests ont besoin) :
+
+```bash
+npm run typecheck                      # les quatre paquets
+npm test                               # moteur, serveur, client
+npm run build                          # la page de production
+npm run smoke:ws -w @lutom/server      # une partie de bout en bout sur un salon local
 ```
 
-## Où vit une partie
+`npm run smoke:endurance` garde une connexion ouverte six minutes. Deux mesures au navigateur
+(Playwright), avec `npm run dev` lancé à côté : `packages/client/scripts/mesurer-plateau.mjs` et
+`packages/client/scripts/verifier-accueil.mjs`.
 
-La page est servie par Vercel, rebâtie à chaque poussée sur `main` ; son build
-pose `VITE_CHANNEL_URL` (dans `vercel.json`), l'adresse du Worker Cloudflare
-`lutom-salon`. Les tables vivent dans un seul Durable Object, qui importe le
-câblage (`wire.ts`), le gestionnaire et la façade `ChannelIO` de
-`@lutom/server` tels quels, et range les tables dans son stockage. Le canal est
-un WebSocket nu sur `/ws`.
+## Où est quoi
 
-En développement, `npm run dev` lance un petit salon Node sur `ws` (port 3002,
-`packages/server/src/app.ts`) qui monte la même façade et le même câblage : le
-protocole est identique à celui du Worker. Vite relaie `/ws` jusqu'à lui, le
-client n'a rien à configurer.
+```
+packages/
+  engine/   les règles, en TypeScript pur : ni réseau, ni horloge
+  server/   le salon : tables, robots, délais, tirage du dé. Partagé avec le worker
+  worker/   le salon en production (Cloudflare Worker + Durable Object)
+  client/   la page (React, Vite, Tailwind)
+docs/       règles numérotées et décisions
+vendor/     copie figée du paquet commun @tombp/arcade
+```
 
-Le worker se déploie depuis `packages/worker` (`npx wrangler deploy`) ; sa santé
-se lit sur `https://lutom-salon.yamstom-worker.workers.dev/health`.
+À ouvrir en premier :
 
-## Comment c'est tenu
+- **Règles** : `packages/engine/src/game.ts` (déroulé), `rules.ts` (variantes), `board.ts` (plateau)
+- **Durées** : `packages/engine/src/pacing.ts`
+- **Réseau** : `packages/engine/src/protocol.ts` (messages), `channel.ts` (connexion)
+- **Serveur** : `packages/server/src/rooms.ts` (tables), `wire.ts` (branchement des messages)
+- **Production** : `packages/worker/src/index.ts`, `store.ts` (sauvegarde des tables), `porte.ts` (sites admis, débit)
+- **Page** : `packages/client/src/main.tsx`, `App.tsx`, puis `screens/Home.tsx`, `Lobby.tsx`, `Table.tsx`
+- **Plateau et dé** : `packages/client/src/components/Board.tsx`, `packages/client/src/dice/`
+- **État côté page** : `packages/client/src/lib/store.ts` et `queue.ts`
+- **Décor et styles** : `packages/client/src/grenier/`, `packages/client/src/styles.css`
 
-Le moteur est la seule source de vérité sur les règles. Le serveur ne les
-réimplémente pas, le client encore moins : il reçoit `legalMoves` tout calculé
-et n'a plus qu'à allumer les cases correspondantes.
+## Comment ça marche
 
-Les tests citent les règles par leur numéro, ce qui rend une régression facile à
-relier à la ligne de `RULES.md` qu'elle viole. Par-dessus, un test de robustesse
-joue deux mille parties complètes sur toutes les combinaisons de variantes
-autorisées et vérifie qu'aucune ne se bloque ni ne s'éternise. Il a été validé
-par mutation : quand on casse volontairement une règle, il échoue.
+1. Le joueur lance : la page envoie `game:roll`, puis `game:move` avec le cheval choisi, par WebSocket
+   (une connexion qui reste ouverte) sur `/ws`.
+2. **Le serveur tire le dé** et applique les règles avec `applyAction`. Le dé en 3D ne fait que mettre
+   en scène une valeur déjà décidée.
+3. Il renvoie un `sync` : l'état, les évènements et la liste des coups permis (`legalMoves`). La page ne
+   calcule aucune règle.
+4. Une file étale les évènements dans le temps, case par case, puis se recale sur le serveur.
 
-Le client sépare deux vérités qu'on serait tenté de confondre. L'état du serveur
-dit ce qui est permis ; l'état affiché, volontairement en retard, dit ce qu'on
-voit. Sans cette séparation, un cheval arriverait à destination avant d'avoir
-traversé les cases. Une file d'attente étale les évènements dans le temps, un
-battement par case parcourue, et se recale sur le serveur à la fin de chaque
-lot — ce qui la rend insensible à une reconnexion ou à un évènement manqué.
+**État.** Toutes les tables sont dans un seul Durable Object (un petit serveur à exemplaire unique chez
+Cloudflare), qui les écrit dans son stockage : elles **survivent à un redéploiement**.
 
-## Le dé
+**Coupure.** Le navigateur garde un jeton (`lutom.tokens`) qui rend la place au retour. Un robot joue
+pour l'absent après 15 s. Un joueur présent mais inactif est joué d'office après 20 s ; avant cela, la
+page lance le dé toute seule au bout de 6 s. Une table vide disparaît après 15 min.
 
-`@3d-dice/dice-box-threejs`, en version figée, est le seul paquet qui sait
-imposer la face finale d'un lancer physique. Il simule le jet hors écran,
-regarde sur quelle face le dé s'arrête, réétiquette le dé, puis rejoue la même
-physique à l'écran. Le résultat est donc celui du serveur, avec une trajectoire
-crédible et différente pour chaque joueur.
+**Règles réglables.** Trois formules prêtes (courte par défaut) et huit variantes, fixées avant le
+départ. Les tests citent les règles par leur numéro (`R…`), et un essai joue 2 000 parties complètes.
 
-Un cube en CSS prend le relais automatiquement si le navigateur n'a pas de
-WebGL, si l'initialisation traîne au-delà de deux secondes, ou si le visiteur a
-demandé à réduire les animations. Les deux passent par la même interface : rien
-d'autre dans l'application ne sait lequel des deux est à l'écran.
+## L'univers et le téléphone
+
+« Le Grenier » : un mercredi de pluie, une boîte de jeux ouverte sur le plancher, sous la lucarne.
+Polices Gloock, IM Fell French Canon et Reenie Beanie, livrées avec le jeu.
+
+La scène est dessinée à taille fixe puis mise à l'échelle : 1920 × 1080 en largeur, 1080 de large en
+hauteur (`packages/client/src/grenier/Grenier.tsx` et `scene.ts`). Les ajustements aux petits écrans
+sont dans `styles.css`.
+
+Le dé utilise `@3d-dice/dice-box-threejs`, **version figée** : c'est le paquet retenu parce qu'il sait
+imposer la face finale. Un dé en CSS prend le relais sans WebGL, si le chargement dépasse deux secondes,
+ou si le visiteur a demandé moins d'animations.
+
+## Mise en ligne
+
+- **La page part toute seule** : chaque push sur `main` est reconstruit par Vercel (`vercel.json`).
+- **Le serveur se déploie à la main**, après `npx wrangler login` une fois :
+
+```bash
+npm run build -w @lutom/engine && npm run deploy -w @lutom/worker
+```
+
+Santé du serveur : https://lutom-salon.yamstom-worker.workers.dev/health
+
+Variables (noms seulement) : `VITE_CHANNEL_URL` (adresse du serveur, posée dans `vercel.json`),
+`ORIGINES` (sites admis, dans `packages/worker/wrangler.jsonc`), `PORT` (salon local) ; pour les
+essais, `LUTOM_BOT_DELAY_MS`, `LUTOM_HOLD_MS`, `LUTOM_CHANNEL_URL`.
+
+## Pièges connus
+
+- Si le protocole change, page et worker doivent partir ensemble : Vercel ne déploie pas le worker.
+- `packages/worker/src/porte.test.ts` n'est lancé par aucune commande : le worker n'a pas de script `test`.
+- Des fichiers d'essai sont restés dans le dépôt et ne servent pas au jeu : `packages/client/zz-repro.html`,
+  `packages/client/src/zz-repro.tsx`, `packages/client/probe-motion.html`, `packages/client/ztmp-probe/`.
+- Un cheval qui avance doit toujours fournir son trajet (`path` dans `pawn-moved`), sinon la page ne
+  peut pas l'animer (décision D12).
+- Changer une fiche au hub ne change rien ici tant que l'archive de `vendor/` n'est pas remplacée.
+
+## Documentation, crédits
+
+- [docs/RULES.md](docs/RULES.md) : les règles numérotées R1 à R153, citées par les tests
+- [docs/DECISIONS.md](docs/DECISIONS.md) : les choix, et ce qui est volontairement laissé de côté
+- [Licences des sons](packages/client/public/sounds/LICENCES.md) : tout est en CC0 (domaine public).
+  Sons : Kenney.nl et contributeurs Freesound (mackxd, jakubp.jp, Flem0527, el_boss, zachrau, mht23SD,
+  sdroliasnick, oggraphics, 1bob, miuziqa, NomadApe)
