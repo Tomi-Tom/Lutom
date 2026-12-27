@@ -32,7 +32,8 @@ const FACE: Record<number, readonly [number, number]> = { 1: [0, 0], 6: [0, 180]
 /** Durée du jet : il tient dans la pose du dé, la lecture comprise. */
 export const JET_MS = 620;
 
-export function Couvercle() {
+/** `depuis` : le côté d'où le dé est versé (-1 à gauche, 1 à droite, sous le pouce). */
+export function Couvercle({ depuis = -1 }: { depuis?: 1 | -1 }) {
   const roll = useStore((state) => state.roll);
   // Le jet suit l'identifiant du lancer : l'objet change quand le dé se pose
   // (`settled`), et le relancer à ce moment-là referait rouler un dé posé.
@@ -92,7 +93,7 @@ export function Couvercle() {
       ],
       { duration: duree * 0.9, easing: 'cubic-bezier(.4,.1,.4,1)' },
     );
-    const x0 = -150;
+    const x0 = 150 * depuis;
     saut.current?.animate(
       [
         { transform: `translate(${String(x0)}px,-120px) scale(1.25)`, offset: 0 },

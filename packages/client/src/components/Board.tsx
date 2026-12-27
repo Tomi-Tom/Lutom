@@ -64,6 +64,13 @@ export interface BoardProps {
    */
   aim?: number | null;
   onAimChange?: (pawn: number | null) => void;
+  /**
+   * Au téléphone, le plateau est vu d'au-dessus : à plat, les cases du fond ne
+   * rapetissent pas, et chacune gagne trois pixels là où il en manque.
+   */
+  plat?: boolean;
+  /** Couleur posée en bas ; celle du joueur local par défaut. */
+  bas?: number;
 }
 
 interface Placement {
@@ -77,7 +84,7 @@ interface Placement {
 /** Cercle au crayon, ouvert, qui dépasse un peu son départ : la main qui entoure. */
 const ROND = 'M52 4 C80 3 97 22 96 50 C95 80 74 97 47 96 C19 95 3 76 4 49 C5 22 24 6 55 8 C66 9 74 13 80 18';
 
-export function Board({ game, pawns, moves, beat, awaiting, onPick, turnSeat, aim, onAimChange }: BoardProps) {
+export function Board({ game, pawns, moves, beat, awaiting, onPick, turnSeat, aim, onAimChange, plat = false, bas }: BoardProps) {
   const [ownAim, setOwnAim] = useState<number | null>(null);
   const aimed = aim === undefined ? ownAim : aim;
   const setAimed = (pawn: number | null): void => {
@@ -88,7 +95,7 @@ export function Board({ game, pawns, moves, beat, awaiting, onPick, turnSeat, ai
   const quadrantOf = (seat: number): number => game.quadrants[seat] ?? 0;
   const mySeat = game.seat;
   const myQuadrant = quadrantOf(mySeat);
-  const rotation = boardRotation(myQuadrant);
+  const rotation = boardRotation(bas ?? myQuadrant);
 
   const apart = useMemo(() => apartAt(beat), [beat]);
   const placements = useMemo(
@@ -135,7 +142,7 @@ export function Board({ game, pawns, moves, beat, awaiting, onPick, turnSeat, ai
   /** Point du plateau (repère du moteur) vers le calque des chevaux. */
   const versEcran = (p: Point, h = 0) => {
     const r = tourner(p, rotation);
-    return projeter(r.x, r.y, h);
+    return plat ? { x: r.x, y: r.y - h * 0.7, s: 1.08 } : projeter(r.x, r.y, h);
   };
 
   const ordered = sortPawns(placements, beat).map((placement) => ({
@@ -152,7 +159,7 @@ export function Board({ game, pawns, moves, beat, awaiting, onPick, turnSeat, ai
   });
 
   return (
-    <div className="plateau" role="group" aria-label="Plateau des petits chevaux" data-attente={awaiting ? 'oui' : 'non'}>
+    <div className="plateau" role="group" aria-label="Plateau des petits chevaux" data-attente={awaiting ? 'oui' : 'non'} data-plat={plat ? 'oui' : 'non'}>
       <div className="plateau-plan">
         <Carton rotation={rotation} slots={game.pawnsPerPlayer} />
         <svg viewBox="0 0 100 100" className="plateau-marques">
@@ -217,6 +224,7 @@ export function Board({ game, pawns, moves, beat, awaiting, onPick, turnSeat, ai
               // Le numéro du cheval, quand il y a un choix à faire : c'est celui
               // des boutons « Cheval 1 », « Cheval 2 » de la barre.
               number={playable && moves.length > 1 ? placement.pawn + 1 : undefined}
+              numberScale={plat ? 1.9 : 1}
               playable={playable}
               aimed={playable && aimed === placement.pawn}
               home={placement.position === HOME}

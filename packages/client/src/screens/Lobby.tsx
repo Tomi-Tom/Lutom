@@ -45,7 +45,7 @@ import { coinDe } from './Table.js';
  * Tant que la table n'est pas viable, on montre les quatre couleurs dans
  * l'ordre, faute de mieux.
  */
-function previewQuadrants(count: number): number[] {
+export function previewQuadrants(count: number): number[] {
   if (count < 2 || count > 4) return [0, 1, 2, 3];
   const assigned = quadrantsFor(count);
   // Les places libres prennent les couleurs restantes, jamais une couleur
@@ -362,18 +362,21 @@ function Badge({ tone, children }: { tone: 'laiton' | 'mute' | 'danger'; childre
  * du serveur au moment du clic serait techniquement correct et humainement
  * désagréable.
  */
-function VariantToggle({
+export function VariantToggle({
   id,
   label,
   hint,
   options,
   editable,
+  onChange = (next) => void updateOptions(next),
 }: {
   id: keyof RoomOptions;
   label: string;
   hint: string;
   options: RoomOptions;
   editable: boolean;
+  /** Où va le réglage ; au salon en ligne par défaut. */
+  onChange?: (options: RoomOptions) => void;
 }) {
   const [hovered, setHovered] = useState(false);
   const checked = options[id];
@@ -382,7 +385,7 @@ function VariantToggle({
 
   const toggle = () => {
     if (disabled) return;
-    void updateOptions({ ...options, [id]: !checked });
+    onChange({ ...options, [id]: !checked });
   };
 
   return (

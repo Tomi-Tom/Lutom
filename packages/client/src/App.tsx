@@ -24,6 +24,10 @@ import {
   SPRING,
 } from './anim/tokens.js';
 import { sonsDuBattement } from './audio/declencheurs.js';
+import { brancherTableLocale, fermerIci, reprendreIci, tableLocale } from './local/index.js';
+import { partieGardee } from './local/memoire.js';
+import { Poche } from './poche/Poche.js';
+import { usePoche } from './poche/telephone.js';
 import { Grenier } from './grenier/Grenier.js';
 import { joinTable, move, roll } from './lib/actions.js';
 import { loadName, loadToken } from './lib/identity.js';
@@ -39,6 +43,8 @@ export function App() {
   const route = useRoute();
   const room = useStore((state) => state.room);
   const connected = useStore((state) => state.connected);
+  const local = useStore((state) => state.local);
+  const poche = usePoche();
 
   // Une seule file pour toute la vie de l'application : elle porte l'horloge
   // des animations, la recréer remettrait le plateau au présent d'un coup.
@@ -58,6 +64,19 @@ export function App() {
       { tempo: prefersReducedMotion() ? REDUCED_TEMPO : 1 },
     );
   }, []);
+
+  // Un seul téléphone : même file, mais c'est l'appareil qui tient la table.
+  // L'adresse `#/ici` la retrouve après un rechargement, la quitter la ferme.
+  useEffect(() => {
+    brancherTableLocale(queue);
+  }, [queue]);
+  const ici = route.name === 'ici';
+  useEffect(() => {
+    if (ici && !tableLocale.enCours) {
+      const gardee = partieGardee();
+      if (gardee !== null) reprendreIci(gardee);
+    } else if (!ici && tableLocale.enCours) fermerIci();
+  }, [ici]);
 
   // Chaque reconnexion ouvre un socket neuf, que le serveur ne rattache à
   // personne : il faut se réinscrire à la table, sinon on reste connecté sans
@@ -121,7 +140,7 @@ export function App() {
       {/* Une seule pièce pour les trois écrans : le grenier ne se démonte pas
           quand on passe de l'accueil au salon puis à la table, le plateau
           reste où il est et la lumière ne se repeint pas. */}
-      <Grenier ecran={ecran}>{screen}</Grenier>
+      {poche || ici ? <Poche /> : <Grenier ecran={ecran}>{screen}</Grenier>}
       {/* Le moteur 3D pèse 540 Kio : il ne doit pas se construire tant
           qu'aucune table n'est rejointe, sinon un joueur qui tape son pseudo
           l'a déjà téléchargé et a déjà ouvert un contexte WebGL
@@ -156,7 +175,8 @@ export function App() {
           deux sorties à quatre centimètres l'une de l'autre. */}
 
       <AnimatePresence>
-        {!connected && (
+        {/* Au téléphone, la coupure se dit dans l'en-tête : ce bandeau le couvrirait. */}
+        {!connected && !poche && !local && !ici && (
           <motion.div
             initial={{ y: -30 }}
             animate={{ y: 0 }}
@@ -185,6 +205,7 @@ function useAutoPace(): void {
   const room = useStore((state) => state.room);
   const playerId = useStore((state) => state.playerId);
   const syncing = useStore((state) => state.syncing);
+  const local = useStore((state) => state.local);
 
   const me = selectMe({ room, playerId });
   // Un joueur remplacé par un robot n'agit plus : le serveur joue déjà pour lui.
@@ -219,10 +240,11 @@ function useAutoPace(): void {
   }, [active, phase, onlyMove]);
 
   useEffect(() => {
-    if (!active || phase !== 'await-roll') return;
+    // Autour d'un seul téléphone, on se le passe : le dé attend qu'on le lance.
+    if (!active || local || phase !== 'await-roll') return;
     const timer = setTimeout(() => void roll(), AUTO_ROLL_MS);
     return () => clearTimeout(timer);
-  }, [active, phase, movesKey]);
+  }, [active, local, phase, movesKey]);
 
   useEffect(() => {
     // `syncing` retombe à la fin de l'animation du dé : le délai part de là,

@@ -87,6 +87,8 @@ export interface PawnProps {
   travel?: PawnTravel | null;
   /** Numéro affiché quand on doit choisir : celui des boutons de coup. */
   number?: number | undefined;
+  /** Grossit ce numéro : au téléphone, il doit se lire à bout de bras. */
+  numberScale?: number;
   /** Ce cheval peut être joué maintenant : il appelle le clic. */
   playable: boolean;
   /** Cheval désigné par la souris ou le clavier : son trajet est en aperçu. */
@@ -112,6 +114,7 @@ export function Pawn({
   accent,
   travel: gesture = null,
   number,
+  numberScale = 1,
   playable,
   aimed,
   home,
@@ -235,7 +238,13 @@ export function Pawn({
           {home && <circle cx={0} cy={-h * 0.62} r={radius * 0.28} className="pion-etoile" />}
           {/* Le numéro du cheval quand on choisit : celui des boutons de coup. */}
           {number !== undefined && (
-            <g data-numero={number} className="pion-numero">
+            <g
+              data-numero={number}
+              className="pion-numero"
+              {...(numberScale === 1
+                ? {}
+                : { transform: `translate(0 ${String(-h * 0.55)}) scale(${String(numberScale)}) translate(0 ${String(h * 0.55)})` })}
+            >
               <circle cx={0} cy={-h * 0.55} r={radius * 0.72} fill="#FBF1DE" stroke="#2B2620" strokeWidth={radius * 0.12} />
               <text x={0} y={-h * 0.55} textAnchor="middle" dominantBaseline="central" fontSize={radius * 0.95} fontWeight={800} fill="#2B2620">
                 {number}

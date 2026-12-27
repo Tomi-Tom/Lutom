@@ -21,7 +21,8 @@ interface Ligne {
 
 const LIGNES = 6;
 
-export function Carnet({ room }: { room: RoomView }) {
+/** Les dernières lignes du carnet, la plus récente d'abord. */
+export function useLignes(room: RoomView): readonly Ligne[] {
   const beat = useStore((state) => state.beat);
   const game = useStore((state) => state.game);
   const roll = useStore((state) => state.roll);
@@ -45,6 +46,12 @@ export function Carnet({ room }: { room: RoomView }) {
     setLignes((avant) => (avant.some((ligne) => ligne.id === id) ? avant : [{ id, texte }, ...avant].slice(0, LIGNES)));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- une ligne par lancer posé
   }, [settled?.id]);
+
+  return lignes;
+}
+
+export function Carnet({ room }: { room: RoomView }) {
+  const lignes = useLignes(room);
 
   return (
     <aside className="carnet" aria-label="Le carnet de la partie">

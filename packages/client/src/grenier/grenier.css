@@ -143,6 +143,11 @@
   transform: perspective(284cqw) rotateX(20deg);
 }
 
+/* Au téléphone, on se penche dessus : vu d'au-dessus, à plat. */
+.plateau[data-plat='oui'] .plateau-plan {
+  transform: none;
+}
+
 /* La bordure en toile vert bouteille, la tranche de carton, l'ombre. */
 .plateau-plan::before {
   content: '';

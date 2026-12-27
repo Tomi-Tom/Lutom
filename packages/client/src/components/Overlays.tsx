@@ -21,7 +21,7 @@ import { EcranFin } from '@tombp/arcade';
 import { FORMULES } from '../anim/formules.js';
 import { campOf, SPRING } from '../anim/tokens.js';
 import { CHEVAUX } from '../grenier/sprites.gen.js';
-import { leaveTable, rematch, revancheCourte } from '../lib/actions.js';
+import { leaveTable, rejouerIci, rematch, revancheCourte } from '../lib/actions.js';
 
 /** La formule qui se finit en dix minutes, celle de la revanche courte. */
 const COURTE = FORMULES.find((formule) => formule.id === 'courte');
@@ -31,10 +31,13 @@ export function GameOver({
   game,
   room,
   isHost,
+  local = false,
 }: {
   game: GameView;
   room: RoomView;
   isHost: boolean;
+  /** Un seul téléphone : personne n'a « perdu », on dit qui gagne, et on rejoue tout de suite. */
+  local?: boolean;
 }) {
   const nameOf = (seat: number): string =>
     room.players.find((player) => player.seat === seat)?.name ?? `Siège ${String(seat + 1)}`;
@@ -79,14 +82,15 @@ export function GameOver({
         <EcranFin
           id="TBP-003"
           className="lutom-fin relative"
-          verdict={winner === null ? 'PARTIE TERMINÉE' : iWon ? 'GAGNÉ' : 'PERDU'}
-          chiffre={place}
+          verdict={winner === null ? 'PARTIE TERMINÉE' : local ? `${nameOf(winner)} gagne` : iWon ? 'GAGNÉ' : 'PERDU'}
+          chiffre={local ? '1er' : place}
+          {...(local ? { couleur: 'gagne' as const } : {})}
           lignes={[
-            winner === null ? 'Aucun vainqueur' : `${nameOf(winner)} gagne`,
+            ...(local ? [] : [winner === null ? 'Aucun vainqueur' : `${nameOf(winner)} gagne`]),
             `${String(game.playerCount)} joueurs`,
             `${String(game.pawnsPerPlayer)} chevaux chacun`,
           ]}
-          surRejouer={isHost ? () => void rematch() : undefined}
+          surRejouer={local ? () => void rejouerIci() : isHost ? () => void rematch() : undefined}
           actions={[
             // Les actions du jeu viennent après les trois du cadre commun, et
             // seul l'hôte peut relancer : proposer le bouton aux autres serait
@@ -99,7 +103,7 @@ export function GameOver({
                   },
                 ]
               : []),
-            { libelle: 'QUITTER LA TABLE', surClic: () => void leaveTable() },
+            { libelle: local ? 'RANGER LA BOÎTE' : 'QUITTER LA TABLE', surClic: () => void leaveTable() },
           ]}
         >
           <ol className="podium" aria-label="Classement">
@@ -111,7 +115,7 @@ export function GameOver({
                   initial={{ x: -18, opacity: 0 }}
                   animate={{ x: 0, opacity: 1 }}
                   transition={{ ...SPRING.badge, delay: 0.06 * rank }}
-                  className={`podium-ligne${rank === 0 ? ' podium-premier' : ''}${seat === game.seat ? ' podium-moi' : ''}`}
+                  className={`podium-ligne${rank === 0 ? ' podium-premier' : ''}${!local && seat === game.seat ? ' podium-moi' : ''}`}
                   style={{ ['--camp' as string]: camp.color, ['--camp-papier' as string]: camp.onPaper }}
                 >
                   <span className="podium-rang">{rank + 1}</span>
