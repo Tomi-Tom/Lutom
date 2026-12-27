@@ -79,6 +79,12 @@ départ. Les tests citent les règles par leur numéro (`R…`), et un essai jou
 
 ## L'univers et le téléphone
 
+**Le téléphone a ses propres écrans**, dans `packages/client/src/poche/` (`poche.css` pour le style,
+`telephone.ts` pour savoir si l'on est sur un téléphone). L'ordinateur et la tablette gardent les leurs.
+
+**Un seul téléphone** : `packages/client/src/local/` fait tourner les règles dans la page, sans serveur ni
+réseau, robots compris, et reprend la partie après un rechargement. Adresse directe : `#/ici`.
+
 « Le Grenier » : un mercredi de pluie, une boîte de jeux ouverte sur le plancher, sous la lucarne.
 Polices Gloock, IM Fell French Canon et Reenie Beanie, livrées avec le jeu.
 
