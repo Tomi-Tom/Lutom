@@ -2,6 +2,7 @@
 
 import type { JoinResult, RoomOptions } from '@lutom/engine';
 
+import { fermerIci, tableLocale } from '../local/index.js';
 import { deSecoue } from '../audio/bruitages.js';
 import { forgetToken, loadToken, saveName, saveToken } from './identity.js';
 import { goHome, goToTable } from './router.js';
@@ -116,6 +117,12 @@ export async function courirSeul(name: string, options: RoomOptions): Promise<vo
   await startGame();
 }
 
+/** Une action de la table locale, avec la même forme de promesse que le réseau. */
+const ici = async (faire: () => void): Promise<null> => {
+  faire();
+  return null;
+};
+
 export const rematch = () => run(() => request<'room:rematch', null>('room:rematch', {}));
 
 /**
@@ -129,9 +136,15 @@ export const rematch = () => run(() => request<'room:rematch', null>('room:remat
  * route laisse la table au salon — visible, réglable à la main.
  */
 export async function revancheCourte(options: RoomOptions): Promise<void> {
+  if (tableLocale.enCours) return rejouerIci(options);
   if ((await rematch()) === undefined) return;
   if ((await updateOptions(options)) === undefined) return;
   await startGame();
+}
+
+/** Sur un seul téléphone, la revanche part tout de suite : personne à attendre au salon. */
+export async function rejouerIci(options?: RoomOptions): Promise<void> {
+  await run(() => ici(() => tableLocale.rejouer(options)));
 }
 
 /** Lancer le dé. Le serveur seul tire la valeur (R25, D18). */
@@ -139,14 +152,25 @@ export async function revancheCourte(options: RoomOptions): Promise<void> {
 export const roll = () =>
   runOnce(() => {
     deSecoue();
+    if (tableLocale.enCours) return ici(() => tableLocale.jouer({ type: 'roll' }));
     return request<'game:roll', null>('game:roll', {});
   });
 
 /** Déplacer un cheval du nombre exact du dé déjà lancé. */
 export const move = (pawn: number) =>
-  runOnce(() => request<'game:move', null>('game:move', { pawn }));
+  runOnce(() =>
+    tableLocale.enCours
+      ? ici(() => tableLocale.jouer({ type: 'move', pawn }))
+      : request<'game:move', null>('game:move', { pawn }),
+  );
 
 export async function leaveTable(): Promise<void> {
+  if (tableLocale.enCours) {
+    // La partie reste gardée sur l'appareil : l'accueil propose de la reprendre.
+    fermerIci();
+    goHome();
+    return;
+  }
   const code = useStore.getState().room?.code;
   await run(() => request<'room:leave', null>('room:leave', {}));
   // On part volontairement : garder le jeton ferait reprendre la place tout

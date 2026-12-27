@@ -98,6 +98,8 @@ export interface BeatView {
 
 interface StoreState {
   connected: boolean;
+  /** Partie sur un seul téléphone : aucune table en ligne derrière. */
+  local: boolean;
   playerId: string | null;
   room: RoomView | null;
   game: GameView | null;
@@ -197,6 +199,7 @@ function placePawn(
 
 export const useStore = create<StoreState>((set) => ({
   connected: false,
+  local: false,
   playerId: null,
   room: null,
   game: null,
@@ -320,6 +323,7 @@ export const useStore = create<StoreState>((set) => ({
 
   reset: () =>
     set({
+      local: false,
       room: null,
       game: null,
       playerId: null,
